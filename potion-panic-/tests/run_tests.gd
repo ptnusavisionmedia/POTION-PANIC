@@ -1,0 +1,290 @@
+extends SceneTree
+## Uji logika. Jalankan:
+## godot --headless --path . -s tests/run_tests.gd
+
+const Data = preload("res://data/game_data.gd")
+const Level = preload("res://logic/level_model.gd")
+const Cauldron = preload("res://logic/cauldron_model.gd")
+const Economy = preload("res://logic/economy.gd")
+const Recipes = preload("res://logic/recipe_matcher.gd")
+const Schedule = preload("res://logic/level_schedule.gd")
+const Bot = preload("res://tests/bot.gd")
+const Save = preload("res://logic/save_data.gd")
+
+var failed := 0
+var passed := 0
+
+
+func check(cond: bool, what: String) -> void:
+	if cond:
+		passed += 1
+	else:
+		failed += 1
+		printerr("GAGAL: " + what)
+
+
+func _init() -> void:
+	test_recipes()
+	test_cauldron()
+	test_money()
+	test_schedule()
+	test_level_rules()
+	test_save()
+	test_all_levels_winnable()
+	test_chapter1_difficulty()
+	test_chaos()
+	test_quirks()
+	test_shop()
+	print("lulus %d, gagal %d" % [passed, failed])
+	quit(1 if failed > 0 else 0)
+
+
+func test_recipes() -> void:
+	for id in Data.RECIPES:
+		var r: Dictionary = Data.RECIPES[id]
+		var items: Array = r.items.duplicate()
+		items.reverse()
+		check(Recipes.find(items, r.heat, 15) == id, "resep %s cocok walau urutan dibalik" % id)
+	check(Recipes.find(["mushroom"], "low", 15) == "", "kombinasi asing gagal")
+	check(Recipes.find(["mushroom", "mint"], "high", 4) == "", "api salah gagal mulai L4")
+	check(Recipes.find(["mushroom", "mint"], "high", 3) == "r01", "api diabaikan di L1-3")
+	check(Recipes.find(["mushroom", "phoenix"], "high", 1) == "", "resep terkunci tidak cocok")
+
+
+func test_cauldron() -> void:
+	var c := Cauldron.new()
+	check(not c.stir(1, {}), "aduk kuali kosong ditolak")
+	for i in 3:
+		check(c.add("mint"), "bahan %d masuk" % (i + 1))
+	check(not c.add("mint"), "bahan ke-4 ditolak")
+	c.empty()
+	c.add("mushroom")
+	c.add("mint")
+	check(c.stir(2, {}), "aduk berhasil")
+	check(not c.add("mint"), "tidak bisa menambah saat merebus")
+	c.tick(5.9, 2)
+	check(c.state == Cauldron.BREWING, "belum matang di 5,9 dtk")
+	c.tick(0.2, 2)
+	check(c.state == Cauldron.READY and c.result == "r01", "matang jadi R01")
+	check(c.tick(8.1, 2) == "burned" and c.state == Cauldron.DIRTY, "gosong setelah 8 dtk")
+	check(not c.add("mint"), "kuali kotor menolak bahan")
+	c.wipe(3)
+	c.wipe(3)
+	check(c.state == Cauldron.DIRTY, "dua lap belum cukup")
+	c.wipe(3)
+	check(c.state == Cauldron.EMPTY, "tiga lap bersih")
+	var first := Cauldron.new()
+	first.add("mushroom")
+	first.add("mint")
+	first.stir(1, {})
+	first.tick(6.1, 1)
+	first.tick(60.0, 1)
+	check(first.state == Cauldron.READY, "L1 tidak pernah gosong")
+
+
+func test_money() -> void:
+	check(Economy.sale(10, 0.61, 0, 0) == 15, "tip 150% di atas 60%")
+	check(Economy.sale(10, 0.60, 0, 0) == 12, "tepat 60% memberi 120%")
+	check(Economy.sale(10, 0.30, 0, 0) == 12, "tepat 30% memberi 120%")
+	check(Economy.sale(10, 0.29, 0, 0) == 10, "di bawah 30% tanpa tip")
+	check(Economy.sale(10, 0.5, 20, 5) == 19, "bonus kasir dan pelanggan")
+	check(Economy.stars(31, 40, 0) == 0 and Economy.stars(32, 40, 0) == 1, "Bab 1: bintang 1 = 80%")
+	check(Economy.stars(46, 40, 0) == 2 and Economy.stars(56, 40, 0) == 3, "Bab 1: 115% dan 140%")
+	check(Economy.stars(28, 40, 1) == 1 and Economy.stars(50, 40, 1) == 3, "Bab 2 tidak berubah")
+
+
+func test_schedule() -> void:
+	for n in range(1, 16):
+		var orders: Array = Schedule.build(n)
+		var want := 0
+		for id in Data.level(n).orders:
+			want += Data.level(n).orders[id]
+		check(orders.size() == want, "L%d jumlah pesanan" % n)
+		check(str(orders) == str(Schedule.build(n)), "L%d jadwal tetap" % n)
+		for o in orders:
+			check(Data.RECIPES[o.recipe].unlock <= n, "L%d resep sudah terbuka" % n)
+		var newest := ""
+		for o in orders:
+			if Data.RECIPES[o.recipe].unlock == n:
+				newest = o.recipe
+		if newest != "" and n > 1:
+			check(orders[0].recipe != newest, "L%d resep baru tidak di urutan pertama" % n)
+		for must in Data.level(n).must:
+			check(orders.any(func(o): return o.customer == must), "L%d %s wajib muncul" % [n, must])
+
+
+func serve_first(m) -> void:
+	m.add_ingredient("mushroom")
+	m.add_ingredient("mint")
+	m.stir()
+	for i in 70:
+		m.tick(0.1)
+	m.tap_cauldron(0)
+
+
+func test_level_rules() -> void:
+	var m := Level.new()
+	m.setup(1, {})
+	for i in 30:
+		m.tick(0.1)
+	check(m.waiting().size() == 1, "pelanggan pertama datang")
+	serve_first(m)
+	check(m.held == "r01", "botol di tangan")
+	var slot: int = m.waiting()[0]
+	check(m.tap_customer(slot) == "served", "pelanggan dilayani")
+	check(m.score == 15 and m.held == "", "dibayar dan tangan kosong")
+	check(m.tap_customer(slot) == "none", "ketuk ulang tidak dibayar dua kali")
+
+	var angry := Level.new()
+	angry.setup(5, {})
+	for i in 3000:
+		angry.tick(0.1)
+	check(angry.finished and angry.angry == 3 and not angry.won(), "3 pelanggan marah = gagal")
+
+	var bone := Level.new()
+	bone.setup(4, {})
+	check(bone.add_ingredient("bone") and bone.board == "bone", "tulang ke talenan")
+	for i in 3:
+		bone.tap_board()
+	check(bone.board == "" and bone.cauldrons[0].items == ["bone_chopped"], "potongan masuk kuali")
+	check(not Level.new().board_has_bone(), "talenan baru kosong")
+
+	var early := Level.new()
+	early.setup(2, {})
+	check(not early.add_ingredient("bone"), "bahan terkunci ditolak")
+
+	var up := Level.new()
+	up.setup(3, {"cauldron": 2, "chair": 1, "fire": 1})
+	check(up.cauldrons.size() == 3, "upgrade kuali")
+	check(is_equal_approx(up.patience_for("farmer"), 32.0 * 1.2 * 1.1), "upgrade kursi")
+
+
+func test_save() -> void:
+	var s := Save.new()
+	var r: Dictionary = s.apply_result(1, true, 40, 2)
+	check(r.coins == 40 + 30 + 40 and s.stars[1] == 2, "koin lulus pertama")
+	r = s.apply_result(1, true, 40, 2)
+	check(r.coins == 20, "ulang level lulus = 50%")
+	r = s.apply_result(2, false, 41, 0)
+	check(r.coins == 10 and s.unlocked(2) and not s.unlocked(3), "gagal = 25%, level 3 terkunci")
+	var again = Save.from_text(s.to_text())
+	check(again.to_text() == s.to_text(), "simpan lalu muat sama")
+	check(Save.from_text("rusak{{") == null, "file rusak terdeteksi")
+	check(Save.from_text('{"version":1,"coins":-5}').coins == 0, "koin negatif dijepit")
+
+
+func test_all_levels_winnable() -> void:
+	for n in range(1, 16):
+		var m := Level.new()
+		m.setup(n, {})
+		Bot.play(m)
+		check(m.finished and m.won(), "L%d bisa bintang 1 tanpa upgrade (skor %d/%d, marah %d)" % [n, m.score, m.target(1), m.angry])
+		print("  L%-2d skor %d  target %d/%d/%d  bintang %d  marah %d" % [n, m.score, m.target(1), m.target(2), m.target(3), m.star_count(), m.angry])
+
+
+func test_chapter1_difficulty() -> void:
+	# pemain sedang (1,5 dtk per ketuk) lulus semua, tapi tidak bintang 3 di level akhir
+	for n in range(1, 6):
+		var m := Level.new()
+		m.setup(n, {})
+		Bot.play(m, 1.5)
+		check(m.won(), "L%d pemain sedang lulus" % n)
+		if n >= 4:
+			check(m.star_count() < 3, "L%d pemain sedang tidak dapat bintang 3" % n)
+	var slow := Level.new()
+	slow.setup(5, {})
+	Bot.play(slow, 2.5)
+	check(not slow.won(), "L5 pemain lambat belum lulus")
+
+
+func put(m, who: String, recipe: String) -> int:
+	m.queue = [{"customer": who, "recipe": recipe}, {"customer": "farmer", "recipe": "r01"}]
+	m.next_spawn = 0.0
+	for i in 8:
+		m.tick(0.1)
+	return m.waiting()[0]
+
+
+func brew_fail(m) -> void:
+	m.cauldrons[0].add("mint")
+	m.stir()
+	for i in 62:
+		m.tick(0.1)
+
+
+func test_chaos() -> void:
+	var m := Level.new()
+	m.setup(6, {})
+	brew_fail(m)
+	check(m.smoke > 0.0, "gagal pertama: asap")
+	for i in 3:
+		m.tap_smoke()
+	check(m.smoke == 0.0, "asap hilang setelah 3 ketukan")
+	m.tap_cauldron(0)
+	m.discard()
+	brew_fail(m)
+	check(m.frog > 0.0, "gagal kedua: jadi kodok")
+	m.tap_cauldron(0)
+	m.discard()
+	check(m.add_ingredient("mint") and not m.add_ingredient("mint"), "kodok: ketukan bahan berjeda")
+	m.cauldrons[0].empty()
+	var order := m.shelf.duplicate()
+	brew_fail(m)
+	check(m.shuffle > 0.0 and m.shelf != order, "gagal ketiga: rak teracak")
+	for i in 90:
+		m.tick(0.1)
+	check(m.shelf == order, "rak kembali")
+	var early := Level.new()
+	early.setup(3, {})
+	brew_fail(early)
+	check(early.smoke == 0.0, "tidak ada kekacauan sebelum L6")
+
+
+func test_quirks() -> void:
+	var m := Level.new()
+	m.setup(6, {})
+	var s := put(m, "dragon", "r01")
+	m.slots[s].left = m.slots[s].max * 0.49
+	m.tick(0.1)
+	check(m.cauldrons[0].on_fire > 0.0, "naga bersin membakar kuali")
+	check(not m.add_ingredient("mint") and not m.stir(), "kuali terbakar menolak aksi")
+	for i in 3:
+		m.tap_cauldron(0)
+	check(m.cauldrons[0].on_fire == 0.0, "3 ketukan memadamkan")
+
+	var g := Level.new()
+	g.setup(11, {})
+	var gs := put(g, "ghost", "r09")
+	g.held = "r09"
+	check(g.tap_customer(gs) == "revealed" and g.held == "r09", "hantu: ketukan pertama membuka pesanan")
+	check(g.tap_customer(gs) == "served", "hantu: ketukan kedua menyerahkan")
+
+	var w := Level.new()
+	w.setup(11, {})
+	var order := w.shelf.duplicate()
+	put(w, "witch", "r03")
+	check(w.shelf != order, "penyihir menukar rak di L11")
+
+	var p := Level.new()
+	p.setup(12, {})
+	var ps := put(p, "princess", "r09")
+	p.held = "r09"
+	p.tap_customer(ps)
+	check(p.score == 28 * 150 / 100 + 10, "bonus putri")
+
+
+func test_shop() -> void:
+	var s := Save.new()
+	s.coins = 100
+	check(not s.buy("fire"), "bengkel terkunci sebelum level 2")
+	s.cleared = [1]
+	check(s.buy("fire") and s.coins == 20 and s.upgrades.fire == 1, "beli Api Turbo")
+	check(not s.buy("fire") and s.coins == 20, "koin kurang ditolak")
+	s.coins = 9999
+	s.buy("fire")
+	s.buy("fire")
+	check(not s.buy("fire") and s.upgrades.fire == 3, "tingkat maksimal")
+	s.settings.lang = "en"
+	check(Save.from_text(s.to_text()).settings.lang == "en", "pengaturan tersimpan")
+	s.reset()
+	check(s.coins == 0 and s.upgrades.is_empty() and s.settings.lang == "en", "hapus progres, pengaturan tetap")

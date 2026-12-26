@@ -1,0 +1,408 @@
+## Seluruh aturan satu level, tanpa node. Layar hanya menampilkan dan meneruskan ketukan.
+const Data = preload("res://data/game_data.gd")
+const Cauldron = preload("res://logic/cauldron_model.gd")
+const Economy = preload("res://logic/economy.gd")
+const Schedule = preload("res://logic/level_schedule.gd")
+
+const ARRIVE_TIME := 0.6
+const LEAVE_TIME := 0.8
+const REFILL_TIME := 1.0
+const SMOKE_TIME := 5.0
+const FROG_TIME := 6.0
+const FROG_DELAY := 0.4
+const SHUFFLE_TIME := 8.0
+const FIRE_TIME := 8.0
+const SHELF_LOCK := 0.3
+
+var number := 1
+var upgrades := {}
+var cauldrons: Array = []
+var selected := 0
+var held := ""
+var board := ""
+var chops := 0
+var queue: Array = []
+var slots: Array = []
+var cooldown: Array = []
+var elapsed := 0.0
+var time_left := 0.0
+var next_spawn := 2.0
+var score := 0
+var base_total := 0
+var angry := 0
+var finished := false
+var tutorial := false
+var base_patience := 0.0
+var focus_slot := -1
+var events: Array = []
+# rak dan kekacauan
+var shelf: Array = []  # id bahan sesuai posisi tampil
+var home_shelf: Array = []
+var smoke := 0.0
+var smoke_taps := 0
+var frog := 0.0
+var frog_wait := 0.0
+var shuffle := 0.0
+var shelf_lock := 0.0
+var fail_count := 0
+var rng := RandomNumberGenerator.new()
+
+
+func setup(n: int, owned: Dictionary) -> void:
+	number = n
+	upgrades = owned
+	rng.seed = n * 977
+	var info := Data.level(n)
+	time_left = info.duration
+	base_patience = Data.BASE_PATIENCE[info.chapter]
+	queue = Schedule.build(n)
+	for o in queue:
+		base_total += Data.RECIPES[o.recipe].price
+	slots.resize(info.slots)
+	cooldown.resize(info.slots)
+	cooldown.fill(0.0)
+	for i in Data.upgrade(upgrades, "cauldron", 0) + 1:
+		cauldrons.append(Cauldron.new())
+	home_shelf = Data.INGREDIENTS.keys()
+	shelf = home_shelf.duplicate()
+	tutorial = n == 1
+
+
+func tick(delta: float) -> void:
+	if finished:
+		return
+	delta = minf(delta, 0.1)
+	_tick_cauldrons(delta)
+	_tick_customers(delta)
+	_tick_chaos(delta)
+	elapsed += delta
+	if not tutorial:
+		time_left = maxf(0.0, time_left - delta)
+	_spawn()
+	_check_end()
+
+
+func _tick_cauldrons(delta: float) -> void:
+	for c in cauldrons:
+		c.on_fire = maxf(0.0, c.on_fire - delta)
+		var warned: bool = c.state == Cauldron.READY and c.time_left <= 3.0
+		var event: String = c.tick(delta, number, upgrades)
+		if event != "":
+			events.append(event)
+			if event == "ready" and c.result == Cauldron.FAIL:
+				_backfire()
+		elif not warned and number >= 2 and c.state == Cauldron.READY and c.time_left <= 3.0:
+			events.append("warning")
+
+
+func _tick_customers(delta: float) -> void:
+	for i in slots.size():
+		if slots[i] == null:
+			cooldown[i] = maxf(0.0, cooldown[i] - delta)
+			continue
+		var c: Dictionary = slots[i]
+		match c.state:
+			"arriving":
+				c.t -= delta
+				if c.t <= 0.0:
+					c.state = "waiting"
+					if c.type == "witch" and number >= 11:
+						_witch_swap()
+			"waiting":
+				if tutorial:
+					continue
+				if c.grace > 0.0:
+					c.grace -= delta
+					continue
+				c.left -= delta
+				if c.type == "dragon" and not c.sneezed and c.left <= c.max * 0.5:
+					c.sneezed = true
+					_sneeze()
+				if c.left <= 0.0:
+					c.state = "angry"
+					c.t = LEAVE_TIME
+					angry += 1
+					events.append("angry")
+			_:
+				c.t -= delta
+				if c.t <= 0.0:
+					slots[i] = null
+					cooldown[i] = REFILL_TIME
+					if focus_slot == i:
+						focus_slot = -1
+
+
+func _tick_chaos(delta: float) -> void:
+	smoke = maxf(0.0, smoke - delta)
+	frog = maxf(0.0, frog - delta)
+	frog_wait = maxf(0.0, frog_wait - delta)
+	shelf_lock = maxf(0.0, shelf_lock - delta)
+	if shuffle > 0.0:
+		shuffle = maxf(0.0, shuffle - delta)
+		if shuffle == 0.0:
+			shelf = home_shelf.duplicate()
+			shelf_lock = SHELF_LOCK
+
+
+## Ramuan gagal matang: A asap, B kodok, C rak teracak, bergiliran (mulai L6).
+func _backfire() -> void:
+	if number < 6:
+		return
+	match fail_count % 3:
+		0:
+			smoke = SMOKE_TIME
+			smoke_taps = 0
+			events.append("smoke")
+		1:
+			frog = FROG_TIME
+			events.append("frog")
+		2:
+			_scramble()
+	fail_count += 1
+
+
+func _open_positions() -> Array:
+	var out: Array = []
+	for i in shelf.size():
+		if ingredient_unlocked(shelf[i]):
+			out.append(i)
+	return out
+
+
+func _swap(a: int, b: int) -> void:
+	var tmp = shelf[a]
+	shelf[a] = shelf[b]
+	shelf[b] = tmp
+
+
+## Geser semua bahan terbuka satu posisi, jadi pasti semuanya pindah.
+func _scramble() -> void:
+	var open := _open_positions()
+	var step := rng.randi_range(1, open.size() - 1)
+	var before := shelf.duplicate()
+	for i in open.size():
+		shelf[open[i]] = before[open[(i + step) % open.size()]]
+	shuffle = SHUFFLE_TIME
+	shelf_lock = SHELF_LOCK
+	events.append("swap")
+
+
+func _witch_swap() -> void:
+	var open := _open_positions()
+	var a := rng.randi_range(0, open.size() - 1)
+	var b := (a + rng.randi_range(1, open.size() - 1)) % open.size()
+	_swap(open[a], open[b])
+	shuffle = SHUFFLE_TIME
+	shelf_lock = SHELF_LOCK
+	events.append("swap")
+
+
+func _sneeze() -> void:
+	for c in cauldrons:
+		if (c.state == Cauldron.EMPTY or c.state == Cauldron.FILLED) and c.on_fire <= 0.0:
+			c.on_fire = FIRE_TIME
+			c.fire_taps = 0
+			events.append("sneeze")
+			return
+
+
+func _spawn() -> void:
+	if queue.is_empty():
+		return
+	if slots.all(func(s): return s == null) and next_spawn - elapsed > 3.0:
+		next_spawn = elapsed + 3.0
+	if elapsed < next_spawn:
+		return
+	for i in slots.size():
+		if slots[i] == null and cooldown[i] <= 0.0:
+			var order: Dictionary = queue.pop_front()
+			var patience := patience_for(order.customer)
+			slots[i] = {
+				"type": order.customer, "recipe": order.recipe, "state": "arriving", "t": ARRIVE_TIME,
+				"left": patience, "max": patience, "grace": Data.CUSTOMERS[order.customer].get("grace", 0.0),
+				"revealed": order.customer != "ghost", "sneezed": false,
+			}
+			next_spawn = elapsed + Data.level(number).interval
+			events.append("arrive")
+			return
+
+
+func _check_end() -> void:
+	var cleared := queue.is_empty() and slots.all(func(s): return s == null)
+	if angry >= Data.MAX_ANGRY or cleared or time_left <= 0.0:
+		finished = true
+		events.append("finished")
+
+
+func patience_for(who: String) -> float:
+	return base_patience * Data.CUSTOMERS[who].patience \
+		* (100 + Data.upgrade(upgrades, "chair", 0)) / 100.0
+
+
+func waiting() -> Array:
+	var out: Array = []
+	for i in slots.size():
+		if slots[i] != null and slots[i].state == "waiting":
+			out.append(i)
+	return out
+
+
+# ---------------------------------------------------------------- ketukan
+
+func _deny() -> bool:
+	events.append("deny")
+	return false
+
+
+func ingredient_unlocked(id: String) -> bool:
+	return Data.INGREDIENTS.has(id) and Data.INGREDIENTS[id].unlock <= number
+
+
+func add_ingredient(id: String) -> bool:
+	if finished or not ingredient_unlocked(id) or shelf_lock > 0.0:
+		return _deny()
+	if frog > 0.0:
+		if frog_wait > 0.0:
+			return _deny()
+		frog_wait = FROG_DELAY
+	if Data.INGREDIENTS[id].get("chop", false):
+		if board != "":
+			return _deny()
+		board = id
+		chops = 0
+		return true
+	if not cauldrons[selected].add(id):
+		return _deny()
+	events.append("add")
+	return true
+
+
+func board_has_bone() -> bool:
+	return board != ""
+
+
+func chops_needed() -> int:
+	return Data.upgrade(upgrades, "knife", Data.CHOP_TAPS)
+
+
+func wipes_needed() -> int:
+	return Data.upgrade(upgrades, "broom", Data.WIPE_TAPS)
+
+
+func tap_board() -> bool:
+	if finished or board == "":
+		return _deny()
+	if board == "bone":
+		chops += 1
+		events.append("chop")
+		if chops < chops_needed():
+			return true
+		board = "bone_chopped"
+	if cauldrons[selected].add(board):
+		board = ""
+		events.append("add")
+	return true
+
+
+## Tong: buang botol; kalau tangan kosong, buang isi talenan.
+func discard() -> bool:
+	if held != "":
+		held = ""
+	elif board != "":
+		board = ""
+	else:
+		return _deny()
+	events.append("bin")
+	return true
+
+
+func tap_smoke() -> void:
+	if smoke <= 0.0:
+		return
+	smoke_taps += 1
+	if smoke_taps >= wipes_needed():
+		smoke = 0.0
+
+
+func tap_cauldron(i: int) -> bool:
+	if finished or i < 0 or i >= cauldrons.size():
+		return false
+	var c = cauldrons[i]
+	if c.on_fire > 0.0:
+		c.fire_taps += 1
+		if c.fire_taps >= wipes_needed():
+			c.on_fire = 0.0
+		events.append("wipe")
+		return true
+	match c.state:
+		Cauldron.DIRTY:
+			events.append("wipe")
+			return c.wipe(wipes_needed())
+		Cauldron.READY:
+			if held != "":
+				return _deny()
+			held = c.bottle()
+			events.append("bottle")
+			return true
+		Cauldron.BREWING:
+			return _deny()
+	selected = i
+	return true
+
+
+func stir() -> bool:
+	if finished or not cauldrons[selected].stir(number, upgrades):
+		return _deny()
+	events.append("stir")
+	return true
+
+
+func toggle_heat() -> bool:
+	return true if not finished and number >= 4 and cauldrons[selected].toggle_heat() else _deny()
+
+
+func empty_cauldron() -> bool:
+	return true if not finished and cauldrons[selected].empty() else _deny()
+
+
+## Hasil: "served", "wrong", "rejected", "selected", "revealed", atau "none".
+func tap_customer(slot: int) -> String:
+	if finished or slot < 0 or slot >= slots.size() or slots[slot] == null or slots[slot].state != "waiting":
+		return "none"
+	var c: Dictionary = slots[slot]
+	if not c.revealed:
+		c.revealed = true
+		focus_slot = slot
+		return "revealed"
+	if held == "":
+		focus_slot = slot
+		return "selected"
+	if held == Cauldron.FAIL:
+		events.append("deny")
+		return "rejected"
+	if held != c.recipe:
+		c.left = maxf(0.05, c.left - 5.0)
+		events.append("wrong")
+		return "wrong"
+	var info: Dictionary = Data.CUSTOMERS[c.type]
+	var ratio: float = c.left / c.max
+	var bonus: int = info.bonus if info.has("bonus") and (info.bonus_min == 0.0 or ratio > info.bonus_min) else 0
+	score += Economy.sale(Data.RECIPES[held].price, ratio, Data.upgrade(upgrades, "register", 0), bonus)
+	held = ""
+	c.state = "happy"
+	c.t = LEAVE_TIME
+	tutorial = false
+	events.append("served")
+	return "served"
+
+
+func target(star: int) -> int:
+	return Economy.target(base_total, star, Data.level(number).chapter)
+
+
+func star_count() -> int:
+	return Economy.stars(score, base_total, Data.level(number).chapter) if won() else 0
+
+
+func won() -> bool:
+	return angry < Data.MAX_ANGRY and score >= target(1)

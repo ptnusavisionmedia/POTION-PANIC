@@ -1,0 +1,53 @@
+## Terjemahan: teks Indonesia adalah kuncinya. Tambah bahasa = tambah kamus.
+const EN := {
+	"Toko ramuan yang selalu nyaris meledak": "The potion shop that is always about to explode",
+	"MAIN": "PLAY", "Pengaturan": "Settings", "Bengkel": "Workshop", "Peta Level": "Level Map",
+	"Kembali": "Back", "Koin": "Coins", "butuh %d ★ lagi": "need %d more ★", "terkunci": "locked",
+	"Bab 1: Toko Pertama": "Chapter 1: First Shop", "Bab 2: Pelanggan Ajaib": "Chapter 2: Magic Customers",
+	"Bab 3: Festival Bulan": "Chapter 3: Moon Festival",
+	"Buka Toko": "Open Shop", "(api %s)": "(%s fire)", "besar": "high", "kecil": "low",
+	"Ikuti petunjuk di atas meja.": "Follow the hints above the counter.",
+	"Hati-hati: kuali bisa gosong!": "Careful: cauldrons can burn!",
+	"Antrean bertambah jadi 3.": "The queue now holds 3.",
+	"Atur api, dan potong tulang di talenan.": "Set the fire, and chop bones on the board.",
+	"Ujian Bab 1.": "Chapter 1 exam.",
+	"Naga bersin api! Salah racik kini menimbulkan kekacauan.": "Dragons sneeze fire! Bad brews now cause chaos.",
+	"Ramuan baru: Cahaya.": "New potion: Light.", "Tiga bahan dan 4 antrean.": "Three ingredients and 4 in line.",
+	"Ramuan baru: Raksasa.": "New potion: Giant.", "Ujian Bab 2.": "Chapter 2 exam.",
+	"Penyihir suka menukar isi rak.": "Witches love swapping your shelf.",
+	"Ramuan baru: Kilat.": "New potion: Lightning.", "Ramuan baru: Tak Terlihat.": "New potion: Invisible.",
+	"Ramuan baru: Napas Naga.": "New potion: Dragon Breath.", "Malam terakhir festival!": "Last festival night!",
+	"Marah": "Angry", "Waktu": "Time", "Talenan": "Board", "ketuk %d×": "tap %d×", "Potongan siap": "Chopped",
+	"Kuali": "Cauldron", "Merebus...": "Brewing...", "MATANG!": "READY!", "Gagal": "Failed", "GOSONG": "BURNT",
+	"TERBAKAR": "ON FIRE", "ADUK": "STIR", "Kosongkan": "Empty", "Api BESAR": "HIGH fire", "Api kecil": "Low fire",
+	"Tangan kosong": "Empty hand", "Tong": "Bin", "Buku": "Book", "Buku Resep": "Recipe Book", "Tutup": "Close",
+	"Usir asap (%d)": "Clear smoke (%d)", "Kamu jadi kodok!": "You are a frog!", "Ketuk pesanan hantu": "Tap the ghost",
+	"Lewati": "Skip", "Jeda": "Paused", "Lanjut": "Continue", "Ulang": "Retry", "Keluar": "Quit", "Peta": "Map",
+	"Level Selesai!": "Level Clear!", "Penjualan %d (target %d)": "Sales %d (target %d)", "Koin didapat %d": "Coins earned %d",
+	"Ketuk pelanggan itu.": "Tap the customer.", "Ketuk Jamur.": "Tap the Mushroom.", "Ketuk Mint.": "Tap the Mint.",
+	"Ketuk ADUK.": "Tap STIR.", "Tunggu sampai matang...": "Wait until it is ready...",
+	"Ketuk kuali untuk membotolkan.": "Tap the cauldron to bottle it.",
+	"Ketuk pelanggan untuk menyerahkan ramuan.": "Tap the customer to serve.",
+	"Tunggu pelanggan datang...": "Wait for a customer...",
+	"Musik": "Music", "Efek": "Sound", "Getar": "Vibration", "Bahasa": "Language", "Hapus progres": "Reset progress",
+	"Ya, hapus": "Yes, reset", "Batal": "Cancel", "Hapus semua koin, bintang, dan upgrade?": "Erase all coins, stars and upgrades?",
+	"Beli": "Buy", "MAKS": "MAX", "buka di level %d": "unlocks at level %d", "Beli %s seharga %d koin?": "Buy %s for %d coins?",
+	"Jamur": "Mushroom", "Kristal": "Crystal", "Tulang": "Bone", "Bunga": "Flower", "Akar": "Root", "Embun": "Dew", "Sisik": "Scale",
+	"Tulang potong": "Chopped bone",
+	"Penyembuh Flu": "Flu Cure", "Keberanian": "Courage", "Tidur Nyenyak": "Deep Sleep", "Tulang Kuat": "Strong Bones",
+	"Pelicin": "Slippery", "Cahaya": "Light", "Tawa": "Laughter", "Raksasa": "Giant", "Mimpi Indah": "Sweet Dreams",
+	"Kilat": "Lightning", "Tak Terlihat": "Invisible", "Napas Naga": "Dragon Breath",
+	"Petani": "Farmer", "Ksatria": "Knight", "Penyihir": "Witch", "Nenek": "Granny", "Naga": "Dragon",
+	"Bajak Laut": "Pirate", "Hantu": "Ghost", "Putri": "Princess",
+	"Api Turbo": "Turbo Fire", "Kuali Anti Gosong": "No-Burn Pot", "Pisau Tajam": "Sharp Knife", "Kursi Empuk": "Soft Chairs",
+	"Kuali Tambahan": "Extra Cauldron", "Buku Resep Pintar": "Smart Book", "Meja Kasir Emas": "Golden Counter", "Sapu Ajaib": "Magic Broom",
+	"Merebus lebih cepat": "Brews faster", "Matang tahan lebih lama": "Stays ready longer", "Potong lebih sedikit ketukan": "Fewer chops",
+	"Pelanggan lebih sabar": "Patient customers", "Meracik bersamaan": "Brew in parallel", "Bahan pesanan berkedip": "Highlights ingredients",
+	"Tip lebih besar": "Bigger tips", "Lap dan padam lebih cepat": "Clean up faster",
+}
+
+static var lang := "id"
+
+
+static func t(key: String) -> String:
+	return EN.get(key, key) if lang == "en" else key

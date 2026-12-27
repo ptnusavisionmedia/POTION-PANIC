@@ -343,6 +343,13 @@ Permintaan: kiri-kanan di HP kosong, tampilan diperbesar; meja jangan terpotong 
 - Di layar yang agak sempit, zoom dikurangi supaya tulisan "Tangan kosong" tidak terpotong.
 - Uji aturan 294 lulus, uji tombol dan layar tanpa gagal.
 
+## Pembaruan 2026-12-27 (26): kartu resep bisa ditutup dengan ketukan
+
+- Ketuk bagian layar yang kosong untuk menutup kartu resep; tombol silang tetap ada.
+- Ketukan pada bahan, kuali, dan tombol tidak menutupnya, supaya centang bahan tetap bisa dilihat sambil memasak.
+- Diperbaiki galat di belakang layar saat kartu resep tampil di level 1-3 (tanpa keterangan api).
+- Uji aturan 294 lulus, uji tombol dan layar tanpa gagal; dipasang di A53.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

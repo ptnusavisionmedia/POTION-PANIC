@@ -134,6 +134,10 @@ func _notification(what: int) -> void:
 ## Godot hanya meneruskan jari pertama sebagai klik. Supaya ketukan dengan dua jempol tidak
 ## hilang, jari kedua dan seterusnya menekan sendiri tombol di bawahnya.
 func _input(event: InputEvent) -> void:
+	# kartu resep tertutup oleh ketukan di bagian kosong; tombol tetap bekerja seperti biasa
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+			and model != null and overlay == null and pin_slot >= 0 and button_at(event.position) == null:
+		_unpin()
 	if event is InputEventScreenTouch and event.index > 0 and not event.pressed:
 		var b := button_at(event.position)
 		if b != null:
@@ -1410,7 +1414,7 @@ func _refresh_pin() -> void:
 		mark.check.visible = found >= 0
 		if found >= 0:
 			inside.remove_at(found)
-	var heat: Control = ui.pin.get_meta("heat")
+	var heat: Control = ui.pin.get_meta("heat") if ui.pin.has_meta("heat") else null
 	if heat:
 		heat.visible = pot.heat == Data.RECIPES[c.recipe].heat
 

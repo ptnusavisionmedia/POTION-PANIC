@@ -693,10 +693,10 @@ func start_level(n: int) -> void:
 	_icon(screen, Vector2(1036, top + 25), 38, "ico_hourglass")
 	ui["time"] = _label(screen, Rect2(1056, top + 2, 86, 46), "", 28)
 	ui["pause"] = _medal(screen, Vector2(1218, top + 4), 82, "ico_pause", "", WOOD, pause, "")  # bunyinya dari jendela jeda
-	ui["hint_box"] = _panel(screen, Rect2(270, 396, 600, 38), PINK, "pill", 0.05)
-	ui["hint"] = _label(screen, Rect2(290, 396, 560, 38), "", 21)
+	ui["hint_box"] = _panel(screen, Rect2(270, 292, 600, 36), PINK, "pill", 0.05)
+	ui["hint"] = _label(screen, Rect2(290, 292, 560, 36), "", 21)
 
-	stage.table(_area(Rect2(44, 420, 650, 236)))
+	stage.table(_area(Rect2(44, 394, 674, 250)))
 	# pajangan di atas meja layan supaya toko terasa padat
 	for deco in [[30, "potion_r02"], [78, "potion_r03"], [150, "potion_r05"], [1094, "potion_r06"], [1168, "potion_r04"], [1216, "potion_r01"]]:
 		_image(screen, Rect2(deco[0], 276, 50, 64), deco[1], "y", 1.0, 1.25)
@@ -706,15 +706,15 @@ func start_level(n: int) -> void:
 	for id in model.shelf:
 		var info: Dictionary = Data.INGREDIENTS[id]
 		var open: bool = model.ingredient_unlocked(id)
-		var b := _button(screen, Rect2(_shelf_pos(k), Vector2(106, 106)), "", Color(0, 0, 0, 0), _add.bind(id), 24, "")
+		var b := _button(screen, Rect2(_shelf_pos(k), Vector2(112, 118)), "", Color(0, 0, 0, 0), _add.bind(id), 24, "")
 		for state in ["normal", "hover", "focus", "pressed", "disabled"]:
 			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		b.disabled = not open
-		ui.ingredient_pics[id] = _image(b, Rect2(0, 0, 106, 106), "crate_ing_" + id if open else "crate_locked", "y", TABLE, 1.6)
-		_label(b, Rect2(-1, 88, 108, 24), T.t(info.name) if open else "?", 17)
+		ui.ingredient_pics[id] = _image(b, Rect2(0, 0, 112, 112), "crate_ing_" + id if open else "crate_locked", "y", TABLE, 1.6)
+		_label(b, Rect2(-1, 94, 114, 24), T.t(info.name) if open else "?", 18)
 		ui.ingredients[id] = b
 		k += 1
-	var board := _button(screen, Rect2(568, 454, 112, 176), "", Color(0, 0, 0, 0), _tap_board, 20, "")
+	var board := _button(screen, Rect2(596, 432, 112, 176), "", Color(0, 0, 0, 0), _tap_board, 20, "")
 	_clear_style(board)
 	_image(board, Rect2(0, 20, 112, 110), "prop_board", "y", TABLE, 1.5)
 	ui["board"] = board
@@ -723,21 +723,21 @@ func start_level(n: int) -> void:
 	ui["board_text"] = _label(board, Rect2(0, 128, 112, 48), "", 18)
 
 	ui["cauldrons"] = []
-	var middle := maxf(866.0, 700.0 + model.cauldrons.size() * 72.0)  # kuali di sebelah kanan meja
-	var side := minf(1222.0, middle + 325.0)  # kolom tombol menempel di sebelah kuali
+	var middle := maxf(900.0, 724.0 + model.cauldrons.size() * 77.0)  # kuali di sebelah kanan meja
+	var side := maxf(1222.0, middle + 290.0)  # kolom tombol menempel di sebelah kuali
 	for i in model.cauldrons.size():
-		var b := _button(screen, Rect2(middle - model.cauldrons.size() * 72.0 + i * 144.0, 372, 144, 172), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20, "")
+		var b := _button(screen, Rect2(middle - model.cauldrons.size() * 77.0 + i * 154.0 + 2.0, 384, 150, 156), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20, "")
 		_clear_style(b)
-		var pic := _image(b, Rect2(-6, -10, 154, 175), "cauldron_empty", "y", 0.0, 2.5)
+		var pic := _image(b, Rect2(6, -6, 138, 154), "cauldron_empty", "y", 0.0, 2.5)
 		var items: Array = []
 		for j in 3:
-			items.append(_image(b, Rect2(16 + j * 40, -10, 38, 46)))
-		var tag := _panel(b, Rect2(11, 100, 128, 30), Color("35207A"), "pill", 0.02)
-		ui.cauldrons.append({"button": b, "pic": pic, "items": items, "tag": tag, "text": _label(b, Rect2(-4, 92, 158, 50), "", 18), "bar": _bar(b, Rect2(14, 158, 122, 12))})
-	ui["heat"] = _medal(screen, Vector2(middle - 150.0, 538), 82, "ico_fire", " ", WOOD, _call_model.bind("toggle_heat", "heat"), "")
+			items.append(_image(b, Rect2(19 + j * 40, -6, 38, 46)))
+		var tag := _panel(b, Rect2(11, 86, 128, 30), Color("35207A"), "pill", 0.02)
+		ui.cauldrons.append({"button": b, "pic": pic, "items": items, "tag": tag, "text": _label(b, Rect2(-4, 78, 158, 50), "", 18), "bar": _bar(b, Rect2(14, 140, 122, 12))})
+	ui["heat"] = _medal(screen, Vector2(middle - 150.0, 550), 82, "ico_fire", " ", WOOD, _call_model.bind("toggle_heat", "heat"), "")
 	ui["heat"].visible = n >= 4
-	ui["stir"] = _medal(screen, Vector2(middle, 535), 87, "ico_stir", T.t("ADUK"), GOLD, _call_model.bind("stir", "stir"), "", 22)
-	ui["empty"] = _medal(screen, Vector2(middle + 150.0, 538), 82, "ico_empty", T.t("Kosongkan"), WOOD, _call_model.bind("empty_cauldron", "empty"), "")
+	ui["stir"] = _medal(screen, Vector2(middle, 547), 87, "ico_stir", T.t("ADUK"), GOLD, _call_model.bind("stir", "stir"), "", 22)
+	ui["empty"] = _medal(screen, Vector2(middle + 150.0, 550), 82, "ico_empty", T.t("Kosongkan"), WOOD, _call_model.bind("empty_cauldron", "empty"), "")
 
 	var hand := _medal(screen, Vector2(side, 320), 98, "", " ", Color("4A2A5E"), func(): pass, "", 17)
 	ui["hand"] = hand
@@ -746,17 +746,17 @@ func start_level(n: int) -> void:
 	ui["book"] = _medal(screen, Vector2(side, 556), 78, "book", T.t("Resep"), WOOD, show_book, "")
 	ui["smoke_fx"] = []
 	for i in 3:
-		var cloud := _image(screen, Rect2(30 + i * 165, 430, 230, 190), "smokecloud", "ui", 0.0, 1.6)
+		var cloud := _image(screen, Rect2(30 + i * 165, 396, 230, 190), "smokecloud", "ui", 0.0, 1.6)
 		cloud.visible = false
 		ui.smoke_fx.append(cloud)
 	ui["smoke"] = _medal(screen, Vector2(side, 200), 82, "up_broom", " ", RED, _tap_smoke, "")
-	ui["skip"] = _medal(screen, Vector2(middle - 150.0, 538), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
+	ui["skip"] = _medal(screen, Vector2(middle - 150.0, 550), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
 	ui["guide"] = _frame(screen) if tutorial_on else []
 	_refresh()
 
 
 func _shelf_pos(k: int) -> Vector2:
-	return Vector2(46 + (k % 5) * 104, 426 + (k / 5) * 108)
+	return Vector2(50 + (k % 5) * 108, 400 + (k / 5) * 122)
 
 
 func _skip_tutorial() -> void:
@@ -837,7 +837,7 @@ func _lesson_rects(name: String) -> Array:
 		"heat": return [_rect_of(ui.heat)]
 		"board": return [_rect_of(ui.board)]
 		"cauldron": return [_rect_of(ui.cauldrons[0].button)]
-		"shelf": return [Rect2(16, 440, 506, 200)]
+		"shelf": return [Rect2(24, 396, 578, 246)]
 		"bubbles":
 			var all: Array = []
 			for w in ui.customers:
@@ -858,9 +858,9 @@ func _intro_pages() -> Array:
 		{"title": "Selamat datang!", "text": "Kamu penjaga toko ramuan. Racik ramuan sesuai pesanan pelanggan. Waktu berhenti selama penjelasan ini."},
 		{"title": "Pesanan", "text": "Balon di atas pelanggan menunjukkan ramuan yang dia mau.", "marks": [_rect_of(w.bubble)]},
 		{"title": "Kesabaran", "text": "Batang hati ini kesabarannya. Kalau habis, dia pergi sambil marah. Makin cepat dilayani, makin banyak koin.", "marks": [_rect_of(w.bar).grow(14)]},
-		{"title": "Koin dan bintang", "text": "Koin dari penjualan mengisi batang ini. Raih minimal 1 bintang untuk menang.", "marks": [Rect2(372, 8, 536, 56)]},
-		{"title": "Jaga toko", "text": "Kalau 3 pelanggan marah, toko tutup. Angka di jam pasir adalah sisa waktu jualan.", "marks": [Rect2(12, 8, 216, 56), Rect2(1000, 8, 152, 56)]},
-		{"title": "Rak dan kuali", "text": "Ambil bahan dari rak, masukkan ke kuali, lalu aduk. Penyembuh Flu terbuat dari Jamur dan Mint. Ayo coba!", "marks": [Rect2(16, 440, 506, 200), _rect_of(ui.cauldrons[0].button)]},
+		{"title": "Koin dan bintang", "text": "Koin dari penjualan mengisi batang ini. Raih minimal 1 bintang untuk menang.", "marks": [Rect2(372, _edge() + 2, 536, 46)]},
+		{"title": "Jaga toko", "text": "Kalau 3 pelanggan marah, toko tutup. Angka di jam pasir adalah sisa waktu jualan.", "marks": [Rect2(12, _edge() + 2, 216, 46), Rect2(1000, _edge() + 2, 152, 46)]},
+		{"title": "Rak dan kuali", "text": "Ambil bahan dari rak, masukkan ke kuali, lalu aduk. Penyembuh Flu terbuat dari Jamur dan Mint. Ayo coba!", "marks": [Rect2(24, 396, 578, 246), _rect_of(ui.cauldrons[0].button)]},
 	]
 
 
@@ -1164,7 +1164,7 @@ func _refresh_cauldrons() -> void:
 		w.text.text = text
 		w.tag.visible = text != ""  # kapsul mengikuti jumlah baris
 		var tall := 48.0 if "\n" in text else 30.0
-		w.tag.position = Vector2(11, 117 - tall / 2.0)
+		w.tag.position = Vector2(11, 103 - tall / 2.0)
 		w.tag.size = Vector2(128, tall)
 		w.bar.visible = progress >= 0.0
 		w.bar.value = progress
@@ -1381,7 +1381,7 @@ func _build_pin(id: String) -> void:
 	box.mouse_filter = MOUSE_FILTER_IGNORE
 	screen.add_child(box)
 	ui.pin = box
-	box.position.y = -266.0  # di atas meja, supaya tidak terpotong di layar yang diperbesar
+	box.position.y = -368.0  # di atas meja layan, supaya tidak terpotong di layar yang diperbesar
 	var fire: bool = level_no >= 4
 	var wide: float = 250.0 + recipe.items.size() * 92.0 + (104.0 if fire else 0.0) + 56.0
 	var x: float = 16.0

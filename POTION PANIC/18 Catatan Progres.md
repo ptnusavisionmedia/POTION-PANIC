@@ -322,6 +322,13 @@ Permintaan: kiri-kanan di HP kosong, tampilan diperbesar; meja jangan terpotong 
 - Meja digeser ke dalam sehingga ada jarak di tepi kiri.
 - Uji aturan 294 lulus; uji tombol dan uji layar tanpa gagal; dicek di A53.
 
+## Pembaruan 2026-12-27 (23): kuali tidak tertutup tombol, ketukan lebih mudah
+
+- Kuali dinaikkan dan diberi jarak lebih lebar (154 per kuali); ADUK, Kosongkan, dan Api berada di baris sendiri di bawahnya.
+- Kotak bahan lebih besar (112x118, dulu 106x106) dan dua barisnya lebih renggang; meja mengikuti, tetap ada jarak di kiri.
+- Petunjuk dan kartu resep pindah ke atas meja layan supaya tidak menutupi bahan; sorotan tutorial mengikuti posisi baru.
+- Uji tombol dan uji layar tanpa gagal; dipasang di A53.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

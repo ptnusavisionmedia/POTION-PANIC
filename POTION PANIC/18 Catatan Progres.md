@@ -329,6 +329,13 @@ Permintaan: kiri-kanan di HP kosong, tampilan diperbesar; meja jangan terpotong 
 - Petunjuk dan kartu resep pindah ke atas meja layan supaya tidak menutupi bahan; sorotan tutorial mengikuti posisi baru.
 - Uji tombol dan uji layar tanpa gagal; dipasang di A53.
 
+## Pembaruan 2026-12-27 (24): layar persiapan level dihias ulang
+
+- Tiap ramuan jadi kartu besar (`_order_card` di `main.gd`): botol, nama, jumlah pesanan, bahan beserta namanya, dan api; ramuan baru diberi tanda "Baru!".
+- Waktu level di pojok kanan atas; pengumuman diapit bintang; target bintang dan koin lebih besar.
+- Kartu membesar kalau resepnya sedikit (1-3).
+- Uji aturan 294 lulus, uji tombol dan layar tanpa gagal, dicek di A53.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

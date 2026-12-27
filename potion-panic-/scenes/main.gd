@@ -351,21 +351,32 @@ func _header(title: String, back: Callable) -> void:
 	_ribbon(screen, Rect2(400, 10, 480, 88), title)
 
 
-## Satu resep: botol, nama, gambar bahan, dan besar api.
-func _recipe_row(parent: Control, at: Vector2, id: String, level: int) -> void:
+## Kartu pesanan di layar persiapan: botol besar, nama, jumlah pesanan, bahan, dan api.
+func _order_card(parent: Control, rect: Rect2, id: String, level: int, count: int) -> void:
 	var recipe: Dictionary = Data.RECIPES[id]
-	_panel(parent, Rect2(at, Vector2(54, 54)), Color("E3C48A"), "pad", -0.03)
-	_image(parent, Rect2(at + Vector2(7, 4), Vector2(40, 46)), "potion_" + id).set_meta("sway", 0.0)
-	_ink(parent, Rect2(at + Vector2(66, 0), Vector2(160, 54)), T.t(recipe.name), 22, false)
+	var at := rect.position
+	var half: float = rect.size.x / 2.0
+	var big: bool = rect.size.x >= 300.0  # sedikit resep: isi kartu ikut dibesarkan
+	_panel(parent, rect, Color("E3C48A"), "pad", -0.04)
+	_image(parent, Rect2(at + (Vector2(half - 58, 6) if big else Vector2(half - 48, 10)), Vector2(116, 122) if big else Vector2(96, 112)), "potion_" + id)
+	_panel(parent, Rect2(at + Vector2(rect.size.x - 62, 8), Vector2(54, 34)), Color("35207A"), "pill", -0.02)
+	_label(parent, Rect2(at + Vector2(rect.size.x - 62, 8), Vector2(54, 34)), "×%d" % count, 22)
+	if recipe.unlock == level and level > 1:
+		_panel(parent, Rect2(at + Vector2(8, 8), Vector2(70, 34)), PINK, "pill", -0.02)
+		_label(parent, Rect2(at + Vector2(8, 8), Vector2(70, 34)), T.t("Baru!"), 17)
+	_ink(parent, Rect2(at + Vector2(6, 124), Vector2(rect.size.x - 12, 38)), T.t(recipe.name), 32 if big else 25)
+	var step: float = minf(132.0 if big else 96.0, (rect.size.x - 12.0) / recipe.items.size())
 	for j in recipe.items.size():
-		var x: float = 236.0 + j * 60.0
+		var x: float = half + (j - (recipe.items.size() - 1) / 2.0) * step
+		var item: String = recipe.items[j]
+		_icon(parent, at + Vector2(x, 194 if big else 190), minf(80.0 if big else 60.0, step - 8.0), "ing_" + item)
+		_ink(parent, Rect2(at + Vector2(x - step / 2.0, 230 if big else 218), Vector2(step, 24)), T.t("Potong") if item == "bone_chopped" else _item_name(item), 20 if big else 16)
 		if j > 0:
-			_ink(parent, Rect2(at + Vector2(x - 17, 0), Vector2(18, 54)), "+", 24)
-		_icon(parent, at + Vector2(x + 21, 27), 42, "ing_" + recipe.items[j])
+			_ink(parent, Rect2(at + Vector2(x - step / 2.0 - 8, 178), Vector2(16, 30)), "+", 30 if big else 22)
 	if level >= 4:
 		var high: bool = recipe.heat == "high"
-		_icon(parent, at + Vector2(428, 26), 40 if high else 24, "ico_fire")
-		_ink(parent, Rect2(at + Vector2(448, 0), Vector2(56, 54)), T.t("besar" if high else "kecil"), 17)
+		_icon(parent, at + Vector2(half - 40, 262), 36 if high else 22, "ico_fire")
+		_ink(parent, Rect2(at + Vector2(half - 18, 248), Vector2(76, 28)), T.t("besar" if high else "kecil"), 18, false)
 
 
 func _bar(parent: Control, rect: Rect2, extra := {}) -> ProgressBar:
@@ -499,22 +510,27 @@ func show_brief(n: int) -> void:
 	var probe = Level.new()
 	probe.setup(n, {})
 	_header("Level %d" % n, show_map)
-	_panel(screen, Rect2(110, 118, 1060, 442), CREAM, "paper")
-	var orders: Array = Data.level(n).orders.keys()
+	var info := Data.level(n)
+	_counter(Rect2(1010, 26, 176, 58), "ico_hourglass", str(int(info.duration)))
+	_panel(screen, Rect2(70, 108, 1140, 472), CREAM, "paper")
+	var orders: Array = info.orders.keys()
 	orders.sort()
+	var wide: float = minf(440.0, (1092.0 - (orders.size() - 1) * 12.0) / orders.size())
+	var left_edge: float = 640.0 - (orders.size() * (wide + 12.0) - 12.0) / 2.0
 	for i in orders.size():
-		var alone: bool = i == orders.size() - 1 and i % 2 == 0
-		_recipe_row(screen, Vector2(388 if alone else 136 + (i % 2) * 502, 154 + (i / 2) * 66 + (0 if orders.size() > 2 else 40)), orders[i], n)
-	_panel(screen, Rect2(200, 364, 880, 54), PINK, "pill", -0.03)
-	_label(screen, Rect2(225, 364, 830, 54), T.t(NEWS[n]), 24)
+		_order_card(screen, Rect2(left_edge + i * (wide + 12.0), 126, wide, 276), orders[i], n, info.orders[orders[i]])
+	_panel(screen, Rect2(170, 414, 940, 56), PINK, "pill", -0.03)
+	_icon(screen, Vector2(206, 442), 40, "ico_star")
+	_icon(screen, Vector2(1074, 442), 40, "ico_star")
+	_label(screen, Rect2(238, 414, 804, 56), T.t(NEWS[n]), 26)
 	for s in 3:
-		var left := 212.0 + s * 296.0
-		_panel(screen, Rect2(left, 440, 264, 82), Color("E3C48A"), "pad", -0.03)
+		var left := 104.0 + s * 362.0
+		_panel(screen, Rect2(left, 482, 348, 84), Color("E3C48A"), "pad", -0.03)
 		for k in s + 1:
-			_icon(screen, Vector2(left + 36 + k * 36.0, 481), 38, "ico_star")
-		_icon(screen, Vector2(left + 164, 481), 36, "coin")
-		_ink(screen, Rect2(left + 184, 440, 74, 82), str(probe.target(s + 1)), 28)
-	ui["start"] = _button(screen, Rect2(445, 580, 390, 124), T.t("Buka Toko"), GOLD, start_level.bind(n), 38, "door", "ico_play")
+			_icon(screen, Vector2(left + 42 + k * 46.0, 524), 50, "ico_star")
+		_icon(screen, Vector2(left + 204, 524), 48, "coin")
+		_ink(screen, Rect2(left + 232, 482, 108, 84), str(probe.target(s + 1)), 40)
+	ui["start"] = _button(screen, Rect2(445, 588, 390, 120), T.t("Buka Toko"), GOLD, start_level.bind(n), 38, "door", "ico_play")
 	ui.start.set_meta("pulse", true)
 
 

@@ -60,7 +60,7 @@ const EN := {
 	"Kembali": "Back", "Koin": "Coins", "butuh %d ★ lagi": "need %d more ★", "terkunci": "locked",
 	"Bab 1: Toko Pertama": "Chapter 1: First Shop", "Bab 2: Pelanggan Ajaib": "Chapter 2: Magic Customers",
 	"Bab 3: Festival Bulan": "Chapter 3: Moon Festival",
-	"Buka Toko": "Open Shop", "(api %s)": "(%s fire)", "besar": "high", "kecil": "low",
+	"Baru!": "New!", "Buka Toko": "Open Shop", "(api %s)": "(%s fire)", "besar": "high", "kecil": "low",
 	"Ikuti petunjuk di atas meja.": "Follow the hints above the counter.",
 	"Hati-hati: kuali bisa gosong!": "Careful: cauldrons can burn!",
 	"Antrean bertambah jadi 3.": "The queue now holds 3.",

@@ -204,6 +204,9 @@ Permintaan pemilik: pastikan efek suara cocok, fantasy, dan bebas hak cipta.
 | `4c63e4e` | Batang indikator dan kapsul baru |
 | `732f2df` | Lihat resep saat bermain |
 | `9f85852` | 12 efek suara lebih fantasy |
+| `bf7728d` | Riwayat commit dan sisa pekerjaan suara |
+| `48ca3dc` | Tutorial tiap level, musik baru, suara jeda |
+| `80fbfa6` | Ringan di HP, ramuan sekali ketuk, uji ketukan |
 
 Cabang `main` belum berisi perubahan ini.
 

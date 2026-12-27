@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 // Bahan stylized berwarna untuk semua model. COLOR.rgb = warna, COLOR.a = kilap, UV.x = jenis bahan, UV.y = menyala.
-// Jenis: 0 cat/halus, 1 kulit, 2 kayu, 3 logam, 4 kaca, 5 batu, 6 kain, 7 rambut.
+// Jenis: 0 cat/halus, 1 kulit, 2 kayu, 3 logam, 4 kaca, 5 batu, 6 kain, 7 rambut, 8 lantai.
 
 uniform float dim = 1.0;
 varying vec3 view_normal;
@@ -42,7 +42,11 @@ void fragment() {
 		base *= 0.92 + 0.16 * step(0.45, grain) - 0.20 * smoothstep(0.90, 0.96, grain);
 	} else if (kind == 5) {     // batu: bidang warna besar
 		float blob = noise(p * 3.2) * 0.7 + noise(p * 8.0) * 0.3;
-		base *= 0.82 + 0.34 * smoothstep(0.35, 0.65, blob);
+		base *= 0.90 + 0.16 * smoothstep(0.25, 0.75, blob);
+	} else if (kind == 8) {     // lantai: serat samar supaya benda di atasnya menonjol
+		float warp = noise(p * vec3(0.8, 3.0, 3.0));
+		float grain = fract((p.y * 3.0 + p.z * 2.6) + warp * 1.8);
+		base *= 1.0 - 0.09 * smoothstep(0.80, 0.95, grain) + 0.05 * warp;
 	} else if (kind == 6) {     // kain: sapuan lembut
 		base *= 0.95 + 0.10 * noise(p * vec3(9.0, 4.0, 9.0));
 	} else if (kind == 3) {     // logam: pita pantulan

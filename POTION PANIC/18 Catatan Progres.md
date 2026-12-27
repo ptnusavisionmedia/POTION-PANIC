@@ -78,6 +78,23 @@ Permintaan pemilik: tampilan stylized detail dan lebih berwarna; pelanggan dimod
 - **Gaya:** shader `karakter.gdshader` baru (dua nada, kilap, cahaya tepi warna) dan palet lebih cerah di `gaya.gd`, `panggung.gd`, `main.gd`.
 - **Belum diuji di HP.**
 
+## Pembaruan 2026-12-27 (3): semua layar dipoles, suara asli CC0
+**Tampilan**
+- Potongan UI baru di `benda.gd`: tombol permen, papan perkamen (`ui_paper`), pita judul (`ui_ribbon`), kapsul (`ui_pill`), balon pesanan (`ui_bubble`), titik (`ui_dot`), cekungan ikon (`ui_pad`). Tombol punya ikon di kiri (meta `icon`).
+- Warna tombol menurut peran (tetapan di atas `main.gd`): emas = aksi utama, ungu = kembali/biasa, toska = pilihan lain, merah = berbahaya.
+- Peta: satu baris berwarna per bab, level berikutnya emas dan berdenyut. Resep digambar dengan ikon bahan. Skor jadi batang menuju tiga bintang.
+- Cahaya lentera, bulan, dan api (`cahaya.gdshader`), bayangan lantai (`bayang.gdshader`), pinggir layar gelap (`tirai.gdshader`), debu berkilau, guncangan saat meledak, angka "+12" melayang, bagian layar muncul membesar, bintang hasil muncul satu per satu.
+- Teks di pinggir layar dulu melenceng dari tengah tombol karena perspektif; diperbaiki dengan `Twin.centred()`.
+
+**Suara**
+- 34 efek dan 3 musik CC0 di `assets/audio/` (2,4 MB), daftar sumber di `assets/audio/LISENSI.md`, dirakit dengan `blender/suara/rakit_suara.py`. Suara sintesis dihapus.
+- Kejadian baru di `level_model.gd`: `place`, `heat`, `pour`, `fan`. Gelembung dan api berbunyi terus selama ada kuali yang merebus.
+- **Belum didengar telinga manusia.** Berkas dipilih dari nama, lama, keras, dan nadanya.
+
+**Hasil uji:** logika lulus 282; uji layar dua bagian lulus; FPS level ramai 76 (MSAA 2x) di Intel HD 530, sebelumnya 83. Belum dicoba di HP.
+- Uji layar bisa dibagi: tambah huruf `a` atau `b` setelah folder gambar, boleh jalan bersamaan.
+- Kegagalan sesekali "salah racik memunculkan asap" ternyata soal waktu uji (delta dibatasi 0,1 dtk saat FPS rendah); uji kini menunggu kejadiannya.
+
 ## Belum selesai
 - [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
 - [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.

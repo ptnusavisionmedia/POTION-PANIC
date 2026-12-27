@@ -82,7 +82,7 @@ Titik lemah yang dilaporkan: selendang Nenek, hidung Penyihir terlalu dekat mulu
 ```
 (`-` berarti folder sprite bawaan; setelahnya awalan nama. `pelanggan.py` memakai `-- <folder_hasil> [id ...]`.)
 
-Suara disintesis oleh `scenes/audio.gd`, jadi tidak perlu unduhan. Untuk mengganti: taruh `assets/audio/<nama>.ogg` (nama sesuai daftar di skrip itu).
+Suara: berkas CC0 di `assets/audio/` (sumber di `LISENSI.md` di folder itu). Untuk mengganti: timpa `assets/audio/<nama>.ogg`, atau ubah resepnya di `blender/suara/rakit_suara.py`. Suara baru: tambah namanya ke `IDS` di `scenes/audio.gd`.
 
 ## Lingkungan
 | Hal | Keadaan per 2026-12-26 |
@@ -119,7 +119,7 @@ Uji pemain di tiap akhir bab. Kalau Bab 1 belum seru, perbaiki desain sebelum me
 - [x] Tahap 2: jalan di PC dan di HP (Samsung A53)
 - [x] Tahap 3, 6, 7, 8: 15 level, progres, bengkel, kekacauan; uji layar lulus
 - [x] Tahap 4-5: aset dibuat dan terpasang (menunggu tinjauan pemilik)
-- [ ] Tahap 9: suara sintesis terpasang, **belum didengar**
+- [ ] Tahap 9: suara CC0 terpasang, **belum didengar pemilik**
 - [ ] Tahap 10: menu, bahasa, tutorial, pengaturan, safe area ada; di HP level 1 sekitar 120 FPS, level ramai belum diukur
 - [ ] Tahap 11: rilis
 

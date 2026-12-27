@@ -1,7 +1,7 @@
 # Audio
 Kembali: [[00 Beranda]]
 
-**Tugas yang harus dikerjakan:** carikan efek suara dan musik yang bebas hak cipta dan pas dengan kejadiannya. **Belum ada file yang diunduh.**
+**Tugas yang harus dikerjakan:** carikan efek suara dan musik yang bebas hak cipta dan pas dengan kejadiannya. **Sudah terpasang** (27 Desember 2026): lihat `potion-panic-/assets/audio/LISENSI.md`. Nama berkas di game tanpa awalan `sfx_`.
 
 ## Aturan lisensi
 1. Utamakan **CC0** (bebas dipakai, komersial, tanpa kredit).

@@ -12,6 +12,11 @@ const UI_DEPTH := 4.0
 const OVER_DEPTH := 2.6
 const INK := Color("24162B")
 const FONT = preload("res://assets/font/Ramuan.ttf")
+const GLOW = preload("res://scenes3d/cahaya.gdshader")
+const SHADOW = preload("res://scenes3d/bayang.gdshader")
+const CURTAIN = preload("res://scenes3d/tirai.gdshader")
+## Tinggi titik (satuan 1/100) yang dipaskan ke tengah kotak, supaya potongan tebal tidak tampak bergeser.
+const FACE := {"button": 9.0, "ribbon": 8.0, "paper": 6.0, "panel": 4.0, "bubble": 4.0, "pill": 3.0, "dot": 3.0, "pad": 1.0}
 
 const CHAPTER_LOOK := [
 	{},
@@ -28,6 +33,9 @@ var lanterns: Array = []
 var bunting: Array = []
 var scenes := {}
 var clock := 0.0
+var pop := true  # layar baru: bagian-bagiannya muncul membesar bergantian
+var shake := 0.0
+var glints: Array = []  # cahaya di ruangan yang berdenyut
 
 
 class Twin extends Node3D:
@@ -39,9 +47,26 @@ class Twin extends Node3D:
 	var anchor := Vector2(0.5, 0.5)
 	var unit := 1.0
 	var stage: Node3D
+	var age := -1.0  # negatif = tanpa animasi muncul
 
-	func _process(_delta: float) -> void:
+	func _process(delta: float) -> void:
+		if age >= 0.0:
+			age += delta
 		place()
+
+	## Geser anak setinggi z supaya di layar tetap tepat di tengah kotak (perspektif mendorongnya ke luar).
+	func centred(z: float) -> Vector3:
+		return Vector3(-position.x * z / depth, -position.y * z / depth, z)
+
+	func grown() -> float:
+		if age < 0.0:
+			return 1.0
+		var u := (age - float(ctl.get_meta("delay", 0.0)) - clampf(ctl.global_position.y / 720.0, 0.0, 1.0) * 0.14) / 0.30
+		if u >= 1.0:
+			age = -1.0
+			return 1.0
+		u = clampf(u, 0.0, 1.0) - 1.0
+		return maxf(0.001, 1.0 + 2.4 * u * u * u + 1.4 * u * u)
 
 	func place() -> void:
 		if not is_instance_valid(ctl):
@@ -59,7 +84,7 @@ class Twin extends Node3D:
 			var hit: Array = stage.hit(p, mode, plane)
 			position = hit[0]
 			d = hit[1]
-		scale = Vector3.ONE * maxf(0.0001, K * d * ctl.size.y * zoom / unit)
+		scale = Vector3.ONE * maxf(0.0001, K * d * ctl.size.y * zoom / unit * grown())
 		if sync.is_valid():
 			sync.call()
 
@@ -95,11 +120,12 @@ func _ready() -> void:
 	cam.current = true
 	get_viewport().size_changed.connect(_fit)
 	_fit()
-	shade = _quad(Color(0.08, 0.05, 0.14, 0.45))
-	shade.mesh.material.render_priority = -1
+	shade = _soft(CURTAIN, Color.WHITE)
+	shade.material_override.render_priority = -1
 	cam.add_child(shade)
 	shade.position = Vector3(0, 0, -5.0)
-	shade.scale = Vector3(12, 8, 1)
+	shade.scale = Vector3(16, 9, 1)
+	_dust()
 	var bench := spawn("bench")
 	add_child(bench)
 	warm_up()
@@ -136,7 +162,8 @@ func set_room(background: String, dim_ui: bool) -> void:
 	var chapter := 0
 	if background.begins_with("bg_shop_ch"):
 		chapter = int(background.right(1)) - 1
-	shade.visible = dim_ui
+	shade.material_override.set_shader_parameter("dim", 0.40 if dim_ui else 0.0)
+	shake = 0.0
 	get_tree().call_group("burst", "queue_free")
 	if chapter == room_look:
 		return
@@ -145,6 +172,7 @@ func set_room(background: String, dim_ui: bool) -> void:
 		room.queue_free()
 	lanterns.clear()
 	bunting.clear()
+	glints.clear()
 	room = spawn("shop", 0.96, CHAPTER_LOOK[chapter])
 	room.position = Vector3(0, 0, -2.6)
 	room.scale = Vector3(1.4, 1.0, 1.0)
@@ -162,6 +190,17 @@ func set_room(background: String, dim_ui: bool) -> void:
 			copy.scale = Vector3(1.0 / 1.4, 1.0, 1.0)
 			room.add_child(copy)
 			lanterns.append(copy)
+			var halo := _soft(GLOW, Color(1.0, 0.72, 0.28, 0.55))
+			halo.position = Vector3(0, -1.3, 0.1)
+			halo.scale = Vector3.ONE * 3.4
+			copy.add_child(halo)
+			glints.append(halo)
+	for spot in [[Vector3(0.45, 3.9, -2.7), 5.5, Color(0.62, 0.72, 1.0, 0.42)], [Vector3(-4.1, 3.2, -2.3), 5.0, Color(1.0, 0.45, 0.85, 0.16)],
+			[Vector3(4.1, 3.2, -2.3), 5.0, Color(0.35, 0.8, 1.0, 0.16)]]:
+		var light := _soft(GLOW, spot[2])
+		light.position = spot[0]
+		light.scale = Vector3.ONE * spot[1]
+		room.add_child(light)
 	if chapter == 2:  # bendera festival
 		var colors := ["E4586E", "F2B84B", "5AD1C8", "A77BF3"]
 		for i in 26:
@@ -178,6 +217,11 @@ func _process(delta: float) -> void:
 		lanterns[i].rotation.z = sin(clock * 1.3 + i * 2.0) * 0.07
 	for i in bunting.size():
 		bunting[i].rotation.x = sin(clock * 2.0 + i * 0.7) * 0.25
+	for i in glints.size():
+		glints[i].scale = Vector3.ONE * (3.3 + 0.16 * sin(clock * 5.0 + i * 1.9) + 0.10 * sin(clock * 11.0 + i))
+	shake = maxf(0.0, shake - delta * 2.2)
+	cam.h_offset = sin(clock * 71.0) * shake * shake * 0.035
+	cam.v_offset = sin(clock * 57.0) * shake * shake * 0.03
 
 
 # ---------------------------------------------------------------- pabrik model
@@ -220,6 +264,57 @@ func _template(id: String, dim: float, remap: Dictionary) -> Node3D:
 func spawn(id: String, dim := 1.0, remap := {}) -> Node3D:
 	return _template(id, dim, remap).duplicate()
 
+
+## Bidang lembut (cahaya, bayangan, tirai) dengan shader sendiri.
+func _soft(shader: Shader, tint: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = QuadMesh.new()
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	if shader != CURTAIN:
+		m.set_shader_parameter("tint", tint)
+	node.material_override = m
+	return node
+
+
+## Bidang lembut yang rebah di lantai.
+func _floor_soft(shader: Shader, tint: Color, wide: Vector2) -> MeshInstance3D:
+	var node := _soft(shader, tint)
+	node.rotation.x = -PI / 2.0
+	node.position.y = 0.02
+	node.scale = Vector3(wide.x, wide.y, 1.0)
+	return node
+
+
+## Debu berkilau yang melayang pelan di ruangan.
+func _dust() -> void:
+	var p := CPUParticles3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(0.17, 0.17)
+	var m := ShaderMaterial.new()
+	m.shader = GLOW
+	mesh.material = m
+	p.mesh = mesh
+	p.amount = 34
+	p.lifetime = 9.0
+	p.preprocess = 9.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(7.5, 2.4, 0.8)
+	p.position = Vector3(0, 2.6, -0.4)
+	p.direction = Vector3(0.4, 1, 0)
+	p.spread = 60.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.05
+	p.initial_velocity_max = 0.22
+	p.scale_amount_min = 0.4
+	p.scale_amount_max = 1.2
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+	fade.colors = PackedColorArray([Color(1, 0.85, 0.5, 0), Color(1, 0.85, 0.5, 0.9), Color(1, 0.6, 0.95, 0.8), Color(1, 0.6, 0.95, 0)])
+	p.color_ramp = fade
+	add_child(p)
+
+
 func _quad(color: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var mesh := QuadMesh.new()
@@ -252,8 +347,9 @@ func _flat(color: Color) -> StandardMaterial3D:
 func _fx(id: String, color: Color) -> Node3D:
 	return spawn("fx_" + id, 1.0, {"tint": "c" + color.to_html(false)})
 
-## Ukuran dasar potongan UI dari Blender (1 satuan = 100 px), sama dengan di ui3d.py.
-const PIECES := {"button": Vector2(2.0, 1.0), "sign": Vector2(2.4, 0.64), "panel": Vector2(2.4, 1.3),
+## Ukuran dasar potongan UI di benda.gd (1 satuan = 100 px).
+const PIECES := {"button": Vector2(2.0, 1.0), "panel": Vector2(2.4, 1.3), "paper": Vector2(4.0, 3.0),
+	"ribbon": Vector2(4.0, 0.9), "pill": Vector2(2.0, 0.56), "bubble": Vector2(2.4, 0.62), "dot": Vector2(0.3, 0.3), "pad": Vector2(1.0, 1.0),
 	"bar_back": Vector2(2.0, 0.24), "bar_fill": Vector2(1.8, 0.14)}
 var sources := {}
 
@@ -262,7 +358,9 @@ var sources := {}
 func _piece(kind: String, px: Vector2, color: Color) -> Array:
 	var base: Vector2 = PIECES[kind]
 	var target := px / 100.0
-	var s := minf(1.0, minf(target.x / base.x, target.y / base.y))
+	var s := minf(target.x / base.x, target.y / base.y)
+	if kind != "dot":  # titik bulat diperbesar utuh, yang lain direnggangkan
+		s = minf(1.0, s)
 	var size := target / s
 	var key := "%s|%.2f|%.2f|%s" % [kind, size.x, size.y, color.to_html(false)]
 	if not sources.has(key):
@@ -307,6 +405,8 @@ func _twin(ctl: Control, mode: String, bump: float) -> Twin:
 	if ctl == main.overlay:
 		over = true
 	twin.depth = (OVER_DEPTH if over else UI_DEPTH) - 0.012 * level - bump
+	if mode == "ui" and pop and ctl != main.overlay:
+		twin.age = 0.0
 	if mode == "ui":
 		cam.add_child(twin)
 	else:
@@ -317,12 +417,13 @@ func _twin(ctl: Control, mode: String, bump: float) -> Twin:
 	return twin
 
 
-## Tombol, papan, dan panel buatan Blender; teksnya huruf 3D, ikonnya model (meta "icon").
+## Tombol, papan, dan panel; teksnya huruf 3D, ikonnya model (meta "icon"). Meta "bump" < 0 = di belakang.
 func slab(ctl: Control) -> void:
-	var lift := 0.06 if ctl is Button and ctl.get_parent() is Panel else 0.0
+	var lift: float = ctl.get_meta("bump", 0.06 if ctl.get_parent() is Panel else 0.0)
 	var twin := _twin(ctl, "ui", lift)
 	twin.unit = maxf(1.0, ctl.size.y)
 	var body := _part()
+	var kind: String = ctl.get_meta("ui", "button" if ctl is Button else "panel")
 	var text := _label3d(twin.depth < 3.0) if ctl is Button else null
 	twin.add_child(body)
 	if text:
@@ -333,19 +434,23 @@ func slab(ctl: Control) -> void:
 	twin.sync = func():
 		var color: Color = ctl.get_meta("color", Color("3B3157"))
 		if ctl is Button and ctl.disabled:
-			color = color.darkened(0.45)
+			color = Color("5E4C94")
 		if ctl.size != state.size or color != state.color:
 			state.size = ctl.size
 			state.color = color
 			twin.unit = ctl.size.y
-			var made := _piece(ctl.get_meta("ui", "button" if ctl is Button else "panel"), ctl.size, color)
+			var made := _piece(kind, ctl.size, color)
 			body.mesh = made[0]
 			state.base = made[1]
 		state.press = maxf(0.0, state.press - get_process_delta_time() * 6.0)
-		body.position.z = -state.press * 9.0
+		var face: float = FACE.get(kind, 0.0) * state.base / 100.0
+		body.position = twin.centred(face) - Vector3(0, 0, face + state.press * 9.0)
 		body.scale = Vector3(1.0 - state.press * 0.03, 1.0 - state.press * 0.05, 1.0) * state.base
 		if ctl.modulate != Color.WHITE:
 			twin.scale *= 1.0 + 0.04 * sin(clock * 9.0)
+		elif ctl.has_meta("pulse"):
+			twin.scale *= 1.0 + 0.022 * sin(clock * 3.4)
+		var push := 0.0  # ikon di kiri menggeser teks ke kanan
 		var icon: String = ctl.get_meta("icon", "")
 		if icon != state.icon:
 			state.icon = icon
@@ -355,16 +460,20 @@ func slab(ctl: Control) -> void:
 			twin.add_child(state.iconnode)
 		if state.iconnode:
 			var tall: float = minf(ctl.size.y * 0.46, 56.0)
+			var beside: bool = ctl is Button and ctl.text != ""
+			if beside:
+				push = tall * 0.95
 			state.iconnode.scale = Vector3.ONE * tall
-			state.iconnode.position = Vector3(0, -tall / 2.0, 26.0 - state.press * 9.0)
+			state.iconnode.position = twin.centred(26.0) + Vector3(tall * 0.62 + 16.0 - ctl.size.x / 2.0 if beside else 0.0, -tall / 2.0, -state.press * 9.0)
 		if text:
 			text.text = ctl.text
-			text.position.z = 24.0 - state.press * 9.0
-			text.width = ctl.size.x - 28.0
+			text.position = twin.centred(24.0) + Vector3(push / 2.0, 2.0, -state.press * 9.0)
+			text.width = ctl.size.x - 28.0 - push
 			text.font_size = _fit_font(ctl.text, Vector2(text.width, ctl.size.y - 18.0), ctl.get_theme_font_size("font_size"))
 			var light: bool = color.get_luminance() > 0.5 and not ctl.disabled
-			text.modulate = INK if light else Color("FFF4DC")
-			text.outline_size = 0 if light else 8
+			text.modulate = Color("4A1F3A") if light else Color("FFF8E8")
+			text.outline_size = 0 if light else 9
+			text.outline_modulate = color.darkened(0.62)
 	twin.place()
 
 var sizes := {}
@@ -414,6 +523,7 @@ func text(ctl: Label) -> void:
 		label.width = ctl.size.x
 		label.font_size = _fit_font(ctl.text, Vector2(ctl.size.x, maxf(ctl.size.y + 4.0, ctl.get_theme_font_size("font_size") * 1.2)), ctl.get_theme_font_size("font_size"))
 		label.modulate = ctl.get_theme_color("font_color")
+		label.outline_size = 8 if ctl.get_theme_constant("outline_size") > 0 else 0
 	twin.place()
 
 
@@ -425,18 +535,20 @@ func bar(ctl: ProgressBar) -> void:
 	var made := _piece("bar_back", ctl.size + Vector2(16, 8), Color("3B3157"))
 	back.mesh = made[0]
 	back.scale = Vector3.ONE * float(made[1])
+	var tint := Color("5FE070")
 	twin.add_child(back)
 	twin.add_child(fill)
 	fill.position.z = 7.0
 	var wide := ctl.size.x - 14.0
 	var state := {"color": Color(0, 0, 0, 0), "base": 1.0}
 	twin.sync = func():
-		var color: Color = Color("8ED16A") * ctl.modulate
+		var color: Color = ctl.get_meta("color", tint)
 		if color != state.color:
 			state.color = color
 			var piece := _piece("bar_fill", Vector2(wide, ctl.size.y * 0.66), color)
 			fill.mesh = piece[0]
 			state.base = piece[1]
+		fill.visible = ctl.value > 0.001
 		var u := clampf(ctl.value, 0.06, 1.0)
 		fill.scale = Vector3(u, 1.0, 1.0) * float(state.base)
 		fill.position.x = -wide * (1.0 - u) / 2.0
@@ -460,6 +572,9 @@ func model(ctl: Control, mode: String, plane: float, anchor: Vector2, unit: floa
 	twin.anchor = anchor
 	twin.unit = unit
 	var state := {"name": "", "kind": "", "node": null, "phase": randf() * TAU}
+	if mode == "y" and plane == 0.0:
+		var size := Vector2(3.3, 2.5) if unit > 2.0 else Vector2(1.9, 1.5)
+		twin.add_child(_floor_soft(SHADOW, Color(0.10, 0.03, 0.20, 0.75), size))
 	twin.sync = func():
 		var id: String = ctl.get_meta("model", "")
 		var parts := id.split("_")
@@ -487,10 +602,12 @@ func model(ctl: Control, mode: String, plane: float, anchor: Vector2, unit: floa
 		if kind == "smokecloud":
 			_update_smoke(state.node)
 		if kind == "cauldron":
-			_update_cauldron(state.node, id.trim_prefix("cauldron_"), ctl.get_meta("liquid", Color("5AD1C8")))
+			_update_cauldron(state.node, id.trim_prefix("cauldron_"), ctl.get_meta("liquid", Color("5AD1C8")), ctl.get_meta("selected", false))
 		elif not id.begins_with("customer_"):
 			var sway: float = ctl.get_meta("sway", 0.0)
 			state.node.rotation.y = sin(clock * 1.4 + state.phase) * sway
+			if ctl.has_meta("spin"):  # berputar sekali saat muncul
+				state.node.rotation.y = (1.0 - minf(1.0, (clock - ctl.get_meta("spin")) / 0.5)) * TAU
 			var parent := ctl.get_parent()
 			var lit: bool = parent is Control and parent.modulate != Color.WHITE
 			state.node.position.y = absf(sin(clock * 6.0)) * 0.28 if lit else 0.0
@@ -592,7 +709,18 @@ func _cauldron() -> Node3D:
 	var ladle := spawn("ladle")
 	ladle.position.y = 1.45
 	root.add_child(ladle)
-	root.set_meta("parts", {"pot": pot, "liquid": liquid, "fire": fire, "blaze": blaze, "bubbles": bubbles, "steam": steam,
+	var warm := _floor_soft(GLOW, Color(1.0, 0.45, 0.12, 0.75), Vector2(4.6, 3.4))
+	warm.position.y = 0.03
+	root.add_child(warm)
+	var ring := _floor_soft(GLOW, Color(1.0, 0.62, 0.05, 0.9), Vector2(3.5, 3.0))
+	ring.position.y = 0.04
+	ring.material_override.set_shader_parameter("ring", 1.0)
+	root.add_child(ring)
+	var aura := _soft(GLOW, Color.WHITE)
+	aura.position = Vector3(0, 2.0, 0.2)
+	aura.scale = Vector3(3.2, 2.6, 1.0)
+	root.add_child(aura)
+	root.set_meta("parts", {"warm": warm, "ring": ring, "aura": aura, "pot": pot, "liquid": liquid, "fire": fire, "blaze": blaze, "bubbles": bubbles, "steam": steam,
 		"ladle": ladle, "dirty": false, "color": Color.BLACK})
 	return root
 
@@ -636,8 +764,13 @@ func _pot_material(dirty: bool) -> ShaderMaterial:
 	return dirty_material
 
 
-func _update_cauldron(root: Node3D, state: String, color: Color) -> void:
+func _update_cauldron(root: Node3D, state: String, color: Color, selected: bool) -> void:
 	var p: Dictionary = root.get_meta("parts")
+	p.warm.visible = state in ["brewing", "ready", "warning", "onfire"]
+	p.warm.scale = Vector3(4.6, 3.4, 1.0) * (1.0 + 0.05 * sin(clock * 9.0) + 0.04 * sin(clock * 15.0))
+	p.ring.visible = selected
+	p.ring.scale = Vector3(3.5, 3.0, 1.0) * (1.0 + 0.04 * sin(clock * 4.0))
+	p.aura.visible = state in ["ready", "warning"]
 	var dirty := state == "dirty"
 	if dirty != p.dirty:
 		p.dirty = dirty
@@ -647,6 +780,7 @@ func _update_cauldron(root: Node3D, state: String, color: Color) -> void:
 	var cooking := state in ["brewing", "ready", "warning"]
 	if color != p.color:
 		p.color = color
+		p.aura.material_override.set_shader_parameter("tint", Color(color, 0.7))
 		_swap_child(p.liquid, _fx("liquid", color))
 		for b in p.bubbles:
 			var ball := _fx("bubble", color.lightened(0.15))
@@ -691,7 +825,39 @@ func _update_cauldron(root: Node3D, state: String, color: Color) -> void:
 
 # ---------------------------------------------------------------- efek
 
+## Cahaya bulat di belakang sebuah kotak layar.
+func glow(ctl: Control, color: Color) -> void:
+	var twin := _twin(ctl, "ui", -0.25)
+	twin.unit = maxf(1.0, ctl.size.y)
+	var light := _soft(GLOW, color)
+	light.scale = Vector3(ctl.size.x, ctl.size.y, 1.0)
+	twin.add_child(light)
+	twin.place()
+
+
+## Teks yang naik lalu hilang, misalnya "+12".
+func float_text(words: String, p: Vector2, color: Color) -> void:
+	var l := _label3d(true)
+	l.text = words
+	l.font_size = 46
+	l.outline_size = 14
+	l.modulate = color
+	cam.add_child(l)
+	l.add_to_group("burst")
+	var depth := 2.5
+	l.position = ui_local(p, depth)
+	l.scale = Vector3.ONE * K * depth * 0.3
+	var t := l.create_tween()
+	t.tween_property(l, "scale", Vector3.ONE * K * depth, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(l, "position:y", l.position.y + 70.0 * K * depth, 1.0).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.7)
+	t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.35).set_delay(0.7)
+	t.tween_callback(l.queue_free)
+
+
 func burst(kind: String, p: Vector2, side: float) -> void:
+	if kind == "explosion":
+		shake = 1.0
 	var looks := {
 		"coin": [["coin"], 8, 1.0, 0.20], "heart": [["heart"], 5, 1.0, 0.22], "sparkle": [["star"], 10, 0.9, 0.16],
 		"confetti": [["cE4586E", "cF2B84B", "c5AD1C8", "cA77BF3", "c8ED16A"], 46, 1.6, 0.09],

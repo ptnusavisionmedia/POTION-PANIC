@@ -270,6 +270,7 @@ func add_ingredient(id: String) -> bool:
 			return _deny()
 		board = id
 		chops = 0
+		events.append("place")
 		return true
 	if not cauldrons[selected].add(id):
 		return _deny()
@@ -320,6 +321,7 @@ func tap_smoke() -> void:
 	if smoke <= 0.0:
 		return
 	smoke_taps += 1
+	events.append("fan")
 	if smoke_taps >= wipes_needed():
 		smoke = 0.0
 
@@ -358,11 +360,17 @@ func stir() -> bool:
 
 
 func toggle_heat() -> bool:
-	return true if not finished and number >= 4 and cauldrons[selected].toggle_heat() else _deny()
+	if finished or number < 4 or not cauldrons[selected].toggle_heat():
+		return _deny()
+	events.append("heat")
+	return true
 
 
 func empty_cauldron() -> bool:
-	return true if not finished and cauldrons[selected].empty() else _deny()
+	if finished or not cauldrons[selected].empty():
+		return _deny()
+	events.append("pour")
+	return true
 
 
 ## Hasil: "served", "wrong", "rejected", "selected", "revealed", atau "none".

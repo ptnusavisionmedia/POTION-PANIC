@@ -11,6 +11,16 @@ const Panggung = preload("res://scenes3d/panggung.gd")
 const SIZE := Vector2(1280, 720)
 const INK := Color("24162B")
 const CREAM := Color("FFF4DC")
+const BROWN := Color("4A2340")  # teks di atas perkamen
+# warna tombol menurut perannya
+const GOLD := Color("FFC02E")  # aksi utama
+const VIOLET := Color("7F5CF5")  # kembali dan aksi biasa
+const TEAL := Color("1FD1C4")  # pilihan lain
+const RED := Color("FF4A6E")  # berbahaya
+const ORANGE := Color("FF7F3F")
+const PINK := Color("F0559B")
+const CHAPTER_ROW := ["4B2FA8", "17679A", "96306E"]
+const CHAPTER_TILE := ["9474FF", "2CC4EA", "FF6AA6"]
 const NEWS := {
 	1: "Ikuti petunjuk di atas meja.", 2: "Hati-hati: kuali bisa gosong!", 3: "Antrean bertambah jadi 3.",
 	4: "Atur api, dan potong tulang di talenan.", 5: "Ujian Bab 1.",
@@ -33,6 +43,8 @@ var ui := {}  # nama -> node di layar aktif
 var saved_result := false
 var tutorial_on := false
 var clock := 0.0
+var last_second := -1
+var last_stars := 0
 
 
 func _ready() -> void:
@@ -105,6 +117,7 @@ func _show(node: Control, file: String) -> void:
 func _new_screen(screen_name: String, bg: String = "bg_title", track: String = "menu") -> void:
 	if screen:
 		screen.queue_free()
+	stage.pop = ui.get("screen_name", "") != screen_name  # layar yang sama digambar ulang tanpa animasi
 	overlay = null
 	model = null
 	ui = {"screen_name": screen_name}
@@ -138,7 +151,7 @@ func _paint(b: Button, color: Color) -> void:
 		b.add_theme_color_override(c, text_color)
 
 
-func _button(parent: Control, rect: Rect2, text: String, color: Color, action: Callable, font := 22) -> Button:
+func _button(parent: Control, rect: Rect2, text: String, color: Color, action: Callable, font := 22, sound := "tap", icon := "") -> Button:
 	var b := Button.new()
 	b.position = rect.position
 	b.size = rect.size
@@ -148,7 +161,10 @@ func _button(parent: Control, rect: Rect2, text: String, color: Color, action: C
 	b.clip_text = true
 	b.add_theme_font_size_override("font_size", font)
 	_paint(b, color)
-	b.pressed.connect(audio.play.bind("tap"))
+	if icon != "":
+		b.set_meta("icon", icon)
+	if sound != "":
+		b.pressed.connect(audio.play.bind(sound))
 	b.pressed.connect(action)
 	b.self_modulate.a = 0.0
 	parent.add_child(b)
@@ -190,17 +206,61 @@ func _image(parent: Control, rect: Rect2, file: String = "", mode := "ui", plane
 	return pic
 
 
-func _panel(parent: Control, rect: Rect2, color: Color, kind := "panel") -> Panel:
+func _panel(parent: Control, rect: Rect2, color: Color, kind := "panel", bump := -0.07) -> Panel:
 	var p := Panel.new()
 	p.position = rect.position
 	p.size = rect.size
 	p.mouse_filter = MOUSE_FILTER_IGNORE
 	p.set_meta("color", color)
 	p.set_meta("ui", kind)
+	p.set_meta("bump", bump)
 	p.self_modulate.a = 0.0
 	parent.add_child(p)
 	stage.slab(p)
 	return p
+
+
+## Teks cokelat tanpa garis luar, untuk di atas perkamen.
+func _ink(parent: Control, rect: Rect2, text: String, font := 24, center := true) -> Label:
+	var l := _label(parent, rect, text, font, center)
+	l.add_theme_color_override("font_color", BROWN)
+	l.add_theme_constant_override("outline_size", 0)
+	return l
+
+
+func _ribbon(parent: Control, rect: Rect2, text: String, color := PINK, font := 40) -> void:
+	_panel(parent, rect, color, "ribbon", 0.0)
+	_label(parent, Rect2(rect.position + Vector2(rect.size.x * 0.12, -7), Vector2(rect.size.x * 0.76, rect.size.y)), text, font)
+
+
+## Kapsul berisi ikon dan angka (koin, bintang).
+func _counter(rect: Rect2, icon: String, value: String) -> Label:
+	_panel(screen, rect, Color("35207A"), "pill")
+	_icon(screen, rect.position + Vector2(rect.size.y * 0.62, rect.size.y / 2.0), rect.size.y * 0.86, icon)
+	return _label(screen, Rect2(rect.position + Vector2(rect.size.y * 1.12, 0), rect.size - Vector2(rect.size.y * 1.4, 0)), value, 28)
+
+
+## Kepala layar menu: tombol kembali dan pita judul.
+func _header(title: String, back: Callable) -> void:
+	_button(screen, Rect2(18, 14, 90, 88), "", VIOLET, back, 22, "back", "ico_back")
+	_ribbon(screen, Rect2(400, 10, 480, 88), title)
+
+
+## Satu resep: botol, nama, gambar bahan, dan besar api.
+func _recipe_row(parent: Control, at: Vector2, id: String, level: int) -> void:
+	var recipe: Dictionary = Data.RECIPES[id]
+	_panel(parent, Rect2(at, Vector2(54, 54)), Color("E3C48A"), "pad", -0.03)
+	_image(parent, Rect2(at + Vector2(7, 4), Vector2(40, 46)), "potion_" + id).set_meta("sway", 0.0)
+	_ink(parent, Rect2(at + Vector2(66, 0), Vector2(160, 54)), T.t(recipe.name), 22, false)
+	for j in recipe.items.size():
+		var x: float = 236.0 + j * 60.0
+		if j > 0:
+			_ink(parent, Rect2(at + Vector2(x - 17, 0), Vector2(18, 54)), "+", 24)
+		_icon(parent, at + Vector2(x + 21, 27), 42, "ing_" + recipe.items[j])
+	if level >= 4:
+		var high: bool = recipe.heat == "high"
+		_icon(parent, at + Vector2(428, 26), 40 if high else 24, "ico_fire")
+		_ink(parent, Rect2(at + Vector2(448, 0), Vector2(56, 54)), T.t("besar" if high else "kecil"), 17)
 
 
 func _bar(parent: Control, rect: Rect2) -> ProgressBar:
@@ -238,6 +298,10 @@ func _fx(kind: String, center: Vector2, side: float) -> void:
 		stage.burst(kind, screen.get_global_transform() * center, side)
 
 
+func _float(words: String, center: Vector2, color: Color) -> void:
+	stage.float_text(words, screen.get_global_transform() * center, color)
+
+
 func _vibrate() -> void:
 	if save.settings.vibrate and OS.has_feature("mobile"):
 		Input.vibrate_handheld(150)
@@ -247,48 +311,69 @@ func _vibrate() -> void:
 
 func show_title() -> void:
 	_new_screen("title")
-	_image(screen, Rect2(140, 40, 1000, 180), "logo", "ui", 0.0, 1.95).set_meta("sway", 0.06)
-	_label(screen, Rect2(0, 230, 1280, 50), T.t("Toko ramuan yang selalu nyaris meledak"), 28)
-	_image(screen, Rect2(130, 300, 300, 290), "cauldron_brewing", "ui", 0.0, 2.3)
-	_image(screen, Rect2(850, 290, 300, 340), "customer_witch_idle", "ui", 0.0, 3.6)
-	_image(screen, Rect2(1010, 310, 260, 320), "customer_goblin_idle", "ui", 0.0, 3.6)
-	ui["play"] = _button(screen, Rect2(490, 340, 300, 120), T.t("MAIN"), Color("FFC02E"), show_map, 48)
-	ui["settings"] = _button(screen, Rect2(490, 490, 300, 96), T.t("Pengaturan"), Color("7B68F5"), show_settings, 30)
+	stage.glow(_area(Rect2(-40, -190, 1360, 640)), Color(1.0, 0.45, 0.95, 0.42))
+	stage.glow(_area(Rect2(20, 250, 520, 500)), Color(0.2, 1.0, 0.85, 0.40))
+	stage.glow(_area(Rect2(780, 220, 560, 560)), Color(1.0, 0.75, 0.3, 0.34))
+	_image(screen, Rect2(110, 22, 1060, 196), "logo", "ui", 0.0, 1.95).set_meta("sway", 0.06)
+	_panel(screen, Rect2(385, 232, 510, 50), Color("35207A"), "pill")
+	_label(screen, Rect2(405, 232, 470, 50), T.t("Toko ramuan yang selalu nyaris meledak"), 23)
+	_image(screen, Rect2(110, 318, 330, 320), "cauldron_brewing", "ui", 0.0, 2.3)
+	_image(screen, Rect2(1000, 330, 280, 340), "customer_goblin_idle", "ui", 0.0, 3.6)
+	_image(screen, Rect2(830, 300, 320, 370), "customer_witch_idle", "ui", 0.0, 3.6)
+	ui["play"] = _button(screen, Rect2(470, 322, 340, 140), T.t("MAIN"), GOLD, show_map, 58, "tap", "ico_play")
+	ui.play.set_meta("pulse", true)
+	ui["settings"] = _button(screen, Rect2(500, 492, 280, 96), T.t("Pengaturan"), VIOLET, show_settings, 28, "tap", "ico_gear")
+
+
+## Kotak kosong untuk menaruh cahaya.
+func _area(rect: Rect2) -> Control:
+	var c := Control.new()
+	c.position = rect.position
+	c.size = rect.size
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	screen.add_child(c)
+	return c
 
 
 func show_map() -> void:
 	_new_screen("map")
-	_label(screen, Rect2(0, 8, 1280, 60), T.t("Peta Level"), 44)
-	_icon(screen, Vector2(958, 40), 42, "coin")
-	_label(screen, Rect2(984, 16, 130, 48), str(save.coins), 30, false)
-	_icon(screen, Vector2(1140, 40), 42, "ico_star")
-	_label(screen, Rect2(1168, 16, 100, 48), str(save.total_stars()), 30, false)
-	_button(screen, Rect2(16, 12, 150, 96), T.t("Kembali"), Color("7B68F5"), show_title)
-	ui["shop"] = _button(screen, Rect2(182, 12, 190, 96), T.t("Bengkel"), Color("FFC02E"), show_shop, 28)
-	for n in range(1, 16):
-		var chapter := (n - 1) / 5
-		var pos := Vector2(190 + ((n - 1) % 5) * 190, 150 + chapter * 188)
-		if (n - 1) % 5 == 0:
-			_label(screen, Rect2(190, pos.y - 34, 900, 30), T.t(CHAPTERS[chapter]), 24, false)
-		var open: bool = save.unlocked(n)
-		var text := "%d\n " % n
-		if not open:
-			var need: int = (16 if n > 10 else (7 if n > 5 else 0)) - save.total_stars()
-			text = "%d\n%s" % [n, T.t("butuh %d ★ lagi") % need if need > 0 and (n - 1) in save.cleared else T.t("terkunci")]
-		var b := _button(screen, Rect2(pos, Vector2(140, 140)), text, Color("22D6CE"), show_brief.bind(n), 30 if open else 18)
-		b.disabled = not open
-		ui["level%d" % n] = b
-		if open:
-			_star_row(b, Vector2(70, 106), 34, save.stars.get(n, 0))
-		else:
-			_icon(b, Vector2(116, 26), 40, "ico_lock")
+	_header(T.t("Peta Level"), show_title)
+	ui["shop"] = _button(screen, Rect2(122, 14, 220, 88), T.t("Bengkel"), GOLD, show_shop, 28, "tap", "ico_hammer")
+	_counter(Rect2(942, 28, 168, 56), "coin", str(save.coins))
+	_counter(Rect2(1120, 28, 148, 56), "ico_star", str(save.total_stars()))
+	for chapter in 3:
+		var top := 114.0 + chapter * 200.0
+		_panel(screen, Rect2(24, top, 1232, 190), Color(CHAPTER_ROW[chapter]))
+		var title: PackedStringArray = T.t(CHAPTERS[chapter]).split(": ")
+		var got := 0
+		for n in range(chapter * 5 + 1, chapter * 5 + 6):
+			got += save.stars.get(n, 0)
+		_label(screen, Rect2(62, top + 24, 230, 50), title[0], 38, false)
+		_label(screen, Rect2(62, top + 74, 230, 36), title[1], 22, false)
+		_icon(screen, Vector2(80, top + 140), 36, "ico_star")
+		_label(screen, Rect2(106, top + 118, 150, 44), "%d / 15" % got, 24, false)
+		for k in 5:
+			_level_tile(chapter * 5 + k + 1, Vector2(312 + k * 186, top + 24), Color(CHAPTER_TILE[chapter]))
+			if k > 0:
+				var done: bool = save.unlocked(chapter * 5 + k + 1)
+				_panel(screen, Rect2(278 + k * 186, top + 84, 22, 22), GOLD if done else Color("5E4C94"), "dot", 0.0)
 
 
-func _recipe_line(id: String, level: int) -> String:
-	var r: Dictionary = Data.RECIPES[id]
-	var parts: Array = r.items.map(_item_name)
-	var heat := "  " + T.t("(api %s)") % T.t("besar" if r.heat == "high" else "kecil") if level >= 4 else ""
-	return "%s = %s%s" % [T.t(r.name), " + ".join(parts), heat]
+func _level_tile(n: int, pos: Vector2, color: Color) -> void:
+	var open: bool = save.unlocked(n)
+	var fresh: bool = open and not n in save.cleared
+	var b := _button(screen, Rect2(pos, Vector2(148, 142)), "%d\n " % n if open else "", GOLD if fresh else color, show_brief.bind(n), 40)
+	b.disabled = not open
+	ui["level%d" % n] = b
+	if open:
+		if fresh:
+			b.set_meta("pulse", true)
+		_star_row(b, Vector2(74, 98), 36, save.stars.get(n, 0))
+		return
+	var need: int = (16 if n > 10 else (7 if n > 5 else 0)) - save.total_stars()
+	var waiting: bool = need > 0 and (n - 1) in save.cleared
+	_icon(b, Vector2(74, 48), 50, "ico_lock")
+	_label(b, Rect2(8, 80, 132, 46), T.t("butuh %d ★ lagi") % need if waiting else str(n), 18 if waiting else 28)
 
 
 func show_brief(n: int) -> void:
@@ -296,56 +381,63 @@ func show_brief(n: int) -> void:
 	_new_screen("brief", "bg_shop_ch%d" % ((n - 1) / 5 + 1))
 	var probe = Level.new()
 	probe.setup(n, {})
-	_label(screen, Rect2(0, 30, 1280, 80), "Level %d" % n, 56)
-	var row := 0
-	for id in Data.RECIPES:
-		if Data.level(n).orders.has(id):
-			var y := 130 + row * 46
-			_image(screen, Rect2(190, y, 33, 44), "potion_" + id)
-			_label(screen, Rect2(240, y, 960, 44), _recipe_line(id, n), 26, false)
-			row += 1
-	_label(screen, Rect2(0, 450, 1280, 50), T.t(NEWS[n]), 26)
+	_header("Level %d" % n, show_map)
+	_panel(screen, Rect2(110, 118, 1060, 442), CREAM, "paper")
+	var orders: Array = Data.level(n).orders.keys()
+	orders.sort()
+	for i in orders.size():
+		var alone: bool = i == orders.size() - 1 and i % 2 == 0
+		_recipe_row(screen, Vector2(388 if alone else 136 + (i % 2) * 502, 154 + (i / 2) * 66 + (0 if orders.size() > 2 else 40)), orders[i], n)
+	_panel(screen, Rect2(200, 364, 880, 54), PINK, "pill", -0.03)
+	_label(screen, Rect2(225, 364, 830, 54), T.t(NEWS[n]), 24)
 	for s in 3:
-		var x := 340.0 + s * 250.0
+		var left := 212.0 + s * 296.0
+		_panel(screen, Rect2(left, 440, 264, 82), Color("E3C48A"), "pad", -0.03)
 		for k in s + 1:
-			_icon(screen, Vector2(x + k * 34.0, 525), 34, "ico_star")
-		_label(screen, Rect2(x + (s + 1) * 34.0, 500, 110, 50), str(probe.target(s + 1)), 30, false)
-	_button(screen, Rect2(310, 580, 280, 110), T.t("Kembali"), Color("7B68F5"), show_map, 30)
-	ui["start"] = _button(screen, Rect2(690, 580, 280, 110), T.t("Buka Toko"), Color("FFC02E"), start_level.bind(n), 34)
+			_icon(screen, Vector2(left + 36 + k * 36.0, 481), 38, "ico_star")
+		_icon(screen, Vector2(left + 164, 481), 36, "coin")
+		_ink(screen, Rect2(left + 184, 440, 74, 82), str(probe.target(s + 1)), 28)
+	ui["start"] = _button(screen, Rect2(465, 584, 350, 116), T.t("Buka Toko"), GOLD, start_level.bind(n), 38, "door", "ico_play")
+	ui.start.set_meta("pulse", true)
 
 
 # ---------------------------------------------------------------- bengkel
 
 func show_shop() -> void:
 	_new_screen("shop")
-	_label(screen, Rect2(0, 8, 1280, 70), T.t("Bengkel"), 44)
-	_label(screen, Rect2(860, 16, 400, 48), "%s %d" % [T.t("Koin"), save.coins], 30)
-	_button(screen, Rect2(16, 12, 150, 96), T.t("Kembali"), Color("7B68F5"), show_map)
+	_header(T.t("Bengkel"), show_map)
+	_counter(Rect2(1080, 28, 184, 56), "coin", str(save.coins))
 	var k := 0
 	for id in Data.UPGRADE_INFO:
 		var info: Dictionary = Data.UPGRADE_INFO[id]
-		var pos := Vector2(30 + (k % 2) * 625, 125 + (k / 2) * 145)
-		var card := _panel(screen, Rect2(pos, Vector2(595, 132)), Color("472C96"))
-		_image(card, Rect2(12, 18, 96, 96), "icon_up_" + id)
+		var pos := Vector2(24 + (k % 2) * 622, 118 + (k / 2) * 149)
+		var card := _panel(screen, Rect2(pos, Vector2(610, 140)), Color("5333B8"))
 		var tier: int = save.upgrades.get(id, 0)
-		_label(card, Rect2(120, 12, 300, 40), "%s  %d/%d" % [T.t(info.name), tier, info.prices.size()], 24, false)
-		_label(card, Rect2(120, 58, 300, 60), T.t(info.desc), 18, false)
 		var price: int = save.price_of(id)
 		var locked: bool = save.reached() < info.unlock
-		var text: String = T.t("MAKS") if price < 0 else "%s\n%d" % [T.t("Beli"), price]
+		_panel(card, Rect2(18, 18, 104, 104), Color("4A3A8C") if locked else Color("8C68FF"), "pad", 0.02)
+		_image(card, Rect2(26, 24, 88, 90), "icon_up_" + id)
+		_label(card, Rect2(140, 16, 290, 38), T.t(info.name), 26, false)
+		_label(card, Rect2(140, 54, 290, 30), T.t(info.desc), 18, false).add_theme_color_override("font_color", Color("D9C8FF"))
+		for i in info.prices.size():
+			_panel(card, Rect2(140 + i * 32, 92, 26, 26), GOLD if i < tier else Color("35207A"), "dot", 0.03)
+		var text: String = T.t("MAKS") if price < 0 else str(price)
 		if locked:
 			text = T.t("buka di level %d") % info.unlock
-		var b := _button(card, Rect2(425, 18, 155, 96), text, Color("FFC02E"), _confirm_buy.bind(id), 16 if locked else 24)
+		var icon := "ico_lock" if locked else ("" if price < 0 else "coin")
+		var b := _button(card, Rect2(440, 22, 150, 96), text, GOLD, _confirm_buy.bind(id), 17 if locked else 30, "tap", icon)
 		b.disabled = price < 0 or locked or save.coins < price
 		ui["buy_" + id] = b
 		k += 1
 
 
 func _confirm_buy(id: String) -> void:
-	var page := _new_overlay(T.t("Bengkel"))
-	_label(page, Rect2(140, 230, 1000, 100), T.t("Beli %s seharga %d koin?") % [T.t(Data.UPGRADE_INFO[id].name), save.price_of(id)], 32)
-	_button(page, Rect2(310, 400, 280, 110), T.t("Batal"), Color("7B68F5"), close_overlay, 32)
-	ui["confirm"] = _button(page, Rect2(690, 400, 280, 110), T.t("Beli"), Color("FFC02E"), _buy.bind(id), 34)
+	var page := _new_overlay(T.t("Bengkel"), Rect2(290, 150, 700, 440))
+	_panel(page, Rect2(570, 220, 140, 130), Color("E3C48A"), "pad", -0.03)
+	_image(page, Rect2(582, 228, 116, 114), "icon_up_" + id)
+	_ink(page, Rect2(330, 358, 620, 70), T.t("Beli %s seharga %d koin?") % [T.t(Data.UPGRADE_INFO[id].name), save.price_of(id)], 28)
+	_button(page, Rect2(350, 442, 270, 108), T.t("Batal"), VIOLET, close_overlay, 30, "back")
+	ui["confirm"] = _button(page, Rect2(660, 442, 270, 108), T.t("Beli"), GOLD, _buy.bind(id), 34, "", "coin")
 
 
 func _buy(id: String) -> void:
@@ -359,21 +451,22 @@ func _buy(id: String) -> void:
 
 func show_settings() -> void:
 	_new_screen("settings")
-	_label(screen, Rect2(0, 20, 1280, 80), T.t("Pengaturan"), 48)
-	_button(screen, Rect2(16, 12, 150, 96), T.t("Kembali"), Color("7B68F5"), show_title)
+	_header(T.t("Pengaturan"), show_title)
+	_panel(screen, Rect2(200, 118, 880, 582), CREAM, "paper")
 	var rows := [["Musik", "music"], ["Efek", "sfx"]]
 	for i in rows.size():
-		var y := 140 + i * 110
+		var y := 154 + i * 102
 		var key: String = rows[i][1]
-		_label(screen, Rect2(280, y, 240, 96), T.t(rows[i][0]), 30, false)
-		_button(screen, Rect2(540, y, 96, 96), "−", Color("7B68F5"), _volume.bind(key, -0.2), 40)
-		_label(screen, Rect2(650, y, 180, 96), "%d%%" % roundi(save.settings[key] * 100), 30)
-		_button(screen, Rect2(844, y, 96, 96), "+", Color("7B68F5"), _volume.bind(key, 0.2), 40)
-	_label(screen, Rect2(280, 360, 240, 96), T.t("Getar"), 30, false)
-	_button(screen, Rect2(540, 360, 400, 96), "ON" if save.settings.vibrate else "OFF", Color("22D6CE"), _toggle_vibrate, 30)
-	_label(screen, Rect2(280, 470, 240, 96), T.t("Bahasa"), 30, false)
-	ui["lang"] = _button(screen, Rect2(540, 470, 400, 96), "Indonesia" if T.lang == "id" else "English", Color("22D6CE"), _toggle_lang, 30)
-	_button(screen, Rect2(490, 600, 300, 96), T.t("Hapus progres"), Color("FF4568"), _confirm_reset, 26)
+		_ink(screen, Rect2(260, y, 260, 88), T.t(rows[i][0]), 30, false)
+		_button(screen, Rect2(540, y, 92, 88), "−", VIOLET, _volume.bind(key, -0.2), 40)
+		for k in 5:
+			_panel(screen, Rect2(658 + k * 46, y + 25, 36, 36), GOLD if k < roundi(save.settings[key] * 5) else Color("C9AE7C"), "dot", -0.02)
+		_button(screen, Rect2(904, y, 92, 88), "+", VIOLET, _volume.bind(key, 0.2), 40)
+	_ink(screen, Rect2(260, 358, 260, 88), T.t("Getar"), 30, false)
+	_button(screen, Rect2(540, 358, 456, 88), "ON" if save.settings.vibrate else "OFF", TEAL if save.settings.vibrate else Color("8C7BB8"), _toggle_vibrate, 30)
+	_ink(screen, Rect2(260, 460, 260, 88), T.t("Bahasa"), 30, false)
+	ui["lang"] = _button(screen, Rect2(540, 460, 456, 88), "Indonesia" if T.lang == "id" else "English", TEAL, _toggle_lang, 30)
+	_button(screen, Rect2(490, 574, 300, 88), T.t("Hapus progres"), RED, _confirm_reset, 26)
 
 
 func _volume(key: String, step: float) -> void:
@@ -399,10 +492,10 @@ func _settings_changed() -> void:
 
 
 func _confirm_reset() -> void:
-	var page := _new_overlay(T.t("Hapus progres"))
-	_label(page, Rect2(140, 230, 1000, 100), T.t("Hapus semua koin, bintang, dan upgrade?"), 32)
-	_button(page, Rect2(310, 400, 280, 110), T.t("Batal"), Color("7B68F5"), close_overlay, 32)
-	_button(page, Rect2(690, 400, 280, 110), T.t("Ya, hapus"), Color("FF4568"), _reset, 30)
+	var page := _new_overlay(T.t("Hapus progres"), Rect2(290, 170, 700, 380))
+	_ink(page, Rect2(330, 250, 620, 110), T.t("Hapus semua koin, bintang, dan upgrade?"), 30)
+	_button(page, Rect2(350, 396, 270, 108), T.t("Batal"), VIOLET, close_overlay, 30, "back")
+	_button(page, Rect2(660, 396, 270, 108), T.t("Ya, hapus"), RED, _reset, 30)
 
 
 func _reset() -> void:
@@ -419,12 +512,14 @@ func start_level(n: int) -> void:
 	model = Level.new()
 	model.setup(n, save.upgrades)
 	tutorial_on = model.tutorial
+	last_second = -1
+	last_stars = 0
 
 	ui["customers"] = []
 	var count: int = model.slots.size()
 	for i in count:
 		var x: float = 640.0 - count * 130.0 + i * 260.0
-		var root := _button(screen, Rect2(x + 8, 70, 244, 320), "", Color(0, 0, 0, 0), _tap_customer.bind(i))
+		var root := _button(screen, Rect2(x + 8, 70, 244, 320), "", Color(0, 0, 0, 0), _tap_customer.bind(i), 22, "")
 		for state in ["normal", "hover", "focus", "pressed"]:
 			root.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		var pic := _image(root, Rect2(22, -7, 200, 320), "", "z", -2.9, 4.6)
@@ -432,40 +527,46 @@ func start_level(n: int) -> void:
 	for i in count:
 		var w: Dictionary = ui.customers[i]
 		var x: float = w.button.position.x
-		var bubble := _panel(screen, Rect2(x + 2, 66, 240, 62), Color("35207A"))
+		var bubble := _panel(screen, Rect2(x + 2, 72, 240, 62), CREAM, "bubble", 0.0)
 		w["bubble"] = bubble
-		w["icon"] = _image(bubble, Rect2(6, 6, 38, 50))
-		w["order"] = _label(bubble, Rect2(48, 4, 188, 54), "", 20)
-		w["who"] = _label(screen, Rect2(x, 356, 244, 28), "", 20)
-		w["bar"] = _bar(screen, Rect2(x + 22, 386, 200, 16))
+		w["icon"] = _image(bubble, Rect2(10, 3, 46, 54))
+		w["order"] = _ink(bubble, Rect2(62, 2, 168, 56), "", 21)
+		w["who"] = _label(screen, Rect2(x, 352, 244, 28), "", 20)
+		w["bar"] = _bar(screen, Rect2(x + 22, 384, 200, 18))
 
-	_panel(screen, Rect2(10, 6, 250, 52), Color("A8502E"), "sign")
-	_panel(screen, Rect2(430, 4, 420, 56), Color("A8502E"), "sign")
-	_panel(screen, Rect2(950, 6, 180, 52), Color("A8502E"), "sign")
-	_icon(screen, Vector2(46, 32), 40, "ico_angry")
-	ui["angry"] = _label(screen, Rect2(72, 4, 200, 56), "", 26, false)
-	_icon(screen, Vector2(466, 32), 40, "coin")
-	ui["score"] = _label(screen, Rect2(444, 4, 270, 56), "", 28)
-	ui["stars"] = _star_row(screen, Vector2(774, 32), 34, 0)
-	_icon(screen, Vector2(982, 32), 38, "ico_hourglass")
-	ui["time"] = _label(screen, Rect2(990, 4, 140, 56), "", 28)
-	_button(screen, Rect2(1164, 4, 104, 96), "", Color("7B68F5"), pause, 34).set_meta("icon", "ico_pause")
-	ui["hint"] = _label(screen, Rect2(0, 416, 1140, 32), "", 22)
+	_panel(screen, Rect2(12, 8, 216, 56), Color("35207A"), "pill")
+	_icon(screen, Vector2(46, 36), 46, "ico_angry")
+	ui["angry"] = _label(screen, Rect2(70, 8, 146, 56), "", 23)
+	# skor: batang menuju tiga bintang, tiap bintang di titik targetnya
+	_panel(screen, Rect2(372, 8, 536, 56), Color("35207A"), "pill")
+	_icon(screen, Vector2(408, 36), 46, "coin")
+	ui["score"] = _label(screen, Rect2(434, 8, 122, 56), "", 25)
+	ui["score_bar"] = _bar(screen, Rect2(568, 28, 300, 18))
+	ui.score_bar.set_meta("color", GOLD)
+	ui["stars"] = []
+	for s in 3:
+		ui.stars.append(_icon(screen, Vector2(568 + 300.0 * model.target(s + 1) / model.target(3), 36), 38, "ico_star_empty"))
+	_panel(screen, Rect2(1000, 8, 152, 56), Color("35207A"), "pill")
+	_icon(screen, Vector2(1036, 36), 44, "ico_hourglass")
+	ui["time"] = _label(screen, Rect2(1056, 8, 86, 56), "", 28)
+	_button(screen, Rect2(1170, 8, 96, 88), "", VIOLET, pause, 34, "back", "ico_pause")
+	ui["hint_box"] = _panel(screen, Rect2(270, 410, 600, 40), PINK, "pill", 0.05)
+	ui["hint"] = _label(screen, Rect2(290, 410, 560, 40), "", 21)
 
 	ui["ingredients"] = {}
 	var k := 0
 	for id in model.shelf:
 		var info: Dictionary = Data.INGREDIENTS[id]
 		var open: bool = model.ingredient_unlocked(id)
-		var b := _button(screen, Rect2(_shelf_pos(k), Vector2(96, 96)), "", Color(0, 0, 0, 0), _add.bind(id), 24)
+		var b := _button(screen, Rect2(_shelf_pos(k), Vector2(96, 96)), "", Color(0, 0, 0, 0), _add.bind(id), 24, "")
 		for state in ["normal", "hover", "focus", "pressed", "disabled"]:
 			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		b.disabled = not open
 		_image(b, Rect2(0, 0, 96, 96), "crate_ing_" + id if open else "crate_locked", "y", 0.0, 1.45)
-		_label(b, Rect2(-4, 74, 104, 24), T.t(info.name) if open else "?", 16)
+		_label(b, Rect2(-4, 80, 104, 24), T.t(info.name) if open else "?", 17)
 		ui.ingredients[id] = b
 		k += 1
-	var board := _button(screen, Rect2(540, 440, 112, 176), "", Color(0, 0, 0, 0), _tap_board, 20)
+	var board := _button(screen, Rect2(540, 440, 112, 176), "", Color(0, 0, 0, 0), _tap_board, 20, "")
 	_clear_style(board)
 	_image(board, Rect2(0, 20, 112, 110), "prop_board", "y", 0.0, 1.5)
 	ui["board"] = board
@@ -474,41 +575,40 @@ func start_level(n: int) -> void:
 
 	ui["cauldrons"] = []
 	for i in model.cauldrons.size():
-		var b := _button(screen, Rect2(668 + i * 158, 440, 150, 172), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20)
+		var b := _button(screen, Rect2(668 + i * 158, 440, 150, 172), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20, "")
 		_clear_style(b)
-		var ring := _panel(b, Rect2(20, 142, 110, 14), Color("FFC02E"), "bar_fill")
 		var pic := _image(b, Rect2(8, 6, 134, 150), "cauldron_empty", "y", 0.0, 2.5)
 		var items: Array = []
 		for j in 3:
 			items.append(_image(b, Rect2(16 + j * 40, -10, 38, 46)))
-		ui.cauldrons.append({"button": b, "ring": ring, "pic": pic, "items": items, "text": _label(b, Rect2(-4, 92, 158, 50), "", 18), "bar": _bar(b, Rect2(14, 158, 122, 12))})
-	ui["heat"] = _button(screen, Rect2(668, 620, 150, 96), "", Color("7B68F5"), _call_model.bind("toggle_heat", "heat"))
+		ui.cauldrons.append({"button": b, "pic": pic, "items": items, "text": _label(b, Rect2(-4, 92, 158, 50), "", 18), "bar": _bar(b, Rect2(14, 158, 122, 12))})
+	ui["heat"] = _button(screen, Rect2(662, 624, 156, 92), "", ORANGE, _call_model.bind("toggle_heat", "heat"), 21, "", "ico_fire")
 	ui["heat"].visible = n >= 4
-	ui["stir"] = _button(screen, Rect2(826, 620, 150, 96), T.t("ADUK"), Color("FFC02E"), _call_model.bind("stir", "stir"), 30)
-	ui["empty"] = _button(screen, Rect2(984, 620, 150, 96), T.t("Kosongkan"), Color("7B68F5"), _call_model.bind("empty_cauldron", "empty"))
+	ui["stir"] = _button(screen, Rect2(824, 624, 156, 92), T.t("ADUK"), GOLD, _call_model.bind("stir", "stir"), 34, "")
+	ui["empty"] = _button(screen, Rect2(986, 624, 150, 92), T.t("Kosongkan"), VIOLET, _call_model.bind("empty_cauldron", "empty"), 22, "")
 
-	var hand := _button(screen, Rect2(1150, 404, 116, 112), "", Color("4A3A6A"), func(): pass, 16)
+	var hand := _button(screen, Rect2(1150, 404, 118, 114), "", Color("4B35A8"), func(): pass, 16, "")
 	ui["hand"] = hand
-	ui["hand_pic"] = _image(hand, Rect2(30, 8, 56, 64))
-	ui["hand_text"] = _label(hand, Rect2(0, 72, 116, 38), "", 15)
-	var bin := _button(screen, Rect2(1150, 522, 116, 96), "", Color("6B6B5A"), _call_model.bind("discard", "bin"))
-	_image(bin, Rect2(28, 8, 60, 54), "prop_bin", "ui", 0.0, 1.1)
-	_label(bin, Rect2(0, 62, 116, 30), T.t("Tong"), 18)
-	var book := _button(screen, Rect2(1150, 624, 116, 92), "", Color("9A633F"), show_book)
-	_image(book, Rect2(32, 8, 52, 50), "prop_recipebook")
-	_label(book, Rect2(0, 58, 116, 30), T.t("Buku"), 18)
+	ui["hand_pic"] = _image(hand, Rect2(31, 8, 56, 62))
+	ui["hand_text"] = _label(hand, Rect2(9, 68, 100, 34), "", 15)
+	var bin := _button(screen, Rect2(1150, 522, 118, 98), "", TEAL, _call_model.bind("discard", "bin"), 22, "")
+	_image(bin, Rect2(29, 8, 60, 52), "prop_bin", "ui", 0.0, 1.1)
+	_label(bin, Rect2(0, 58, 118, 28), T.t("Tong"), 19)
+	var book := _button(screen, Rect2(1150, 624, 118, 94), "", PINK, show_book, 22, "")
+	_image(book, Rect2(33, 8, 52, 48), "prop_recipebook")
+	_label(book, Rect2(0, 54, 118, 28), T.t("Buku"), 19)
 	ui["smoke_fx"] = []
 	for i in 3:
 		var cloud := _image(screen, Rect2(30 + i * 165, 430, 230, 190), "smokecloud", "ui", 0.0, 1.6)
 		cloud.visible = false
 		ui.smoke_fx.append(cloud)
-	ui["smoke"] = _button(screen, Rect2(514, 624, 144, 92), "", Color("FF4568"), _tap_smoke, 24)
-	ui["skip"] = _button(screen, Rect2(514, 624, 144, 92), T.t("Lewati"), Color("7B68F5"), _skip_tutorial, 24)
+	ui["smoke"] = _button(screen, Rect2(524, 624, 132, 92), "", RED, _tap_smoke, 24, "")
+	ui["skip"] = _button(screen, Rect2(524, 624, 132, 92), T.t("Lewati"), VIOLET, _skip_tutorial, 24)
 	_refresh()
 
 
 func _shelf_pos(k: int) -> Vector2:
-	return Vector2(12 + (k % 5) * 104, 440 + (k / 5) * 104)
+	return Vector2(20 + (k % 5) * 102, 440 + (k / 5) * 104)
 
 
 func _skip_tutorial() -> void:
@@ -544,32 +644,48 @@ func _allowed(key: String) -> bool:
 	return model != null and overlay == null and (want == "" or want == key)
 
 
+## Ketukan yang tidak punya suara sendiri tetap berbunyi "tap".
+func _heard(before: int) -> void:
+	if model.events.size() == before:
+		audio.play("tap")
+	_refresh()
+
+
 func _tap_customer(i: int) -> void:
 	if _allowed("customer"):
-		if model.tap_customer(i) == "served":
-			var x: float = ui.customers[i].button.position.x + 122
-			_fx("coin", Vector2(x, 230), 150)
-			_fx("heart", Vector2(x, 160), 110)
-		_refresh()
+		var before: int = model.events.size()
+		var score: int = model.score
+		var at: Vector2 = ui.customers[i].button.position + Vector2(122, 90)
+		match model.tap_customer(i):
+			"served":
+				_fx("coin", at + Vector2(0, 70), 150)
+				_fx("heart", at, 110)
+				_float("+%d" % (model.score - score), at, Color("FFE14D"))
+			"wrong":
+				_float("−5", at, Color("FF8A9E"))
+		_heard(before)
 
 
 func _add(id: String) -> void:
 	if _allowed(id):
+		var before: int = model.events.size()
 		if model.add_ingredient(id) and not Data.INGREDIENTS[id].get("chop", false):
 			_fx("splash", ui.cauldrons[model.selected].button.position + Vector2(75, 40), 130)
-		_refresh()
+		_heard(before)
 
 
 func _tap_board() -> void:
 	if _allowed("board"):
+		var before: int = model.events.size()
 		model.tap_board()
-		_refresh()
+		_heard(before)
 
 
 func _tap_cauldron(i: int) -> void:
 	if _allowed("cauldron"):
+		var before: int = model.events.size()
 		model.tap_cauldron(i)
-		_refresh()
+		_heard(before)
 
 
 func _call_model(method: String, key: String) -> void:
@@ -586,9 +702,20 @@ func _tap_smoke() -> void:
 
 func _process(delta: float) -> void:
 	if model == null or (overlay != null and not overlay.has_meta("live")):
+		audio.ambience("loop_bubble", 0.0)
+		audio.ambience("loop_fire", 0.0)
 		return
 	clock += delta
 	model.tick(delta)
+	var second := ceili(model.time_left)
+	if second != last_second and second <= 10 and second > 0:
+		audio.play("tick")
+	last_second = second
+	var stars: int = model.star_count()
+	if stars > last_stars and not model.finished:
+		audio.play("star", 1.0 + 0.12 * stars)
+		_fx("sparkle", ui.stars[stars - 1].position + Vector2(19, 19), 120)
+	last_stars = stars
 	for e in model.events:
 		audio.play(e)
 		match e:
@@ -605,6 +732,8 @@ func _process(delta: float) -> void:
 				_fx("sneeze", Vector2(640, 250), 240)
 			"frog":
 				_fx("transform", Vector2(270, 540), 280)
+			"swap":
+				_fx("sparkle", Vector2(270, 540), 260)
 	model.events.clear()
 	if model.finished:
 		show_result()
@@ -620,10 +749,12 @@ func _item_name(id: String) -> String:
 
 func _refresh() -> void:
 	ui.angry.text = "%s %d/%d" % [T.t("Marah"), model.angry, Data.MAX_ANGRY]
-	ui.score.text = "%d / %d" % [model.score, model.target(1)]
+	ui.score.text = "%d / %d" % [model.score, model.target(mini(3, model.star_count() + 1))]
+	ui.score_bar.value = float(model.score) / model.target(3)
 	for i in 3:
 		_show(ui.stars[i], "ico_star" if i < model.star_count() else "ico_star_empty")
 	ui.time.text = str(ceili(model.time_left))
+	ui.time.add_theme_color_override("font_color", Color("FF8A9E") if model.time_left <= 10.0 and not model.tutorial else CREAM)
 	_refresh_customers()
 	_refresh_cauldrons()
 	_refresh_shelf()
@@ -650,13 +781,14 @@ func _refresh_customers() -> void:
 		var recipe: Dictionary = Data.RECIPES[c.recipe]
 		w.order.text = T.t(recipe.name) if c.revealed else "???"
 		_show(w.icon, "potion_" + c.recipe if c.revealed else "")
-		w.order.add_theme_color_override("font_color", Color(recipe.color) if c.revealed else CREAM)
 		var ratio: float = c.left / c.max
 		w.bar.value = ratio
-		w.bar.modulate = Color.WHITE if ratio > 0.6 else (Color("FFE45C") if ratio >= 0.3 else Color("FF6B6B"))
+		w.bar.set_meta("color", Color("5FE070") if ratio > 0.6 else (Color("FFC53A") if ratio >= 0.3 else Color("FF4A5E")))
 
 
 func _refresh_cauldrons() -> void:
+	var cooking := 0
+	var burning := 0
 	for i in model.cauldrons.size():
 		var c = model.cauldrons[i]
 		var w: Dictionary = ui.cauldrons[i]
@@ -681,7 +813,9 @@ func _refresh_cauldrons() -> void:
 		if c.on_fire > 0.0:
 			pic = "cauldron_onfire"
 			text = "%s  %d×" % [T.t("TERBAKAR"), model.wipes_needed() - c.fire_taps]
-		w.ring.visible = i == model.selected and model.cauldrons.size() > 1
+		w.pic.set_meta("selected", i == model.selected and model.cauldrons.size() > 1)
+		cooking += int(c.state in [Cauldron.BREWING, Cauldron.READY])
+		burning += int(c.on_fire > 0.0)
 		var recipe: String = c.result if c.state in [Cauldron.BREWING, Cauldron.READY] else ""
 		var liquid := Color("22D6CE")
 		if Data.RECIPES.has(recipe):
@@ -696,6 +830,8 @@ func _refresh_cauldrons() -> void:
 		w.text.text = text
 		w.bar.visible = progress >= 0.0
 		w.bar.value = progress
+	audio.ambience("loop_bubble", minf(1.0, cooking * 0.5))
+	audio.ambience("loop_fire", 1.0 if burning > 0 else minf(0.5, cooking * 0.25))
 
 
 func _refresh_shelf() -> void:
@@ -741,6 +877,7 @@ func _refresh_side() -> void:
 	ui.cauldrons[0].button.modulate = Color(blink, blink, blink) if target == "cauldron" else Color.WHITE
 	ui.customers[maxi(0, _first_waiting())].pic.modulate = Color(blink, blink, blink) if target == "customer" else Color.WHITE
 	ui.hint.text = _hint(target)
+	ui.hint_box.visible = ui.hint.text != ""
 
 
 func _first_waiting() -> int:
@@ -772,8 +909,10 @@ func _clear_style(b: Button) -> void:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 
 
-func _new_overlay(title: String) -> Control:
+func _new_overlay(title: String, sheet: Rect2) -> Control:
 	close_overlay()
+	stage.pop = true
+	audio.play("popup")
 	overlay = ColorRect.new()
 	overlay.color = Color(0.1, 0.06, 0.15, 0.93)
 	overlay.position = Vector2(-640, -360)
@@ -784,7 +923,8 @@ func _new_overlay(title: String) -> Control:
 	var page := Control.new()
 	page.position = Vector2(640, 360)
 	overlay.add_child(page)
-	_label(page, Rect2(0, 30, 1280, 90), title, 52)
+	_panel(page, sheet, CREAM, "paper")
+	_ribbon(page, Rect2(sheet.get_center().x - 260, sheet.position.y - 46, 520, 94), title, PINK, 42)
 	return page
 
 
@@ -797,26 +937,25 @@ func close_overlay() -> void:
 func pause() -> void:
 	if model == null or model.finished or (overlay != null and not overlay.has_meta("live")):
 		return
-	var page := _new_overlay(T.t("Jeda"))
-	_button(page, Rect2(490, 200, 300, 110), T.t("Lanjut"), Color("FFC02E"), close_overlay, 34)
-	_button(page, Rect2(490, 330, 300, 110), T.t("Ulang"), Color("22D6CE"), start_level.bind(level_no), 34)
-	_button(page, Rect2(490, 460, 300, 110), T.t("Keluar"), Color("7B68F5"), show_map, 34)
+	var page := _new_overlay(T.t("Jeda"), Rect2(410, 130, 460, 490))
+	_button(page, Rect2(470, 206, 340, 116), T.t("Lanjut"), GOLD, close_overlay, 34, "tap", "ico_play")
+	_button(page, Rect2(470, 332, 340, 116), T.t("Ulang"), TEAL, start_level.bind(level_no), 34, "door", "ico_replay")
+	_button(page, Rect2(470, 458, 340, 116), T.t("Keluar"), VIOLET, show_map, 34, "back", "ico_map")
 
 
 ## Buku resep: waktu tetap berjalan.
 func show_book() -> void:
 	if model == null or overlay != null or _tutorial_target() != "":
 		return
-	var page := _new_overlay(T.t("Buku Resep"))
+	var page := _new_overlay(T.t("Buku Resep"), Rect2(90, 70, 1100, 524))
+	audio.play("page")
 	overlay.set_meta("live", true)
 	var row := 0
 	for id in Data.RECIPES:
 		if Data.RECIPES[id].unlock <= level_no:
-			var y := 120 + row * 37
-			_image(page, Rect2(180, y, 27, 36), "potion_" + id)
-			_label(page, Rect2(220, y, 1000, 36), _recipe_line(id, level_no), 22, false)
+			_recipe_row(page, Vector2(122 + (row / 6) * 520, 134 + (row % 6) * 70), id, level_no)
 			row += 1
-	_button(page, Rect2(490, 600, 300, 100), T.t("Tutup"), Color("FFC02E"), close_overlay, 34)
+	_button(page, Rect2(490, 606, 300, 100), T.t("Tutup"), GOLD, close_overlay, 34, "page")
 
 
 func show_result() -> void:
@@ -832,13 +971,28 @@ func show_result() -> void:
 	var n := level_no
 	_new_screen("result", "bg_shop_ch%d" % ((n - 1) / 5 + 1))
 	audio.play("win" if won else "lose")
-	_label(screen, Rect2(0, 90, 1280, 100), T.t("Level Selesai!" if won else "Gagal"), 72)
-	_star_row(screen, Vector2(640, 262), 104, got)
-	_label(screen, Rect2(0, 320, 1280, 140), "%s\n%s" % [T.t("Penjualan %d (target %d)") % [score, need], T.t("Koin didapat %d") % gain.coins], 34)
-	_button(screen, Rect2(90, 520, 250, 110), T.t("Peta"), Color("7B68F5"), show_map, 32)
-	_button(screen, Rect2(370, 520, 250, 110), T.t("Ulang"), Color("22D6CE"), start_level.bind(n), 32)
-	_button(screen, Rect2(650, 520, 250, 110), T.t("Bengkel"), Color("9A633F"), show_shop, 32)
-	if n < 15 and save.unlocked(n + 1):
-		_button(screen, Rect2(930, 520, 250, 110), T.t("Lanjut"), Color("FFC02E"), show_brief.bind(n + 1), 32)
+	stage.glow(_area(Rect2(240, -20, 800, 520)), Color(1.0, 0.8, 0.3, 0.5) if won else Color(0.5, 0.5, 1.0, 0.28))
+	_ribbon(screen, Rect2(290, 22, 700, 112), T.t("Level Selesai!" if won else "Gagal"), PINK if won else Color("6E6AA8"), 54)
+	var row := _star_row(screen, Vector2(640, 224), 128, 0)
+	for i in got:
+		var show_star := screen.create_tween()
+		show_star.tween_interval(0.7 + i * 0.4)
+		show_star.tween_callback(func():
+			row[i].set_meta("spin", stage.clock)
+			_show(row[i], "ico_star")
+			audio.play("star", 1.0 + 0.13 * i)
+			_fx("sparkle", row[i].position + Vector2(64, 64), 200))
+	_panel(screen, Rect2(330, 326, 620, 200), CREAM, "paper")
+	_ink(screen, Rect2(390, 348, 500, 70), T.t("Penjualan %d (target %d)") % [score, need], 30)
+	_panel(screen, Rect2(440, 426, 400, 64), Color("35207A"), "pill", -0.03)
+	_icon(screen, Vector2(482, 458), 50, "coin")
+	_label(screen, Rect2(508, 426, 310, 64), T.t("Koin didapat %d") % gain.coins, 27)
+	var next: bool = n < 15 and save.unlocked(n + 1)
+	var x := 640.0 - (4 if next else 3) * 142.0 + 12.0
+	_button(screen, Rect2(x, 570, 260, 116), T.t("Peta"), VIOLET, show_map, 30, "tap", "ico_map")
+	_button(screen, Rect2(x + 284, 570, 260, 116), T.t("Ulang"), TEAL, start_level.bind(n), 30, "door", "ico_replay")
+	_button(screen, Rect2(x + 568, 570, 260, 116), T.t("Bengkel"), ORANGE, show_shop, 30, "tap", "ico_hammer")
+	if next:
+		_button(screen, Rect2(x + 852, 570, 260, 116), T.t("Lanjut"), GOLD, show_brief.bind(n + 1), 30, "tap", "ico_play").set_meta("pulse", true)
 	if won:
 		_fx("confetti", Vector2(640, 200), 520)

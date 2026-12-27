@@ -14,6 +14,7 @@ const SHAPES := [
 	[[0, 0], [0.40, 0.02], [0.32, 0.30], [0.14, 0.64], [0.10, 0.84], [0, 0.84]],
 	[[0, 0], [0.14, 0.02], [0.20, 0.10], [0.19, 0.74], [0.10, 0.84], [0.10, 0.94], [0, 0.94]],
 ]
+const INK := "c2B1452"  # garis luar UI
 const GLOW := ["shine", "lamp", "moon", "c5AF0E0"]
 
 var m: Bentuk = Bentuk.new()
@@ -50,7 +51,9 @@ func col(name: String) -> Color:
 
 ## Jenis bahan untuk shader: 2 kayu, 3 logam, 4 kaca, 5 batu, 6 kain.
 func _surface(id: String) -> float:
-	if id.begins_with("wood") or id.begins_with("floor") or id in ["counter_top", "cork", "wicker"]:
+	if id.begins_with("floor"):
+		return 8.0
+	if id.begins_with("wood") or id in ["counter_top", "cork", "wicker"]:
 		return 2.0
 	if id.begins_with("iron") or id in ["gold", "c8C87A8", "cCFD6E6"]:
 		return 3.0
@@ -768,50 +771,81 @@ func bench() -> void:
 
 
 # ---------------------------------------------------------------- potongan UI (1 satuan = 100 px)
+func _tone(tint: String, light: float) -> String:
+	var c := col(tint)
+	return "c" + (c.lightened(light) if light > 0.0 else c.darkened(-light)).to_html(false)
+
+
+## Tombol permen: garis luar gelap, bibir bawah tebal, muka mengilap.
 func ui_button(tint: String) -> void:
-	prism([rrect(2.00, 1.00, 0.24, 0, -0.06)], -0.16, -0.02, "wood_dark", 0.04)
-	prism([rrect(2.00, 0.98, 0.24, 0, 0.01)], -0.06, 0.08, "wood", 0.05)
-	prism([rrect(1.82, 0.80, 0.18, 0, 0.02)], 0.04, 0.14, tint, 0.05)
-	var base := col(tint)
-	prism([rrect(1.62, 0.09, 0.045, 0, 0.32)], 0.12, 0.155, "c" + base.lightened(0.28).to_html(false), 0.012)
-	prism([rrect(1.62, 0.07, 0.035, 0, -0.29)], 0.12, 0.148, "c" + base.darkened(0.24).to_html(false), 0.012)
-	for x in [-0.905, 0.905]:
-		for z in [-0.40, 0.42]:
-			E(x, -0.09, z, [0.055, 0.033, 0.055], "gold")
+	prism([rrect(2.00, 1.00, 0.27)], -0.14, -0.03, INK, 0.03)
+	prism([rrect(1.91, 0.91, 0.235)], -0.05, 0.05, _tone(tint, -0.36), 0.03)
+	prism([rrect(1.91, 0.80, 0.235, 0, 0.055)], 0.03, 0.14, tint, 0.045)
+	prism([rrect(1.62, 0.085, 0.042, 0, 0.355)], 0.12, 0.146, _tone(tint, 0.45), 0.008)
 
 
-func ui_sign(_tint: String) -> void:
-	var planks := [[0.21, "wood_light", 0.012], [0.0, "wood", -0.015], [-0.21, "wood_light", 0.008]]
-	for i in 3:
-		var z: float = planks[i][0]
-		var x0: float = -1.20 + planks[i][2]
-		var x1: float = 1.20 + planks[i][2]
-		prism([[[x0 + 0.05, z - 0.10], [x1 - 0.04, z - 0.10], [x1, z - 0.02], [x1 - 0.06, z + 0.02], [x1 - 0.01, z + 0.10],
-			[x0 + 0.03, z + 0.10], [x0, z + 0.03], [x0 + 0.06, z - 0.02]]], -0.10, 0.06 + 0.008 * (i % 2), planks[i][1], 0.028)
-		for k in [-0.5, 0.35]:
-			prism([rrect(0.55, 0.012, 0.006, k + i * 0.17, z - 0.025)], 0.05, 0.072 + 0.008 * (i % 2), "wood_dark", 0.003)
-	for x in [-1.04, 1.04]:
-		prism([rrect(0.14, 0.74, 0.05, x, 0)], 0.02, 0.11, "iron_dark", 0.025)
-		for z in [-0.24, 0.24]:
-			E(x, -0.11, z, [0.045, 0.027, 0.045], "gold")
+## Tempat ikon: cekungan polos.
+func ui_pad(tint: String) -> void:
+	prism([rrect(1.00, 1.00, 0.24)], -0.04, 0.02, _tone(tint, -0.30), 0.01)
+	prism([rrect(0.93, 0.93, 0.21, 0, -0.02)], 0.0, 0.03, tint, 0.008)
+
+
+## Papan besar: bingkai kayu dengan lembar perkamen.
+func ui_paper(_tint: String) -> void:
+	prism([rrect(4.00, 3.00, 0.30, 0, -0.03)], -0.16, -0.05, INK, 0.03)
+	prism([rrect(3.94, 2.94, 0.28)], -0.07, 0.07, "wood", 0.05)
+	prism([rrect(3.70, 2.70, 0.18)], 0.03, 0.078, "wood_dark", 0.01)
+	prism([rrect(3.63, 2.63, 0.15, 0, -0.01)], 0.05, 0.088, "cF2D9A4", 0.008)
+	prism([rrect(3.50, 2.50, 0.11, 0, -0.01)], 0.06, 0.094, "cFFF1CF", 0.004)
+	for x in [-1.86, 1.86]:
+		for z in [-1.36, 1.36]:
+			E(x, -0.09, z, [0.075, 0.045, 0.075], "gold")
+
+
+## Pita judul dengan ekor terlipat.
+func ui_ribbon(tint: String) -> void:
+	for s in [-1.0, 1.0]:
+		prism([[[s * 2.06, -0.47], [s * 1.30, -0.47], [s * 1.30, 0.29], [s * 2.06, 0.29], [s * 1.86, -0.09]]], -0.16, -0.10, INK, 0.01)
+		prism([[[s * 1.98, -0.42], [s * 1.30, -0.42], [s * 1.30, 0.24], [s * 1.98, 0.24], [s * 1.80, -0.09]]], -0.12, -0.05, _tone(tint, -0.28), 0.015)
+		prism([[[s * 1.62, -0.42], [s * 1.62, -0.28], [s * 1.36, -0.28]]], -0.06, -0.02, _tone(tint, -0.55), 0.005)
+	prism([rrect(3.32, 0.80, 0.09, 0, 0.07)], -0.06, 0.02, INK, 0.02)
+	prism([rrect(3.24, 0.72, 0.07, 0, 0.07)], 0.0, 0.09, tint, 0.03)
+	for z in [-0.215, 0.355]:
+		prism([rrect(3.16, 0.035, 0.017, 0, z)], 0.07, 0.105, "gold", 0.008)
+
+
+func ui_pill(tint: String) -> void:
+	prism([rrect(2.00, 0.56, 0.28, 0, -0.01)], -0.10, -0.03, INK, 0.02)
+	prism([rrect(1.95, 0.51, 0.255)], -0.05, 0.05, "gold", 0.03)
+	prism([rrect(1.86, 0.42, 0.21)], 0.02, 0.058, tint, 0.008)
+
+
+## Balon pesanan pelanggan. Ekornya di tengah, jadi ukurannya tidak direnggangkan.
+func ui_bubble(_tint: String) -> void:
+	prism([[[-0.17, -0.24], [0.17, -0.24], [0.0, -0.49]]], -0.09, 0.0, INK, 0.01)
+	prism([rrect(2.40, 0.62, 0.22)], -0.10, -0.02, INK, 0.02)
+	prism([rrect(2.32, 0.54, 0.19)], -0.04, 0.05, "cFFF6DF", 0.03)
+	prism([[[-0.11, -0.22], [0.11, -0.22], [0.0, -0.41]]], -0.04, 0.035, "cFFF6DF", 0.01)
+
+
+func ui_dot(tint: String) -> void:
+	prism([circle(0.15)], -0.05, 0.0, INK, 0.02)
+	prism([circle(0.11)], -0.02, 0.05, tint, 0.03)
+
+
+
 
 
 func ui_panel(tint: String) -> void:
-	prism([rrect(2.40, 1.30, 0.20, 0, -0.05)], -0.18, -0.04, "wood_dark", 0.04)
-	prism([rrect(2.40, 1.28, 0.20)], -0.08, 0.07, "wood", 0.045)
-	prism([rrect(2.22, 1.10, 0.13)], 0.03, 0.085, tint, 0.02)
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			prism([[[sx * 1.20, sz * 0.64], [sx * 0.90, sz * 0.64], [sx * 0.90, sz * 0.53], [sx * 1.09, sz * 0.53], [sx * 1.09, sz * 0.34], [sx * 1.20, sz * 0.34]]],
-				0.05, 0.12, "gold", 0.018)
-			E(sx * 1.145, -0.125, sz * 0.585, [0.032, 0.02, 0.032], "cream")
+	prism([rrect(2.40, 1.30, 0.24, 0, -0.02)], -0.12, -0.04, INK, 0.03)
+	prism([rrect(2.34, 1.24, 0.22)], -0.06, 0.05, "gold", 0.03)
+	prism([rrect(2.25, 1.15, 0.18)], 0.02, 0.056, _tone(tint, -0.25), 0.006)
+	prism([rrect(2.19, 1.08, 0.15, 0, -0.01)], 0.03, 0.064, tint, 0.006)
 
 
 func ui_bar_back(_tint: String) -> void:
-	prism([rrect(2.00, 0.24, 0.12)], -0.08, 0.02, "wood_dark", 0.03)
-	prism([rrect(1.84, 0.14, 0.07)], 0.0, 0.03, "night", 0.008)
-	for s in [-1.0, 1.0]:
-		prism([rrect(0.085, 0.27, 0.035, s * 0.968, 0)], -0.02, 0.09, "gold", 0.02)
+	prism([rrect(2.00, 0.24, 0.12)], -0.08, 0.0, INK, 0.02)
+	prism([rrect(1.90, 0.15, 0.075)], -0.01, 0.02, "c4A3A8C", 0.006)
 
 
 func ui_bar_fill(tint: String) -> void:
@@ -836,8 +870,8 @@ func ico_star() -> void:
 
 
 func ico_star_empty() -> void:
-	prism([star_points(0.56, 0.28, 0.48)], -0.02, 0.10, "iron_dark", 0.045)
-	prism([star_points(0.36, 0.18, 0.48)], 0.08, 0.12, "night", 0.015)
+	prism([star_points(0.56, 0.28, 0.48)], -0.02, 0.10, "c8E7CD6", 0.045)
+	prism([star_points(0.36, 0.18, 0.48)], 0.08, 0.12, "c54429C", 0.015)
 
 
 func ico_lock() -> void:
@@ -849,6 +883,35 @@ func ico_lock() -> void:
 
 func ico_back() -> void:
 	prism([[[-0.52, 0.5], [-0.06, 0.94], [-0.06, 0.66], [0.48, 0.66], [0.48, 0.34], [-0.06, 0.34], [-0.06, 0.06]]], 0.0, 0.16, "cream", 0.05)
+
+
+func ico_hammer() -> void:
+	tube([[-0.34, 0.0, 0.04], [0.14, 0.0, 0.62]], 0.085, "wood_light")
+	var head := turn(0, deg_to_rad(40), 0)
+	var first: int = m.verts.size()
+	box([0.74, 0.26, 0.30], [0, 0, 0], "c8C87A8", 0.06)
+	for k in range(first, m.verts.size()):
+		m.verts[k] = head * m.verts[k] + Vector3(0.18, 0.70, 0.0)
+		m.normals[k] = head * m.normals[k]
+
+
+func ico_replay() -> void:
+	var ring: Array = []
+	for i in 19:
+		var a := deg_to_rad(60.0 - 290.0 * i / 18.0)
+		ring.append([cos(a) * 0.36, -0.06, 0.48 + sin(a) * 0.36])
+	tube(ring, 0.085, "cream")
+	prism([[[0.02, 0.60], [0.02, 1.02], [0.44, 0.76]]], -0.02, 0.15, "cream", 0.03)
+
+
+func ico_map() -> void:
+	tube([[-0.28, 0, 0.0], [-0.28, 0, 1.0]], 0.06, "cream")
+	prism([[[-0.24, 0.94], [0.46, 0.72], [-0.24, 0.46]]], -0.03, 0.09, "red", 0.03)
+	E(-0.28, 0, 1.02, 0.09, "gold")
+
+
+func ico_fire() -> void:
+	fx_flame()
 
 
 func ico_gear() -> void:

@@ -1,15 +1,19 @@
 extends SceneTree
 ## Mainkan lewat tombol layar asli, lalu simpan tangkapan layar.
-## godot --path . -s tests/ui_smoke.gd -- <folder_gambar>
+## godot --path . -s tests/ui_smoke.gd -- <folder_gambar> [a|b]
+## a = menu dan level 1, b = level 6 dan 12 (boleh dijalankan bersamaan); tanpa huruf = semuanya.
 
 var main
 var bot
 var out := ""
+var part := ""
 var failed := 0
 
 
 func _init() -> void:
-	out = OS.get_cmdline_user_args()[0]
+	var args := OS.get_cmdline_user_args()
+	out = args[0]
+	part = args[1] if args.size() > 1 else ""
 	run()
 
 
@@ -24,6 +28,10 @@ func wait(seconds: float) -> void:
 
 
 func shot(file: String) -> void:
+	if main.model == null or main.overlay != null:  # tunggu animasi muncul selesai
+		Engine.time_scale = 4.0
+		await wait(2.4)
+		Engine.time_scale = 1.0
 	await wait(0.3)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join(file))
@@ -50,10 +58,21 @@ func run() -> void:
 	await process_frame
 	bot = load("res://tests/bot.gd")
 	main = load("res://scenes/main.tscn").instantiate()
-	main.save_path = "user://save_uji.json"
+	main.save_path = "user://save_uji%s.json" % part
 	for f in ["", ".bak"]:
 		DirAccess.remove_absolute(main.save_path + f)
 	root.add_child(main)
+	if part != "b":
+		await part_a()
+	if part != "a":
+		await part_b()
+	for f in ["", ".bak"]:
+		DirAccess.remove_absolute(main.save_path + f)
+	print("GAGAL: %d" % failed)
+	quit(1 if failed > 0 else 0)
+
+
+func part_a() -> void:
 	await shot("01_judul.png")
 	press(main.ui.play)
 	check(not main.ui.level1.disabled and main.ui.level2.disabled, "awalnya hanya level 1 terbuka")
@@ -93,6 +112,7 @@ func run() -> void:
 	main.show_shop()
 	await shot("05_bengkel.png")
 	press(main.ui.buy_fire)
+	await shot("05c_konfirmasi.png")
 	press(main.ui.confirm)
 	check(main.save.upgrades.get("fire", 0) == 1 and main.save.coins == 420, "beli upgrade")
 
@@ -105,13 +125,25 @@ func run() -> void:
 	main.show_settings()
 	press(main.ui.lang)
 
+	main.save.cleared = [1, 2, 3, 4, 5]
+	main.save.stars = {1: 3, 2: 2, 3: 3, 4: 1, 5: 2}
+	main.show_map()
+	await shot("06b_peta_maju.png")
+	main.show_brief(9)
+	await shot("06c_persiapan9.png")
+
+
+func part_b() -> void:
 	main.save.upgrades = {"cauldron": 2, "book": 1}
 	main.start_level(6)
 	Engine.time_scale = 4.0
 	await wait(12.0)
 	main.model.cauldrons[0].add("mint")
 	main.model.stir()
-	await wait(7.0)
+	for i in 200:  # tick dibatasi 0,1 dtk per bingkai, jadi lamanya tergantung FPS
+		if main.model.smoke > 0.0:
+			break
+		await wait(0.2)
 	check(main.model.smoke > 0.0, "salah racik memunculkan asap")
 	main.model.cauldrons[1].on_fire = 8.0
 	await shot("07_level6_asap_api.png")
@@ -127,7 +159,3 @@ func run() -> void:
 	main.close_overlay()
 	await finish_level()
 	check(main.ui.screen_name == "result", "level 12 selesai")
-	for f in ["", ".bak"]:
-		DirAccess.remove_absolute(main.save_path + f)
-	print("GAGAL: %d" % failed)
-	quit(1 if failed > 0 else 0)

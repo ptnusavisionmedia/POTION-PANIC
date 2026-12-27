@@ -10,7 +10,9 @@ var actors := {}  # cetakan pelanggan, dibangun sekali lalu digandakan
 
 const FOV := 31.0  # sudut pandang; makin kecil ruangan terlihat makin dekat
 const HALF_TAN := 0.277325  # tan(FOV/2)
-const K := 2.0 * HALF_TAN / 720.0  # satuan dunia per piksel kanvas pada jarak 1
+class View:  # dipakai juga oleh kelas-kelas di dalam berkas ini
+	static var K := 2.0 * 0.277325 / 720.0  # satuan dunia per piksel kanvas pada jarak 1
+var view_zoom := 1.0  # layar main diperbesar; kamera ikut mendekat
 const UI_DEPTH := 4.0
 const OVER_DEPTH := 2.6
 const INK := Color("24162B")
@@ -89,7 +91,7 @@ class Twin extends Node3D:
 			var hit: Array = stage.hit(p, mode, plane)
 			position = hit[0]
 			d = hit[1]
-		scale = Vector3.ONE * maxf(0.0001, K * d * ctl.size.y * zoom / unit * grown())
+		scale = Vector3.ONE * maxf(0.0001, View.K * d * ctl.size.y * zoom / unit * grown())
 		if sync.is_valid():
 			sync.call()
 
@@ -161,14 +163,20 @@ func _fit() -> void:
 		cam.fov = rad_to_deg(atan(HALF_TAN * 16.0 / 9.0)) * 2.0
 	else:
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
-		cam.fov = FOV
+		cam.fov = rad_to_deg(atan(HALF_TAN / view_zoom)) * 2.0
+	View.K = 2.0 * HALF_TAN / view_zoom / 720.0
+
+
+func set_view_zoom(value: float) -> void:
+	view_zoom = value
+	_fit()
 
 
 # ---------------------------------------------------------------- posisi
 
 func ui_local(p: Vector2, depth: float) -> Vector3:
 	var v := get_viewport().get_visible_rect().size
-	return Vector3((p.x - v.x / 2.0) * K * depth, (v.y / 2.0 - p.y) * K * depth, -depth)
+	return Vector3((p.x - v.x / 2.0) * View.K * depth, (v.y / 2.0 - p.y) * View.K * depth, -depth)
 
 
 ## [titik dunia, jarak sepanjang sumbu pandang]
@@ -962,10 +970,10 @@ func float_text(words: String, p: Vector2, color: Color) -> void:
 	l.add_to_group("burst")
 	var depth := 2.5
 	l.position = ui_local(p, depth)
-	l.scale = Vector3.ONE * K * depth * 0.3
+	l.scale = Vector3.ONE * View.K * depth * 0.3
 	var t := l.create_tween()
-	t.tween_property(l, "scale", Vector3.ONE * K * depth, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(l, "position:y", l.position.y + 70.0 * K * depth, 1.0).set_ease(Tween.EASE_OUT)
+	t.tween_property(l, "scale", Vector3.ONE * View.K * depth, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(l, "position:y", l.position.y + 70.0 * View.K * depth, 1.0).set_ease(Tween.EASE_OUT)
 	t.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.7)
 	t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.35).set_delay(0.7)
 	t.tween_callback(l.queue_free)
@@ -977,8 +985,8 @@ func fly(id: String, from: Vector2, to: Vector2, side: float) -> void:
 	var depth := 2.2
 	var a := ui_local(from, depth)
 	var b := ui_local(to, depth)
-	var size := side * K * depth
-	var lift := Vector3(0, 80.0 * K * depth, 0)
+	var size := side * View.K * depth
+	var lift := Vector3(0, 80.0 * View.K * depth, 0)
 	var node := Node3D.new()
 	var model := spawn("ing_" + id)
 	model.position.y = -0.55
@@ -1012,7 +1020,7 @@ func fly(id: String, from: Vector2, to: Vector2, side: float) -> void:
 ## Letupan sihir sekali pakai: bintang dan butiran berwarna menyebar lalu jatuh.
 func splash(p: Vector2, color: Color, side: float) -> void:
 	var depth := 2.2
-	var size := side * K * depth
+	var size := side * View.K * depth
 	for star in [true, false]:
 		var burst_node := Hidup.particles(Color(color, 0.85) if star else color.lightened(0.15), 8, 0.6 if star else 0.45, size * (0.42 if star else 0.24), star)
 		burst_node.one_shot = true
@@ -1048,7 +1056,7 @@ func burst(kind: String, p: Vector2, side: float) -> void:
 	cam.add_child(node)
 	var depth := 2.4
 	node.position = ui_local(p, depth)
-	var spread := side * K * depth
+	var spread := side * View.K * depth
 	for i in look[1]:
 		var what: String = look[0][i % look[0].size()]
 		var bit: Node3D

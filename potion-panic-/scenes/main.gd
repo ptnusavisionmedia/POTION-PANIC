@@ -9,6 +9,7 @@ const Audio = preload("res://scenes/audio.gd")
 const Panggung = preload("res://scenes3d/panggung.gd")
 
 const SIZE := Vector2(1280, 720)
+const PLAY_ZOOM := 1.17  # layar lebar: permainan diperbesar sampai hampir memenuhi lebar
 const TABLE := 0.45  # sama dengan panggung.TABLE_Y
 const INK := Color("24162B")
 const CREAM := Color("FFF4DC")
@@ -192,8 +193,16 @@ func _center() -> void:
 			var k := size / win
 			area = Rect2(safe.position * k, safe.size * k).intersection(area)
 	var zoom: float = minf(1.0, minf(area.size.x / SIZE.x, area.size.y / SIZE.y))
+	if ui.get("screen_name", "") == "play" and zoom >= 1.0:
+		zoom = minf(PLAY_ZOOM, area.size.x / SIZE.x)  # atas-bawah dipotong: lihat _edge()
+	stage.set_view_zoom(maxf(1.0, zoom))
 	screen.scale = Vector2(zoom, zoom)
 	screen.position = (area.position + (area.size - SIZE * zoom) / 2.0).floor()
+
+
+## Bagian atas dan bawah rancangan yang terpotong saat layar main diperbesar.
+func _edge() -> float:
+	return SIZE.y / 2.0 * (1.0 - 1.0 / maxf(1.0, screen.scale.y))
 
 
 ## Ganti model 3D yang ditampilkan node ini.
@@ -645,6 +654,7 @@ func start_level(n: int) -> void:
 	var half: float = model.slots.size() * 130.0
 	for x in [640.0 - half - 30.0, 640.0 + half + 30.0, 640.0, 640.0 - half + 260.0, 640.0 + half - 260.0]:
 		ui.line.append(_image(screen, Rect2(x - 75, 130, 150, 240), "", "z", -4.6, 5.2))
+	var top := _edge()
 	ui["customers"] = []
 	var count: int = model.slots.size()
 	for i in count:
@@ -657,36 +667,36 @@ func start_level(n: int) -> void:
 	for i in count:
 		var w: Dictionary = ui.customers[i]
 		var x: float = w.button.position.x
-		var bubble := _panel(screen, Rect2(x + 2, 72, 240, 62), CREAM, "bubble", 0.0)
+		var bubble := _panel(screen, Rect2(x + 2, top + 52, 240, 58), CREAM, "bubble", 0.0)
 		w["bubble"] = bubble
 		w["icon"] = _image(bubble, Rect2(18, 6, 42, 48))
 		w.icon.set_meta("sway", 0.0)
 		w["order"] = _ink(bubble, Rect2(64, 2, 156, 56), "", 21)
 		w["book"] = _icon(bubble, Vector2(230, 12), 34, "book")  # tanda: ketuk untuk resep
-		w["tag"] = _panel(screen, Rect2(x + 47, 349, 150, 32), Color("35207A"), "pill", 0.0)
-		w["who"] = _label(screen, Rect2(x + 47, 351, 150, 28), "", 19)
-		w["bar"] = _bar(screen, Rect2(x + 26, 386, 196, 18), {"icon": "heart", "takik": true})
+		w["tag"] = _panel(screen, Rect2(x + 47, 330, 150, 32), Color("35207A"), "pill", 0.0)
+		w["who"] = _label(screen, Rect2(x + 47, 332, 150, 28), "", 19)
+		w["bar"] = _bar(screen, Rect2(x + 26, 364, 196, 18), {"icon": "heart", "takik": true})
 
-	_panel(screen, Rect2(12, 8, 216, 56), Color("35207A"), "pill")
-	_icon(screen, Vector2(46, 36), 46, "ico_angry")
-	ui["angry"] = _label(screen, Rect2(70, 8, 146, 56), "", 23)
+	_panel(screen, Rect2(12, top + 2, 216, 46), Color("35207A"), "pill")
+	_icon(screen, Vector2(46, top + 25), 40, "ico_angry")
+	ui["angry"] = _label(screen, Rect2(70, top + 2, 146, 46), "", 23)
 	# skor: batang menuju tiga bintang, tiap bintang di titik targetnya
-	_panel(screen, Rect2(372, 8, 536, 56), Color("35207A"), "pill")
-	_icon(screen, Vector2(408, 36), 46, "coin")
-	ui["score"] = _label(screen, Rect2(434, 8, 122, 56), "", 25)
-	ui["score_bar"] = _bar(screen, Rect2(568, 28, 300, 18))
+	_panel(screen, Rect2(372, top + 2, 536, 46), Color("35207A"), "pill")
+	_icon(screen, Vector2(408, top + 25), 40, "coin")
+	ui["score"] = _label(screen, Rect2(434, top + 2, 122, 46), "", 25)
+	ui["score_bar"] = _bar(screen, Rect2(568, top + 17, 300, 18))
 	ui.score_bar.set_meta("color", GOLD)
 	ui["stars"] = []
 	for s in 3:
-		ui.stars.append(_icon(screen, Vector2(568 + 300.0 * model.target(s + 1) / model.target(3), 36), 38, "ico_star_empty"))
-	_panel(screen, Rect2(1000, 8, 152, 56), Color("35207A"), "pill")
-	_icon(screen, Vector2(1036, 36), 44, "ico_hourglass")
-	ui["time"] = _label(screen, Rect2(1056, 8, 86, 56), "", 28)
-	ui["pause"] = _medal(screen, Vector2(1218, 8), 88, "ico_pause", "", WOOD, pause, "")  # bunyinya dari jendela jeda
-	ui["hint_box"] = _panel(screen, Rect2(270, 412, 600, 38), PINK, "pill", 0.05)
-	ui["hint"] = _label(screen, Rect2(290, 412, 560, 38), "", 21)
+		ui.stars.append(_icon(screen, Vector2(568 + 300.0 * model.target(s + 1) / model.target(3), top + 25), 36, "ico_star_empty"))
+	_panel(screen, Rect2(1000, top + 2, 152, 46), Color("35207A"), "pill")
+	_icon(screen, Vector2(1036, top + 25), 38, "ico_hourglass")
+	ui["time"] = _label(screen, Rect2(1056, top + 2, 86, 46), "", 28)
+	ui["pause"] = _medal(screen, Vector2(1218, top + 4), 82, "ico_pause", "", WOOD, pause, "")  # bunyinya dari jendela jeda
+	ui["hint_box"] = _panel(screen, Rect2(270, 396, 600, 38), PINK, "pill", 0.05)
+	ui["hint"] = _label(screen, Rect2(290, 396, 560, 38), "", 21)
 
-	stage.table(_area(Rect2(26, 444, 656, 236)))
+	stage.table(_area(Rect2(44, 420, 650, 236)))
 	# pajangan di atas meja layan supaya toko terasa padat
 	for deco in [[30, "potion_r02"], [78, "potion_r03"], [150, "potion_r05"], [1094, "potion_r06"], [1168, "potion_r04"], [1216, "potion_r01"]]:
 		_image(screen, Rect2(deco[0], 276, 50, 64), deco[1], "y", 1.0, 1.25)
@@ -704,7 +714,7 @@ func start_level(n: int) -> void:
 		_label(b, Rect2(-1, 88, 108, 24), T.t(info.name) if open else "?", 17)
 		ui.ingredients[id] = b
 		k += 1
-	var board := _button(screen, Rect2(562, 478, 112, 176), "", Color(0, 0, 0, 0), _tap_board, 20, "")
+	var board := _button(screen, Rect2(568, 454, 112, 176), "", Color(0, 0, 0, 0), _tap_board, 20, "")
 	_clear_style(board)
 	_image(board, Rect2(0, 20, 112, 110), "prop_board", "y", TABLE, 1.5)
 	ui["board"] = board
@@ -713,10 +723,10 @@ func start_level(n: int) -> void:
 	ui["board_text"] = _label(board, Rect2(0, 128, 112, 48), "", 18)
 
 	ui["cauldrons"] = []
-	var middle := maxf(860.0, 690.0 + model.cauldrons.size() * 72.0)  # kuali di sebelah kanan meja
-	var side := minf(1220.0, middle + 305.0)  # kolom tombol menempel di sebelah kuali
+	var middle := maxf(866.0, 700.0 + model.cauldrons.size() * 72.0)  # kuali di sebelah kanan meja
+	var side := minf(1222.0, middle + 325.0)  # kolom tombol menempel di sebelah kuali
 	for i in model.cauldrons.size():
-		var b := _button(screen, Rect2(middle - model.cauldrons.size() * 72.0 + i * 144.0, 414, 144, 172), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20, "")
+		var b := _button(screen, Rect2(middle - model.cauldrons.size() * 72.0 + i * 144.0, 372, 144, 172), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20, "")
 		_clear_style(b)
 		var pic := _image(b, Rect2(-6, -10, 154, 175), "cauldron_empty", "y", 0.0, 2.5)
 		var items: Array = []
@@ -724,29 +734,29 @@ func start_level(n: int) -> void:
 			items.append(_image(b, Rect2(16 + j * 40, -10, 38, 46)))
 		var tag := _panel(b, Rect2(11, 100, 128, 30), Color("35207A"), "pill", 0.02)
 		ui.cauldrons.append({"button": b, "pic": pic, "items": items, "tag": tag, "text": _label(b, Rect2(-4, 92, 158, 50), "", 18), "bar": _bar(b, Rect2(14, 158, 122, 12))})
-	ui["heat"] = _medal(screen, Vector2(middle - 150.0, 603), 82, "ico_fire", " ", WOOD, _call_model.bind("toggle_heat", "heat"), "")
+	ui["heat"] = _medal(screen, Vector2(middle - 150.0, 538), 82, "ico_fire", " ", WOOD, _call_model.bind("toggle_heat", "heat"), "")
 	ui["heat"].visible = n >= 4
-	ui["stir"] = _medal(screen, Vector2(middle, 600), 87, "ico_stir", T.t("ADUK"), GOLD, _call_model.bind("stir", "stir"), "", 22)
-	ui["empty"] = _medal(screen, Vector2(middle + 150.0, 603), 82, "ico_empty", T.t("Kosongkan"), WOOD, _call_model.bind("empty_cauldron", "empty"), "")
+	ui["stir"] = _medal(screen, Vector2(middle, 535), 87, "ico_stir", T.t("ADUK"), GOLD, _call_model.bind("stir", "stir"), "", 22)
+	ui["empty"] = _medal(screen, Vector2(middle + 150.0, 538), 82, "ico_empty", T.t("Kosongkan"), WOOD, _call_model.bind("empty_cauldron", "empty"), "")
 
-	var hand := _medal(screen, Vector2(side, 356), 98, "", " ", Color("4A2A5E"), func(): pass, "", 17)
+	var hand := _medal(screen, Vector2(side, 320), 98, "", " ", Color("4A2A5E"), func(): pass, "", 17)
 	ui["hand"] = hand
 	ui["hand_pic"] = _image(hand, Rect2(42, 20, 64, 70))
-	ui["bin"] = _medal(screen, Vector2(side, 492), 78, "bin", T.t("Tong"), WOOD, _call_model.bind("discard", "bin"), "")
-	ui["book"] = _medal(screen, Vector2(side, 606), 78, "book", T.t("Resep"), WOOD, show_book, "")
+	ui["bin"] = _medal(screen, Vector2(side, 450), 78, "bin", T.t("Tong"), WOOD, _call_model.bind("discard", "bin"), "")
+	ui["book"] = _medal(screen, Vector2(side, 556), 78, "book", T.t("Resep"), WOOD, show_book, "")
 	ui["smoke_fx"] = []
 	for i in 3:
 		var cloud := _image(screen, Rect2(30 + i * 165, 430, 230, 190), "smokecloud", "ui", 0.0, 1.6)
 		cloud.visible = false
 		ui.smoke_fx.append(cloud)
-	ui["smoke"] = _medal(screen, Vector2(side, 234), 82, "up_broom", " ", RED, _tap_smoke, "")
-	ui["skip"] = _medal(screen, Vector2(middle - 150.0, 603), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
+	ui["smoke"] = _medal(screen, Vector2(side, 200), 82, "up_broom", " ", RED, _tap_smoke, "")
+	ui["skip"] = _medal(screen, Vector2(middle - 150.0, 538), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
 	ui["guide"] = _frame(screen) if tutorial_on else []
 	_refresh()
 
 
 func _shelf_pos(k: int) -> Vector2:
-	return Vector2(36 + (k % 5) * 106, 450 + (k / 5) * 110)
+	return Vector2(46 + (k % 5) * 104, 426 + (k / 5) * 108)
 
 
 func _skip_tutorial() -> void:
@@ -902,7 +912,7 @@ func _coach_show() -> void:
 	for mark: Rect2 in marks:
 		_place_frame(_frame(page), mark)
 	# kartu diletakkan di sisi yang tidak menutupi yang disorot
-	var top: float = 470.0
+	var top: float = 440.0
 	if not marks.is_empty() and marks[0].get_center().y > 415.0:
 		top = 130.0
 	elif marks.is_empty():
@@ -1252,7 +1262,8 @@ func _new_overlay(title: String, sheet: Rect2) -> Control:
 	screen.add_child(overlay)
 	stage.dim(overlay)
 	var page := Control.new()
-	page.position = Vector2(640, 360)
+	page.scale = Vector2.ONE / maxf(1.0, screen.scale.y)  # jendela tetap utuh di layar yang diperbesar
+	page.position = Vector2(640, 360) * (Vector2(2, 2) - page.scale)
 	overlay.add_child(page)
 	_panel(page, sheet, CREAM, "paper")
 	_ribbon(page, Rect2(sheet.get_center().x - 260, sheet.position.y - 46, 520, 94), title, PINK, 42)
@@ -1370,6 +1381,7 @@ func _build_pin(id: String) -> void:
 	box.mouse_filter = MOUSE_FILTER_IGNORE
 	screen.add_child(box)
 	ui.pin = box
+	box.position.y = -266.0  # di atas meja, supaya tidak terpotong di layar yang diperbesar
 	var fire: bool = level_no >= 4
 	var wide: float = 250.0 + recipe.items.size() * 92.0 + (104.0 if fire else 0.0) + 56.0
 	var x: float = 16.0

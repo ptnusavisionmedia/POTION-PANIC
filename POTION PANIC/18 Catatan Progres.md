@@ -312,6 +312,16 @@ Permintaan pemilik: level 1 diberi tutorial lengkap, dan hal baru dijelaskan di 
 
 **Ukuran di A53:** level 12, antrean penuh, 3 kuali: 95 FPS (Jernih), 101 (Mulus). Uji aturan 294 lulus.
 
+## Pembaruan 2026-12-27 (22): layar main diperbesar (zoom)
+
+Permintaan: kiri-kanan di HP kosong, tampilan diperbesar; meja jangan terpotong di kiri.
+
+- Layar main diperbesar 1,17x di layar lebar (`PLAY_ZOOM` di `main.gd`); kamera ikut mendekat lewat `set_view_zoom` di `panggung.gd`. Di layar 16:9 tetap 1x.
+- Karena atas-bawah rancangan jadi terpotong, indikator atas mengikuti `_edge()` dan baris bawah, meja, serta kuali dinaikkan.
+- Jendela (jeda, buku resep, bengkel) dikecilkan balik supaya tetap utuh.
+- Meja digeser ke dalam sehingga ada jarak di tepi kiri.
+- Uji aturan 294 lulus; uji tombol dan uji layar tanpa gagal; dicek di A53.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

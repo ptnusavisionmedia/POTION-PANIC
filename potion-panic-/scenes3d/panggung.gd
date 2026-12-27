@@ -456,7 +456,7 @@ func slab(ctl: Control) -> void:
 			color = LOCKED
 		var tall := ctl.size.y
 		var caption: bool = kind == "round" and ctl is Button and ctl.text != ""
-		var wide := minf(ctl.size.x, tall - (18.0 if caption else 0.0))  # garis tengah medali
+		var wide := minf(ctl.size.x, tall - (20.0 if caption else 0.0))  # garis tengah medali
 		var raise := (tall - wide) / 2.0 if kind == "round" else 0.0
 		if ctl.size != state.size or color != state.color:
 			state.size = ctl.size
@@ -514,12 +514,12 @@ func slab(ctl: Control) -> void:
 			var room := Vector2(ctl.size.x - 40.0 - push, tall - 22.0)
 			var light: bool = color.get_luminance() > 0.5 and not ctl.disabled and not caption
 			if caption:
-				room = Vector2(ctl.size.x, 26.0)
-				text.position = twin.centred(40.0) + Vector3(0, 11.0 - tall / 2.0, 0)
+				room = Vector2(ctl.size.x, 30.0)
+				text.position = twin.centred(40.0) + Vector3(0, 12.0 - tall / 2.0, 0)
 			else:
 				text.position = twin.centred(24.0) + Vector3(push / 2.0, 1.0, -sink)
 			text.width = room.x * HD
-			text.font_size = HD * _fit_font(ctl.text, room, ctl.get_theme_font_size("font_size"))
+			text.font_size = HD * _fit_font(ctl.text, room, roundi(ctl.get_theme_font_size("font_size") * BIG_TEXT))
 			text.modulate = Color("5A2408") if light else Color("FFF1D0")
 			text.outline_size = 0 if light else 9 * HD
 			if ctl.has_meta("ink"):  # keterangan di atas perkamen
@@ -562,6 +562,10 @@ func _label3d(over: bool) -> Label3D:
 	return l
 
 
+## Huruf dibesarkan untuk layar HP; _fit_font mengecilkannya lagi kalau tidak muat.
+const BIG_TEXT := 1.15
+
+
 func text(ctl: Label) -> void:
 	var twin := _twin(ctl, "ui", 0.09)
 	twin.unit = maxf(1.0, ctl.size.y)
@@ -574,7 +578,8 @@ func text(ctl: Label) -> void:
 	twin.sync = func():
 		label.text = ctl.text
 		label.width = ctl.size.x * HD
-		label.font_size = HD * _fit_font(ctl.text, Vector2(ctl.size.x, maxf(ctl.size.y + 4.0, ctl.get_theme_font_size("font_size") * 1.2)), ctl.get_theme_font_size("font_size"))
+		var want := roundi(ctl.get_theme_font_size("font_size") * BIG_TEXT)
+		label.font_size = HD * _fit_font(ctl.text, Vector2(ctl.size.x, maxf(ctl.size.y + 4.0, want * 1.2)), want)
 		label.modulate = ctl.get_theme_color("font_color")
 		label.outline_size = 8 * HD if ctl.get_theme_constant("outline_size") > 0 else 0
 	twin.place()

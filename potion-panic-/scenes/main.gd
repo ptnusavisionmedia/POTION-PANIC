@@ -262,8 +262,9 @@ func _button(parent: Control, rect: Rect2, text: String, color: Color, action: C
 
 ## Tombol medali bundar: gambar besar, keterangan kecil di bawahnya. at = tengah atas, d = garis tengah.
 func _medal(parent: Control, at: Vector2, d: float, icon: String, text: String, color: Color, action: Callable, sound := "tap", font := 19) -> Button:
+	d = roundf(d * 1.13)  # diperbesar untuk jari di layar HP
 	var width := maxf(d, 148.0) if text != "" else d
-	var rect := Rect2(at - Vector2(width / 2.0, 0), Vector2(width, d + (18.0 if text != "" else 0.0)))
+	var rect := Rect2(at - Vector2(width / 2.0, 0), Vector2(width, d + (20.0 if text != "" else 0.0)))
 	return _button(parent, rect, text, color, action, font, sound, icon, "round")
 
 
@@ -421,8 +422,8 @@ func show_title() -> void:
 	stage.glow(_area(Rect2(20, 250, 520, 500)), Color(0.2, 1.0, 0.85, 0.40))
 	stage.glow(_area(Rect2(780, 220, 560, 560)), Color(1.0, 0.75, 0.3, 0.34))
 	_image(screen, Rect2(60, 14, 1160, 212), "logo", "ui", 0.0, 1.95).set_meta("sway", 0.06)
-	_panel(screen, Rect2(385, 232, 510, 50), Color("35207A"), "pill")
-	_label(screen, Rect2(405, 232, 470, 50), T.t("Toko ramuan yang selalu nyaris meledak"), 23)
+	_panel(screen, Rect2(300, 232, 680, 50), Color("35207A"), "pill")
+	_label(screen, Rect2(310, 232, 660, 50), T.t("Toko ramuan yang selalu nyaris meledak"), 23)
 	_image(screen, Rect2(110, 318, 330, 320), "cauldron_brewing", "ui", 0.0, 2.3)
 	_image(screen, Rect2(1000, 330, 280, 340), "customer_goblin_idle", "ui", 0.0, 3.6)
 	_image(screen, Rect2(830, 300, 320, 370), "customer_witch_idle", "ui", 0.0, 3.6)
@@ -444,7 +445,7 @@ func _area(rect: Rect2) -> Control:
 func show_map() -> void:
 	_new_screen("map")
 	_header(T.t("Peta Level"), show_title)
-	ui["shop"] = _medal(screen, Vector2(178, 10), 80, "ico_hammer", T.t("Bengkel"), GOLD, show_shop)
+	ui["shop"] = _medal(screen, Vector2(178, 6), 78, "ico_hammer", T.t("Bengkel"), GOLD, show_shop)
 	_counter(Rect2(942, 28, 168, 56), "coin", str(save.coins))
 	_counter(Rect2(1120, 28, 148, 56), "ico_star", str(save.total_stars()))
 	for chapter in 3:
@@ -693,7 +694,7 @@ func start_level(n: int) -> void:
 		_label(b, Rect2(-4, 80, 104, 24), T.t(info.name) if open else "?", 17)
 		ui.ingredients[id] = b
 		k += 1
-	var board := _button(screen, Rect2(540, 440, 112, 176), "", Color(0, 0, 0, 0), _tap_board, 20, "")
+	var board := _button(screen, Rect2(540, 428, 112, 176), "", Color(0, 0, 0, 0), _tap_board, 20, "")
 	_clear_style(board)
 	_image(board, Rect2(0, 20, 112, 110), "prop_board", "y", 0.0, 1.5)
 	ui["board"] = board
@@ -703,7 +704,7 @@ func start_level(n: int) -> void:
 
 	ui["cauldrons"] = []
 	for i in model.cauldrons.size():
-		var b := _button(screen, Rect2(668 + i * 158, 440, 150, 172), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20, "")
+		var b := _button(screen, Rect2(668 + i * 158, 428, 150, 172), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20, "")
 		_clear_style(b)
 		var pic := _image(b, Rect2(8, 6, 134, 150), "cauldron_empty", "y", 0.0, 2.5)
 		var items: Array = []
@@ -711,23 +712,23 @@ func start_level(n: int) -> void:
 			items.append(_image(b, Rect2(16 + j * 40, -10, 38, 46)))
 		var tag := _panel(b, Rect2(11, 100, 128, 30), Color("35207A"), "pill", 0.02)
 		ui.cauldrons.append({"button": b, "pic": pic, "items": items, "tag": tag, "text": _label(b, Rect2(-4, 92, 158, 50), "", 18), "bar": _bar(b, Rect2(14, 158, 122, 12))})
-	ui["heat"] = _medal(screen, Vector2(743, 618), 82, "ico_fire", " ", WOOD, _call_model.bind("toggle_heat", "heat"), "")
+	ui["heat"] = _medal(screen, Vector2(743, 603), 82, "ico_fire", " ", WOOD, _call_model.bind("toggle_heat", "heat"), "")
 	ui["heat"].visible = n >= 4
-	ui["stir"] = _medal(screen, Vector2(901, 612), 88, "ico_stir", T.t("ADUK"), GOLD, _call_model.bind("stir", "stir"), "", 22)
-	ui["empty"] = _medal(screen, Vector2(1059, 618), 82, "ico_empty", T.t("Kosongkan"), WOOD, _call_model.bind("empty_cauldron", "empty"), "")
+	ui["stir"] = _medal(screen, Vector2(901, 600), 87, "ico_stir", T.t("ADUK"), GOLD, _call_model.bind("stir", "stir"), "", 22)
+	ui["empty"] = _medal(screen, Vector2(1059, 603), 82, "ico_empty", T.t("Kosongkan"), WOOD, _call_model.bind("empty_cauldron", "empty"), "")
 
-	var hand := _medal(screen, Vector2(1206, 404), 98, "", " ", Color("4A2A5E"), func(): pass, "", 17)
+	var hand := _medal(screen, Vector2(1206, 356), 98, "", " ", Color("4A2A5E"), func(): pass, "", 17)
 	ui["hand"] = hand
-	ui["hand_pic"] = _image(hand, Rect2(46, 18, 56, 62))
-	ui["bin"] = _medal(screen, Vector2(1206, 524), 78, "bin", T.t("Tong"), WOOD, _call_model.bind("discard", "bin"), "")
-	ui["book"] = _medal(screen, Vector2(1206, 623), 78, "book", T.t("Resep"), WOOD, show_book, "")
+	ui["hand_pic"] = _image(hand, Rect2(42, 20, 64, 70))
+	ui["bin"] = _medal(screen, Vector2(1206, 492), 78, "bin", T.t("Tong"), WOOD, _call_model.bind("discard", "bin"), "")
+	ui["book"] = _medal(screen, Vector2(1206, 606), 78, "book", T.t("Resep"), WOOD, show_book, "")
 	ui["smoke_fx"] = []
 	for i in 3:
 		var cloud := _image(screen, Rect2(30 + i * 165, 430, 230, 190), "smokecloud", "ui", 0.0, 1.6)
 		cloud.visible = false
 		ui.smoke_fx.append(cloud)
-	ui["smoke"] = _medal(screen, Vector2(590, 618), 82, "up_broom", " ", RED, _tap_smoke, "")
-	ui["skip"] = _medal(screen, Vector2(590, 618), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
+	ui["smoke"] = _medal(screen, Vector2(590, 603), 82, "up_broom", " ", RED, _tap_smoke, "")
+	ui["skip"] = _medal(screen, Vector2(590, 603), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
 	ui["guide"] = _frame(screen) if tutorial_on else []
 	_refresh()
 
@@ -1299,10 +1300,10 @@ func _recipe_card(parent: Control, at: Vector2, id: String, wanted: bool) -> voi
 		if j > 0:
 			_ink(parent, Rect2(at + Vector2(x - 46, 44), Vector2(16, 34)), "+", 22)
 		_icon(parent, at + Vector2(x, 61), 50, "ing_" + item)
-		_ink(parent, Rect2(at + Vector2(x - 36, 87), Vector2(72, 22)), T.t("Potong") if item == "bone_chopped" else _item_name(item), 14)
+		_ink(parent, Rect2(at + Vector2(x - 32, 87), Vector2(64, 22)), T.t("Potong") if item == "bone_chopped" else _item_name(item), 14)
 	if wanted:
 		_panel(parent, Rect2(at + Vector2(294, 80), Vector2(70, 28)), PINK, "pill", -0.02)
-		_label(parent, Rect2(at + Vector2(294, 81), Vector2(70, 26)), T.t("Dipesan"), 14)
+		_label(parent, Rect2(at + Vector2(302, 81), Vector2(62, 26)), T.t("Dipesan"), 12)
 
 
 # ---------------------------------------------------------------- kartu resep cepat

@@ -270,6 +270,14 @@ Permintaan pemilik: level 1 diberi tutorial lengkap, dan hal baru dijelaskan di 
 - Pencegahan: area aman yang tidak masuk akal (mis. posisi tegak) diabaikan, dan ukuran dihitung ulang saat game dibuka lagi (`_center` di `main.gd`). Penyebab ini belum pernah terbukti di HP.
 - Tombol medali tidak diubah (memang lebih kecil dari tombol kotak lama).
 
+## Pembaruan 2026-12-27 (18): tombol dan tulisan dibesarkan
+
+- Permintaan pemilik: tombol dan tulisan lebih besar di HP.
+- Tulisan +15% (`BIG_TEXT` di `panggung.gd`); tetap mengecil sendiri kalau tidak muat.
+- Tombol medali +13% (`_medal` di `main.gd`). Di layar main, kuali, talenan, dan baris tombol digeser agar tidak bertumpuk.
+- Diperbaiki setelahnya: papan kalimat di bawah judul diperlebar (teks Inggris turun dua baris), dan nama bahan di buku resep dirapikan.
+- Diperiksa lewat tangkapan layar 20:9 di PC (Indonesia dan Inggris); uji ketukan, uji layar, dan uji aturan 0 gagal. Terpasang di A53.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

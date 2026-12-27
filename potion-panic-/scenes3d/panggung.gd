@@ -1,20 +1,22 @@
 extends Node3D
 ## Seluruh tampilan 3D. Control di main.gd hanya jadi area sentuh tak terlihat;
 ## tiap Control punya "kembaran" 3D di sini yang mengikuti posisi, teks, dan warnanya.
-const Gaya = preload("res://scenes3d/gaya.gd")
-const FLAME = preload("res://scenes3d/flame.gdshader")
-const LIQUID = preload("res://scenes3d/liquid.gdshader")
+const Benda = preload("res://scenes3d/benda.gd")
+const Bentuk = preload("res://scenes3d/bentuk.gd")
+const Pelanggan = preload("res://scenes3d/pelanggan.gd")
+var actors := {}  # cetakan pelanggan, dibangun sekali lalu digandakan
 
 const HALF_TAN := 0.315299  # tan(35°/2)
 const K := 2.0 * HALF_TAN / 720.0  # satuan dunia per piksel kanvas pada jarak 1
 const UI_DEPTH := 4.0
 const OVER_DEPTH := 2.6
 const INK := Color("24162B")
+const FONT = preload("res://assets/font/Ramuan.ttf")
 
 const CHAPTER_LOOK := [
 	{},
-	{"wall": "c3F6A72", "brick": "c4A7F86", "brick_light": "c5A949A"},
-	{"wall": "c2E2A5E", "brick": "c3A3474", "brick_light": "c4A4488", "wood": "c8A4A4E"},
+	{"wall": "c0E8A9E", "brick": "c14AEB8", "brick_light": "c38CFC8"},
+	{"wall": "c2A2490", "brick": "c3C34B8", "brick_light": "c6048D0", "wood": "cC0487A"},
 ]
 
 var main: Control
@@ -143,7 +145,7 @@ func set_room(background: String, dim_ui: bool) -> void:
 		room.queue_free()
 	lanterns.clear()
 	bunting.clear()
-	room = spawn("shop", 0.012, 0.86, CHAPTER_LOOK[chapter])
+	room = spawn("shop", 0.96, CHAPTER_LOOK[chapter])
 	room.position = Vector3(0, 0, -2.6)
 	room.scale = Vector3(1.4, 1.0, 1.0)
 	add_child(room)
@@ -163,14 +165,9 @@ func set_room(background: String, dim_ui: bool) -> void:
 	if chapter == 2:  # bendera festival
 		var colors := ["E4586E", "F2B84B", "5AD1C8", "A77BF3"]
 		for i in 26:
-			var flag := MeshInstance3D.new()
-			var mesh := PrismMesh.new()
-			mesh.size = Vector3(0.42, 0.55, 0.05)
-			flag.mesh = mesh
-			flag.material_override = Gaya.material("c" + colors[i % 4], 0.014, 1.0)
+			var flag := _fx("flag", Color(colors[i % 4]))
 			var u := i / 25.0
 			flag.position = Vector3(-7.5 + 15.0 * u, 4.95 - sin(u * PI * 4.0) * sin(u * PI * 4.0) * 0.35, 3.9)
-			flag.rotation.z = PI
 			room.add_child(flag)
 			bunting.append(flag)
 
@@ -185,25 +182,43 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- pabrik model
 
-## Siapkan semua model di awal, supaya tidak tersendat saat pertama kali muncul.
+## Siapkan model di awal, supaya tidak tersendat saat pertama kali muncul.
 func warm_up() -> void:
 	var start := Time.get_ticks_msec()
-	for file in ResourceLoader.list_directory("res://assets/models"):
-		if file.ends_with(".glb"):
-			var id := file.get_basename()
-			spawn(id, 0.022 if id.begins_with("customer_") or id == "cauldron" else 0.018).free()
+	var ids := ["cauldron", "ladle", "crate", "board", "bin", "book", "coin", "heart", "star", "logo", "shop", "ico_pause", "ico_star",
+		"ico_star_empty", "ico_lock", "ico_angry", "ico_hourglass", "ing_mushroom", "ing_mint", "ing_phoenix", "ing_crystal", "ing_bone",
+		"ing_bone_chopped", "ing_slime", "ing_flower", "ing_root", "ing_dew", "ing_scale"]
+	for key in Benda.POTIONS:
+		ids.append("potion_" + key)
+	for id in ids:
+		_template(id, 1.0, {})
+	for who in Pelanggan.SPEC:
+		actors[who] = Pelanggan.create(who)
 	print("model siap dalam %d ms" % (Time.get_ticks_msec() - start))
 
-func spawn(id: String, width := 0.018, dim := 1.0, remap := {}) -> Node3D:
-	if not scenes.has(id):
-		var path := "res://assets/models/%s.glb" % id
-		scenes[id] = load(path) if ResourceLoader.exists(path) else null
-	if scenes[id] == null:
-		return Node3D.new()
-	var node: Node3D = scenes[id].instantiate()
-	Gaya.apply(node, width, dim, remap)
-	return node
 
+func actor(who: String) -> Node3D:
+	if not actors.has(who):
+		actors[who] = Pelanggan.create(who)
+	return actors[who].duplicate()
+
+
+func _exit_tree() -> void:
+	for node in actors.values() + scenes.values():
+		node.free()
+	actors.clear()
+	scenes.clear()
+
+
+func _template(id: String, dim: float, remap: Dictionary) -> Node3D:
+	var key := "%s|%.2f|%d" % [id, dim, remap.hash()]
+	if not scenes.has(key):
+		scenes[key] = Benda.make(id, remap, dim)
+	return scenes[key]
+
+
+func spawn(id: String, dim := 1.0, remap := {}) -> Node3D:
+	return _template(id, dim, remap).duplicate()
 
 func _quad(color: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -219,17 +234,10 @@ func _quad(color: Color) -> MeshInstance3D:
 	return node
 
 
-func _mesh(mesh: Mesh, color: String, width := 0.012) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.material_override = Gaya.material(color, width, 1.0)
-	return node
-
-
 var flats := {}
 
 
-## Warna polos untuk papan tombol, supaya sama persis dengan palet.
+## Warna polos tembus pandang untuk asap pengganggu.
 func _flat(color: Color) -> StandardMaterial3D:
 	var key := color.to_html()
 	if not flats.has(key):
@@ -240,41 +248,46 @@ func _flat(color: Color) -> StandardMaterial3D:
 	return flats[key]
 
 
-func _sphere(radius: float, color: String, width := 0.012) -> MeshInstance3D:
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	mesh.radial_segments = 14
-	mesh.rings = 7
-	return _mesh(mesh, color, width)
+## Model efek dengan warna "tint" tertentu.
+func _fx(id: String, color: Color) -> Node3D:
+	return spawn("fx_" + id, 1.0, {"tint": "c" + color.to_html(false)})
+
+## Ukuran dasar potongan UI dari Blender (1 satuan = 100 px), sama dengan di ui3d.py.
+const PIECES := {"button": Vector2(2.0, 1.0), "sign": Vector2(2.4, 0.64), "panel": Vector2(2.4, 1.3),
+	"bar_back": Vector2(2.0, 0.24), "bar_fill": Vector2(1.8, 0.14)}
+var sources := {}
 
 
-## Papan tebal bersudut bulat, dalam satuan piksel.
-func _rounded(size: Vector2, radius: float, thick: float) -> ArrayMesh:
-	var r := minf(radius, minf(size.x, size.y) / 2.0)
-	var pts: Array = []
-	var corners := [Vector2(size.x / 2 - r, size.y / 2 - r), Vector2(-size.x / 2 + r, size.y / 2 - r),
-		Vector2(-size.x / 2 + r, -size.y / 2 + r), Vector2(size.x / 2 - r, -size.y / 2 + r)]
-	for c in 4:
-		for i in 6:
-			var a := (c + i / 5.0) * PI / 2.0
-			pts.append(corners[c] + Vector2(cos(a), sin(a)) * r)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in pts.size():
-		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[(i + 1) % pts.size()]
-		var n := Vector3((a + b).x, (a + b).y, 0).normalized()
-		var lip := Vector3(0, 0, thick / 2.0)
-		var quad := [Vector3(a.x, a.y, 0) + lip, Vector3(b.x, b.y, 0) + lip, Vector3(b.x, b.y, 0) - lip, Vector3(a.x, a.y, 0) - lip]
-		for k in [0, 1, 2, 0, 2, 3]:
-			st.set_normal(n)
-			st.add_vertex(quad[k])
-		for v in [Vector3(0, 0, thick / 2.0), Vector3(b.x, b.y, thick / 2.0), Vector3(a.x, a.y, thick / 2.0)]:
-			st.set_normal(Vector3(0, 0, 1))
-			st.add_vertex(v)
-	return st.commit()
+## Mesh potongan UI seukuran "px", direnggangkan seperti 9-slice. Mengembalikan [mesh, skala simpul].
+func _piece(kind: String, px: Vector2, color: Color) -> Array:
+	var base: Vector2 = PIECES[kind]
+	var target := px / 100.0
+	var s := minf(1.0, minf(target.x / base.x, target.y / base.y))
+	var size := target / s
+	var key := "%s|%.2f|%.2f|%s" % [kind, size.x, size.y, color.to_html(false)]
+	if not sources.has(key):
+		var source := _template("ui_" + kind, 1.0, {"tint": "c" + color.to_html(false)}).get_child(0) as MeshInstance3D
+		var arrays := source.mesh.surface_get_arrays(0)
+		var grow := (size - base) / 2.0
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for i in verts.size():
+			var v := verts[i]
+			if absf(v.x) > 0.001:
+				v.x += signf(v.x) * grow.x
+			if absf(v.y) > 0.001:
+				v.y += signf(v.y) * grow.y
+			verts[i] = v
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		sources[key] = mesh
+	return [sources[key], 100.0 * s]
 
+
+func _part() -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.material_override = Bentuk.material
+	return node
 
 # ---------------------------------------------------------------- kembaran Control
 
@@ -304,51 +317,81 @@ func _twin(ctl: Control, mode: String, bump: float) -> Twin:
 	return twin
 
 
-## Tombol dan panel: papan 3D berwarna dengan garis tinta, teksnya huruf 3D.
+## Tombol, papan, dan panel buatan Blender; teksnya huruf 3D, ikonnya model (meta "icon").
 func slab(ctl: Control) -> void:
-	var twin := _twin(ctl, "ui", 0.0)
+	var lift := 0.06 if ctl is Button and ctl.get_parent() is Panel else 0.0
+	var twin := _twin(ctl, "ui", lift)
 	twin.unit = maxf(1.0, ctl.size.y)
-	var body := MeshInstance3D.new()
-	var edge := MeshInstance3D.new()
+	var body := _part()
 	var text := _label3d(twin.depth < 3.0) if ctl is Button else null
-	twin.add_child(edge)
 	twin.add_child(body)
 	if text:
 		twin.add_child(text)
-	var state := {"size": Vector2.ZERO, "press": 0.0}
+	var state := {"size": Vector2.ZERO, "press": 0.0, "color": Color(0, 0, 0, 0), "base": 1.0, "icon": "", "iconnode": null}
 	if ctl is Button:
 		ctl.pressed.connect(func(): state.press = 1.0)
 	twin.sync = func():
-		if ctl.size != state.size:
-			state.size = ctl.size
-			twin.unit = ctl.size.y
-			body.mesh = _rounded(ctl.size - Vector2(8, 8), 14.0, 16.0)
-			edge.mesh = _rounded(ctl.size, 17.0, 6.0)
-			edge.position = Vector3(0, -5.0, -8.0)
 		var color: Color = ctl.get_meta("color", Color("3B3157"))
 		if ctl is Button and ctl.disabled:
-			color = color.darkened(0.55)
-		body.material_override = _flat(color)
-		edge.material_override = _flat(INK)
+			color = color.darkened(0.45)
+		if ctl.size != state.size or color != state.color:
+			state.size = ctl.size
+			state.color = color
+			twin.unit = ctl.size.y
+			var made := _piece(ctl.get_meta("ui", "button" if ctl is Button else "panel"), ctl.size, color)
+			body.mesh = made[0]
+			state.base = made[1]
 		state.press = maxf(0.0, state.press - get_process_delta_time() * 6.0)
 		body.position.z = -state.press * 9.0
-		body.scale = Vector3(1.0 - state.press * 0.03, 1.0 - state.press * 0.05, 1.0)
+		body.scale = Vector3(1.0 - state.press * 0.03, 1.0 - state.press * 0.05, 1.0) * state.base
 		if ctl.modulate != Color.WHITE:
 			twin.scale *= 1.0 + 0.04 * sin(clock * 9.0)
+		var icon: String = ctl.get_meta("icon", "")
+		if icon != state.icon:
+			state.icon = icon
+			if state.iconnode:
+				state.iconnode.queue_free()
+			state.iconnode = spawn(icon)
+			twin.add_child(state.iconnode)
+		if state.iconnode:
+			var tall: float = minf(ctl.size.y * 0.46, 56.0)
+			state.iconnode.scale = Vector3.ONE * tall
+			state.iconnode.position = Vector3(0, -tall / 2.0, 26.0 - state.press * 9.0)
 		if text:
 			text.text = ctl.text
-			text.position.z = 11.0 - state.press * 9.0
-			text.font_size = ctl.get_theme_font_size("font_size")
-			text.width = ctl.size.x - 12.0
+			text.position.z = 24.0 - state.press * 9.0
+			text.width = ctl.size.x - 28.0
+			text.font_size = _fit_font(ctl.text, Vector2(text.width, ctl.size.y - 18.0), ctl.get_theme_font_size("font_size"))
 			var light: bool = color.get_luminance() > 0.5 and not ctl.disabled
 			text.modulate = INK if light else Color("FFF4DC")
 			text.outline_size = 0 if light else 8
 	twin.place()
 
+var sizes := {}
+
+
+## Ukuran huruf terbesar (maksimal "size") yang membuat teks muat di dalam kotak.
+func _fit_font(text: String, box: Vector2, size: int) -> int:
+	var key := "%s|%d|%d|%d" % [text, int(box.x), int(box.y), size]
+	if not sizes.has(key):
+		var s := size
+		while s > 11:
+			var widest := 0.0
+			for word in text.split(" "):
+				for part in word.split("\n"):
+					widest = maxf(widest, FONT.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x)
+			var area := FONT.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, box.x, s)
+			if widest <= box.x and area.y <= box.y:
+				break
+			s -= 1
+		sizes[key] = s
+	return sizes[key]
+
 
 func _label3d(over: bool) -> Label3D:
 	var l := Label3D.new()
 	l.pixel_size = 1.0
+	l.font = FONT
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.outline_size = 8
 	l.outline_modulate = INK
@@ -369,7 +412,7 @@ func text(ctl: Label) -> void:
 	twin.sync = func():
 		label.text = ctl.text
 		label.width = ctl.size.x
-		label.font_size = ctl.get_theme_font_size("font_size")
+		label.font_size = _fit_font(ctl.text, Vector2(ctl.size.x, maxf(ctl.size.y + 4.0, ctl.get_theme_font_size("font_size") * 1.2)), ctl.get_theme_font_size("font_size"))
 		label.modulate = ctl.get_theme_color("font_color")
 	twin.place()
 
@@ -377,20 +420,27 @@ func text(ctl: Label) -> void:
 func bar(ctl: ProgressBar) -> void:
 	var twin := _twin(ctl, "ui", 0.05)
 	twin.unit = maxf(1.0, ctl.size.y)
-	var back := _mesh(_rounded(ctl.size + Vector2(6, 6), 11.0, 10.0), "iron", 0.0)
-	back.material_override = _flat(INK)
-	var fill := _mesh(_rounded(ctl.size, 8.0, 10.0), "c8ED16A", 0.0)
+	var back := _part()
+	var fill := _part()
+	var made := _piece("bar_back", ctl.size + Vector2(16, 8), Color("3B3157"))
+	back.mesh = made[0]
+	back.scale = Vector3.ONE * float(made[1])
 	twin.add_child(back)
 	twin.add_child(fill)
-	fill.position.z = 6.0
+	fill.position.z = 7.0
+	var wide := ctl.size.x - 14.0
+	var state := {"color": Color(0, 0, 0, 0), "base": 1.0}
 	twin.sync = func():
-		var u := clampf(ctl.value, 0.02, 1.0)
-		fill.scale.x = u
-		fill.position.x = -ctl.size.x * (1.0 - u) / 2.0
 		var color: Color = Color("8ED16A") * ctl.modulate
-		fill.material_override = _flat(color)
+		if color != state.color:
+			state.color = color
+			var piece := _piece("bar_fill", Vector2(wide, ctl.size.y * 0.66), color)
+			fill.mesh = piece[0]
+			state.base = piece[1]
+		var u := clampf(ctl.value, 0.06, 1.0)
+		fill.scale = Vector3(u, 1.0, 1.0) * float(state.base)
+		fill.position.x = -wide * (1.0 - u) / 2.0
 	twin.place()
-
 
 func dim(ctl: ColorRect) -> void:
 	var twin := _twin(ctl, "ui", -0.2)
@@ -409,7 +459,7 @@ func model(ctl: Control, mode: String, plane: float, anchor: Vector2, unit: floa
 		twin.depth -= 0.26
 	twin.anchor = anchor
 	twin.unit = unit
-	var state := {"name": "", "kind": "", "node": null, "anim": null, "phase": randf() * TAU}
+	var state := {"name": "", "kind": "", "node": null, "phase": randf() * TAU}
 	twin.sync = func():
 		var id: String = ctl.get_meta("model", "")
 		var parts := id.split("_")
@@ -424,14 +474,15 @@ func model(ctl: Control, mode: String, plane: float, anchor: Vector2, unit: floa
 			state.kind = kind
 			state.name = ""
 			state.node = _build(kind) if kind != "" else null
-			state.anim = null
 			if state.node:
 				twin.add_child(state.node)
-				state.anim = state.node.find_child("AnimationPlayer", true, false)
+				if mode == "ui" and not kind.begins_with("customer_") and kind != "cauldron" and kind != "smokecloud":
+					twin.anchor = Vector2(0.5, 0.5)
+					_fit_box(state.node, Vector2(ctl.size.x / maxf(1.0, ctl.size.y), 1.0) * unit)
 		if state.node == null:
 			return
-		if state.anim and id != state.name:
-			state.anim.play(parts[2], 0.22 if state.name != "" else 0.0)
+		if kind.begins_with("customer_") and id != state.name:
+			state.node.mood(parts[2])
 		state.name = id
 		if kind == "smokecloud":
 			_update_smoke(state.node)
@@ -447,39 +498,59 @@ func model(ctl: Control, mode: String, plane: float, anchor: Vector2, unit: floa
 	twin.place()
 
 
+## Skalakan dan pusatkan model supaya pas di dalam kotak "box" (satuan twin).
+func _fit_box(wrap: Node3D, box: Vector2) -> void:
+	var node: Node3D = wrap.get_child(0)
+	var total := AABB()
+	var first := true
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var xf := mesh.transform
+		var up := mesh.get_parent()
+		while up != node and up is Node3D:
+			xf = up.transform * xf
+			up = up.get_parent()
+		var part := xf * mesh.get_aabb()
+		total = part if first else total.merge(part)
+		first = false
+	if first:
+		return
+	var s := minf(box.x / maxf(0.001, total.size.x), box.y / maxf(0.001, total.size.y)) * 0.94
+	node.scale = Vector3.ONE * s
+	node.position = -total.get_center() * s
+
+
 func _build(kind: String) -> Node3D:
 	if kind == "cauldron":
 		return _cauldron()
 	if kind.begins_with("customer_"):
-		var actor := spawn(kind, 0.022)
-		var anim: AnimationPlayer = actor.find_child("AnimationPlayer", true, false)
-		if anim:
-			for name in anim.get_animation_list():
-				anim.get_animation(name).loop_mode = Animation.LOOP_NONE if name == "happy" else Animation.LOOP_LINEAR
-		return actor
+		return actor(kind.trim_prefix("customer_"))
 	if kind == "smokecloud":
 		var cloud := Node3D.new()
-		for i in 26:
-			var puff := _sphere(0.11 + 0.035 * (i % 4), "cream", 0.0)
+		for i in 14:
 			var color := Color("8C87A8") if i % 3 else Color("B7B3CE")
-			var m := _flat(Color(color, 0.62)).duplicate() as StandardMaterial3D
+			var puff := _fx("smoke", color)
+			var m := _flat(Color(color, 0.66)).duplicate() as StandardMaterial3D
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			puff.material_override = m
-			cloud.add_child(puff)
+			for mesh: MeshInstance3D in puff.find_children("*", "MeshInstance3D", true, false):
+				mesh.material_override = m
+			var holder := Node3D.new()
+			puff.scale = Vector3.ONE * (0.42 + 0.12 * (i % 3))
+			holder.add_child(puff)
+			cloud.add_child(holder)
 		return cloud
 	if kind.begins_with("crate_"):
 		var holder := Node3D.new()
-		var box := spawn("crate", 0.016)
+		var box := spawn("crate")
 		holder.add_child(box)
 		var what := kind.trim_prefix("crate_")
 		if what != "locked":
-			var item := spawn(what, 0.018)
+			var item := spawn(what)
 			item.position.y = 0.16
 			item.rotation.x = -0.20
 			holder.add_child(item)
 		return holder
 	var id := kind.replace("prop_recipebook", "book").replace("prop_", "").replace("icon_up_", "up_")
-	var node := spawn(id, 0.018)
+	var node := spawn(id)
 	var wrap := Node3D.new()
 	wrap.add_child(node)
 	return wrap
@@ -498,19 +569,9 @@ func _update_smoke(cloud: Node3D) -> void:
 
 func _cauldron() -> Node3D:
 	var root := Node3D.new()
-	var pot := spawn("cauldron", 0.022)
+	var pot := spawn("cauldron")
 	root.add_child(pot)
-	var disc := CylinderMesh.new()
-	disc.top_radius = 0.64
-	disc.bottom_radius = 0.64
-	disc.height = 0.05
-	disc.radial_segments = 40
-	disc.rings = 1
-	var liquid := MeshInstance3D.new()
-	liquid.mesh = disc
-	var m := ShaderMaterial.new()
-	m.shader = LIQUID
-	liquid.material_override = m
+	var liquid := Node3D.new()
 	liquid.position.y = 1.56
 	root.add_child(liquid)
 	var fire := _flames(9, 0.42, 0.34)
@@ -520,15 +581,15 @@ func _cauldron() -> Node3D:
 	root.add_child(blaze)
 	var bubbles: Array = []
 	for i in 8:
-		var b := _sphere(0.10, "c5AD1C8", 0.012)
+		var b := Node3D.new()
 		root.add_child(b)
 		bubbles.append(b)
 	var steam: Array = []
 	for i in 6:
-		var s := _sphere(0.17, "cream", 0.0)
+		var s := Node3D.new()
 		root.add_child(s)
 		steam.append(s)
-	var ladle := spawn("ladle", 0.016)
+	var ladle := spawn("ladle")
 	ladle.position.y = 1.45
 	root.add_child(ladle)
 	root.set_meta("parts", {"pot": pot, "liquid": liquid, "fire": fire, "blaze": blaze, "bubbles": bubbles, "steam": steam,
@@ -539,23 +600,40 @@ func _cauldron() -> Node3D:
 func _flames(count: int, radius: float, tall: float) -> Node3D:
 	var group := Node3D.new()
 	for i in count:
-		var mesh := CylinderMesh.new()
-		var h := tall * (1.0 + 0.6 * (i % 3) / 2.0)
-		mesh.top_radius = 0.0
-		mesh.bottom_radius = 0.13 + 0.03 * (i % 2)
-		mesh.height = h
-		mesh.radial_segments = 12
-		mesh.rings = 7
-		var flame := MeshInstance3D.new()
-		flame.mesh = mesh
-		var m := ShaderMaterial.new()
-		m.shader = FLAME
-		m.set_shader_parameter("seed", i * 1.7)
-		flame.material_override = m
+		var flame := spawn("fx_flame")
 		var a := i * TAU / count
-		flame.position = Vector3(cos(a) * radius, h / 2.0 + 0.05, sin(a) * radius)
+		flame.position = Vector3(cos(a) * radius, 0.03, sin(a) * radius)
+		flame.set_meta("tall", tall * (1.0 + 0.6 * (i % 3) / 2.0))
 		group.add_child(flame)
 	return group
+
+
+## Api menjilat-jilat: tinggi, lebar, dan arahnya bergoyang.
+func _flicker(group: Node3D) -> void:
+	var i := 0
+	for flame: Node3D in group.get_children():
+		var tall: float = flame.get_meta("tall")
+		var wave := sin(clock * 11.0 + i * 2.3) * 0.5 + sin(clock * 17.0 + i * 4.1) * 0.5
+		flame.scale = Vector3(0.62 + tall * 0.25 - wave * 0.05, tall * (1.0 + wave * 0.22), 0.62 + tall * 0.25)
+		flame.rotation = Vector3(0, sin(clock * 3.0 + i) * 0.5, sin(clock * 7.0 + i * 1.7) * 0.10)
+		i += 1
+
+
+func _swap_child(holder: Node3D, node: Node3D) -> void:
+	for old in holder.get_children():
+		old.queue_free()
+	holder.add_child(node)
+
+var dirty_material: ShaderMaterial
+
+
+func _pot_material(dirty: bool) -> ShaderMaterial:
+	if not dirty:
+		return Bentuk.material
+	if dirty_material == null:
+		dirty_material = Bentuk.material.duplicate()
+		dirty_material.set_shader_parameter("dim", 0.42)
+	return dirty_material
 
 
 func _update_cauldron(root: Node3D, state: String, color: Color) -> void:
@@ -563,18 +641,23 @@ func _update_cauldron(root: Node3D, state: String, color: Color) -> void:
 	var dirty := state == "dirty"
 	if dirty != p.dirty:
 		p.dirty = dirty
-		Gaya.apply(p.pot, 0.022, 0.42 if dirty else 1.0)
+		for mesh: MeshInstance3D in p.pot.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = _pot_material(dirty)
 	var full := state in ["filled", "brewing", "ready", "warning"]
 	var cooking := state in ["brewing", "ready", "warning"]
 	if color != p.color:
 		p.color = color
-		var m: ShaderMaterial = p.liquid.material_override
-		m.set_shader_parameter("base_color", color)
-		m.set_shader_parameter("shade_color", color.darkened(0.35))
-		m.set_shader_parameter("light_color", color.lightened(0.45))
+		_swap_child(p.liquid, _fx("liquid", color))
 		for b in p.bubbles:
-			b.material_override = Gaya.material("c" + color.lightened(0.15).to_html(false), 0.012, 1.0)
+			var ball := _fx("bubble", color.lightened(0.15))
+			ball.scale = Vector3.ONE * 0.2
+			_swap_child(b, ball)
 	p.liquid.visible = full
+	p.liquid.rotation.y = clock * (2.6 if state == "brewing" else 0.35)
+	if p.fire.visible:
+		_flicker(p.fire)
+	if state == "onfire":
+		_flicker(p.blaze)
 	p.fire.visible = cooking
 	p.blaze.visible = state == "onfire"
 	var speed := {"brewing": 0.9, "ready": 0.45, "warning": 1.8}.get(state, 0.0) as float
@@ -589,7 +672,12 @@ func _update_cauldron(root: Node3D, state: String, color: Color) -> void:
 		var s: Node3D = p.steam[i]
 		var u := fmod(clock * 0.35 + i / 6.0, 1.0)
 		s.visible = state in ["ready", "warning", "dirty"]
-		s.material_override = Gaya.material("c4A4260" if dirty else "cream", 0.0, 1.0)
+		var tone := Color("4A4260" if dirty else "FFF4DC")
+		if s.get_meta("tone", Color.BLACK) != tone:
+			s.set_meta("tone", tone)
+			var puff := _fx("smoke", tone)
+			puff.scale = Vector3.ONE * 0.42
+			_swap_child(s, puff)
 		s.position = Vector3(sin(u * 7.0 + i * 9.0) * 0.25, 1.75 + u * 1.2, 0.0)
 		s.scale = Vector3.ONE * maxf(0.001, sin(u * PI) * (0.45 + u * 0.5))
 	var stir := 1.0 if state == "brewing" else 0.0
@@ -625,13 +713,12 @@ func burst(kind: String, p: Vector2, side: float) -> void:
 		var what: String = look[0][i % look[0].size()]
 		var bit: Node3D
 		if what in ["coin", "heart", "star"]:
-			bit = spawn(what, 0.02)
+			bit = spawn(what)
 		elif kind == "confetti":
-			var box := BoxMesh.new()
-			box.size = Vector3(1.0, 0.6, 0.12)
-			bit = _mesh(box, what, 0.0)
+			bit = _fx("confetti", Color(what.substr(1)))
 		else:
-			bit = _sphere(0.5, what, 0.05)
+			var shape: String = {"splash": "drop", "explosion": "smoke", "sneeze": "drop"}.get(kind, "bubble")
+			bit = _fx(shape, Color(what.substr(1)))
 		node.add_child(bit)
 		var a: float = i * 2.39996
 		var v := Vector3(cos(a), sin(a) * 0.8 + 0.55, randf_range(-0.2, 0.2)) * spread * randf_range(0.6, 1.5)

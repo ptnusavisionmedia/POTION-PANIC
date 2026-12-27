@@ -51,6 +51,33 @@ Potion Panic sudah bisa dimainkan penuh dalam 3D: 15 level, bengkel 8 upgrade, 1
 | Gelembung pesanan menutupi topi | pelanggan diperkecil sedikit |
 | HP bisa cepat panas | dibatasi 60 FPS di HP |
 
+## Pembaruan 2026-12-27: Godot 4.8
+- Naik dari 4.7.2 ke 4.8 stable. Uji aturan 282 lulus; uji layar lulus 3 kali berturut-turut.
+- Jalan pertama setelah pembaruan sempat gagal 2 langkah uji layar (cache belum siap, pemuatan 1,5 dtk).
+- PC level ramai 53 FPS (sebelumnya 57, selisih kecil).
+- APK 4.8 jadi (60 MB), belum dipasang di HP.
+
+## Pembaruan 2026-12-27: semua aset dibuat di Godot, gaya realistis
+
+Permintaan pemilik: tanpa Blender, dan gaya realistis (bukan toon).
+
+- **Aset:** semua model dibangun dari kode. `scenes3d/benda.gd` (toko, kuali, bahan, botol, barang, ikon, logo, efek, potongan UI), `scenes3d/pelanggan.gd` (10 pelanggan), `scenes3d/bentuk.gd` (pembuat mesh), `scenes3d/aktor.gd` (animasi).
+- **Bahan:** satu shader `scenes3d/karakter.gdshader` (kulit, kayu, logam, kaca, batu, kain).
+- **Font:** `assets/font/Ramuan.ttf`, dibuat skrip `blender/tiga_d/font_ramuan.py` (Python biasa, tidak memakai model Blender). Teks mengecil otomatis agar muat di kotaknya.
+- **Model Blender lama** masih ada di `assets/models` tetapi diabaikan Godot (`.gdignore`) dan tidak ikut ekspor. Belum dihapus.
+- **Hasil uji di PC:** logika 282 lulus 0 gagal; uji layar GAGAL: 0; level ramai 48 FPS (MSAA 2x) dan 72 FPS (MSAA mati); model siap dalam kira-kira 3 detik.
+- **Belum diuji di HP.** Shader baru lebih berat daripada toon.
+- **Kekurangan yang terlihat:** tepi motif baju bajak laut dan ksatria masih bergerigi; wajah masih semi-realistis, bukan foto.
+
+## Pembaruan 2026-12-27 (2): gaya stylized berwarna, pelanggan baru dari Blender
+
+Permintaan pemilik: tampilan stylized detail dan lebih berwarna; pelanggan dimodelkan ulang di Blender, lebih fantasi dan tidak aneh. Ini menggantikan pembaruan "realistis" di atas untuk gaya dan pelanggan.
+
+- **Pelanggan:** `blender/tiga_d/pelanggan3d.py` membuat `assets/pelanggan/*.glb` (10 tokoh, gaya chibi). `scenes3d/pelanggan.gd` sekarang hanya memuat dan merangkai. Benda lain tetap dari `scenes3d/benda.gd`.
+- **Bangun ulang satu tokoh:** `blender --background --factory-startup --python blender/tiga_d/pelanggan3d.py -- potion-panic-/assets/pelanggan witch`
+- **Gaya:** shader `karakter.gdshader` baru (dua nada, kilap, cahaya tepi warna) dan palet lebih cerah di `gaya.gd`, `panggung.gd`, `main.gd`.
+- **Belum diuji di HP.**
+
 ## Belum selesai
 - [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
 - [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.
@@ -62,7 +89,7 @@ Potion Panic sudah bisa dimainkan penuh dalam 3D: 15 level, bengkel 8 upgrade, 1
 - [ ] Keystore rilis sendiri, APK/AAB rilis, halaman toko.
 
 ## Cara membangun
-- Godot 4.7.2; preset "Android" memakai templat ekspor 4.7.1 yang terpasang (jalur templat di `export_presets.cfg` khusus komputer ini).
+- Godot 4.8 dengan templat ekspor 4.8; preset "Android" tidak lagi memakai jalur khusus komputer.
 - Butuh JDK 17 dan Android SDK.
 - Variabel `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD` diisi dengan debug keystore Godot, lalu:
 ```

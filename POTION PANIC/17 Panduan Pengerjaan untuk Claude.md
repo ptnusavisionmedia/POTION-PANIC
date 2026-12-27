@@ -2,7 +2,7 @@
 Kembali: [[00 Beranda]]
 
 ## MULAI DI SINI
-**Proyek:** Potion Panic, game HP (Android, landscape) single player. Godot 4.7.2 + aset toon dari Blender.
+**Proyek:** Potion Panic, game HP (Android, landscape) single player. Godot 4.8. Sejak 2026-12-27 semua aset dibuat dari kode Godot (`scenes3d/benda.gd`, `pelanggan.gd`) dengan gaya stylized berwarna; pelanggan dimodelkan di Blender (`blender/tiga_d/pelanggan3d.py` → `assets/pelanggan`). Catatan lama di bawah tentang toon hanya riwayat.
 
 **Keadaan sekarang:** seluruh game **3D**, semua uji lulus, sudah dimainkan di HP Samsung A53. Rincian lengkap di [[18 Catatan Progres]]. APK terbaru di `build/PotionPanic.apk`, **belum dipastikan terpasang di HP**.
 
@@ -17,7 +17,7 @@ Kembali: [[00 Beranda]]
 
 **Menjalankan uji** (dari folder `potion-panic-`):
 ```
-& "C:\Users\User\Documents\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --headless --path . -s tests/run_tests.gd
+& "C:\Users\User\Documents\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe" --headless --path . -s tests/run_tests.gd
 ```
 Uji layar: `... --path . -s tests/ui_smoke.gd -- <folder_untuk_gambar>` (tanpa `--headless`).
 Setelah gambar baru ditambahkan: `... --headless --path . --import`.
@@ -29,7 +29,7 @@ Setelah gambar baru ditambahkan: `... --headless --path . --import`.
 - Uji gambar pelanggan: `tests/jajaran.gd`; kinerja: `tests/fps3d.gd`. Jalankan uji satu per satu, jangan saat komputer sibuk.
 - Gambar 2D lama di `assets/sprites/` tidak ikut APK.
 
-**Membuat APK:** preset "Android" di `export_presets.cfg` memakai templat 4.7.1 (templat 4.7.2 tidak terpasang). Isi variabel `GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD` dengan debug keystore Godot, lalu `--headless --export-release Android ..\build\PotionPanic.apk`. Untuk rilis toko perlu keystore sendiri.
+**Membuat APK:** preset "Android" di `export_presets.cfg` memakai templat bawaan Godot 4.8. Isi variabel `GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD` dengan debug keystore Godot, lalu `--headless --export-release Android ..\build\PotionPanic.apk`. Untuk rilis toko perlu keystore sendiri.
 ## Cara kerja tiap sesi
 1. Baca "MULAI DI SINI" dan "Status".
 2. Baca **hanya** catatan yang disebut pada tahap aktif.
@@ -89,8 +89,8 @@ Suara disintesis oleh `scenes/audio.gd`, jadi tidak perlu unduhan. Untuk menggan
 |---|---|
 | Komputer | Windows 11, i5-6500, Intel HD 530, RAM 16 GB |
 | Blender | 4.5.10 LTS terpasang |
-| Godot | 4.7.2 di `Documents\Godot_v4.7.2-stable_win64.exe\` |
-| JDK, Android SDK | JDK 17, Android SDK di `C:\Android\Sdk`, templat Godot 4.7.1 |
+| Godot | 4.8 di `Documents\Godot_v4.8-stable_win64.exe\` (4.7.2 masih ada sebagai cadangan) |
+| JDK, Android SDK | JDK 17, Android SDK di `C:\Android\Sdk`, templat Godot 4.8 |
 | Git | satu repo di folder utama, remote `github.com/ptnusavisionmedia/POTION-PANIC` (publik) |
 | Folder game | `potion-panic-/` |
 

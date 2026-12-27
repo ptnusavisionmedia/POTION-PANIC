@@ -11,15 +11,15 @@ const COLORS := {
 	"eye_white": ["FFFFFF", "DCD3E8", "FFFFFF"], "iris": ["7A4A2C", "4F2E36", "A86C45"], "pupil": ["2E1C30", "1F1222", "4A3050"],
 	"shine": ["FFFFFF", "FFFFFF", "FFFFFF"], "mouth": ["7E2A3E", "5E1C33", "9C3A50"], "tongue": ["E86A78", "B84A62", "FF95A0"],
 	"straw": ["E9C46A", "B98A4C", "FFE6A0"], "straw_dark": ["CFA24E", "9D6E40", "EBC676"], "wicker": ["9A633F", "603A50", "C38A58"],
-	"gold": ["F2B84B", "B87230", "FFE59A"], "cork": ["C08A54", "87563F", "E2B27A"], "cream": ["FFF4DC", "CDB096", "FFFFFF"],
-	"red": ["E4586E", "A52F58", "FF8E9C"], "gill": ["E8C9B0", "AD8280", "FFE8D4"], "green": ["8ED16A", "539565", "C6F29A"],
-	"leaf": ["5FAE5C", "37765B", "8ED16A"], "iron": ["5A5286", "383060", "847DB6"], "iron_dark": ["453D6A", "2A2447", "625A96"],
-	"wood": ["9A633F", "603A50", "C38A58"], "wood_dark": ["6E4535", "472A42", "8D5C48"], "wood_light": ["B98052", "835240", "D9A470"],
-	"wall": ["5E5082", "453A68", "72629A"], "brick": ["6B5A8E", "4E4174", "8070A8"], "brick_light": ["7C6A9C", "5C4D82", "9583B4"],
-	"night": ["2B2857", "221F47", "37346C"], "moon": ["FFF0C2", "E6CFA0", "FFFBE6"], "moon_dark": ["E6CFA0", "CFB488", "F4E0B4"],
-	"glass_green": ["7FCB8E", "4A8A76", "C4F0C8"], "glass_red": ["DA6478", "953C60", "FFA0AC"], "glass_blue": ["6E9ADB", "47609F", "AECBFF"],
-	"glass_purple": ["A97BD8", "704C9E", "D8B6F6"], "glass_gold": ["E2AE52", "A06C38", "FFD98A"], "floor": ["6B4A52", "4C3244", "83606A"],
-	"floor_light": ["7C5860", "5A3C4E", "967078"], "counter_top": ["C68A55", "8E5A44", "E8B27A"], "lamp": ["FFD77A", "F0A94E", "FFF1BC"],
+	"gold": ["FFC52E", "B87230", "FFE59A"], "cork": ["DB9448", "87563F", "E2B27A"], "cream": ["FFF6DC", "CDB096", "FFFFFF"],
+	"red": ["FF4568", "A52F58", "FF8E9C"], "gill": ["E8C9B0", "AD8280", "FFE8D4"], "green": ["6FE04A", "539565", "C6F29A"],
+	"leaf": ["3FC45A", "37765B", "8ED16A"], "iron": ["6A4FD0", "383060", "847DB6"], "iron_dark": ["4A34A0", "2A2447", "625A96"],
+	"wood": ["C86A34", "603A50", "C38A58"], "wood_dark": ["8A3A40", "472A42", "8D5C48"], "wood_light": ["F09A48", "835240", "D9A470"],
+	"wall": ["6A3FC0", "453A68", "72629A"], "brick": ["8450D8", "4E4174", "8070A8"], "brick_light": ["A468E8", "5C4D82", "9583B4"],
+	"night": ["24207A", "221F47", "37346C"], "moon": ["FFF3B8", "E6CFA0", "FFFBE6"], "moon_dark": ["FFDD8A", "CFB488", "F4E0B4"],
+	"glass_green": ["3FE08A", "4A8A76", "C4F0C8"], "glass_red": ["FF4F7E", "953C60", "FFA0AC"], "glass_blue": ["3FA8FF", "47609F", "AECBFF"],
+	"glass_purple": ["C060FF", "704C9E", "D8B6F6"], "glass_gold": ["FFB42E", "A06C38", "FFD98A"], "floor": ["8A3E78", "4C3244", "83606A"],
+	"floor_light": ["A84E8A", "5A3C4E", "967078"], "counter_top": ["FFA63E", "8E5A44", "E8B27A"], "lamp": ["FFDC55", "F0A94E", "FFF1BC"],
 }
 const NO_OUTLINE := ["shine", "freckle", "blush", "tongue", "moon", "moon_dark", "night", "pupil"]
 
@@ -58,7 +58,7 @@ static func material(id: String, width: float, dim: float) -> ShaderMaterial:
 
 
 ## Semua warna satu model digabung jadi satu permukaan: jauh lebih ringan digambar.
-static func apply(root: Node, width := 0.018, dim := 1.0, remap := {}) -> void:
+static func apply(root: Node, width := 0.018, dim := 1.0, remap := {}, ui := false) -> void:
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		if not node.has_meta("asli"):
 			node.set_meta("asli", node.mesh)
@@ -67,7 +67,35 @@ static func apply(root: Node, width := 0.018, dim := 1.0, remap := {}) -> void:
 		if not merged.has(key):
 			merged[key] = _merge(source, dim, remap)
 		node.mesh = merged[key]
-		node.material_override = _shared(width)
+		node.material_override = _shared(width, ui)
+
+
+static var nines := {}
+
+
+## Potongan UI yang direnggangkan seperti 9-slice: sudut dan paku tetap utuh, tengahnya memanjang.
+## size dan base dalam satuan model (1 = 100 px).
+static func nine(source: Mesh, size: Vector2, base: Vector2, color: Color) -> ArrayMesh:
+	var key := "%d|%.2f|%.2f|%s" % [source.get_instance_id(), size.x, size.y, color.to_html(false)]
+	if nines.has(key):
+		return nines[key]
+	var remap := {"tint": "c" + color.to_html(false), "tint_light": "c" + color.lightened(0.28).to_html(false),
+		"tint_dark": "c" + color.darkened(0.24).to_html(false)}
+	var arrays := _merge(source, 1.0, remap).surface_get_arrays(0)
+	var grow := (size - base) / 2.0
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in verts.size():
+		var v := verts[i]
+		if absf(v.x) > 0.001:
+			v.x += signf(v.x) * grow.x
+		if absf(v.y) > 0.001:
+			v.y += signf(v.y) * grow.y
+		verts[i] = v
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	nines[key] = mesh
+	return mesh
 
 
 static func _colors(id: String) -> Array:
@@ -106,9 +134,10 @@ static func _merge(source: Mesh, dim: float, remap: Dictionary) -> ArrayMesh:
 		var arrays := source.surface_get_arrays(s)
 		var mat := source.surface_get_material(s)
 		var id: String = mat.resource_name if mat else ""
+		var flat: bool = id in ["tint_light", "tint_dark"]  # garis hias, tanpa garis tinta
 		id = remap.get(id, id)
 		# merah = nomor warna, alfa = tebal garis (0 = tanpa garis)
-		var tag := Color(_slot(_colors(id), dim) / 255.0, 0.0, 0.0, 0.0 if id in NO_OUTLINE else 1.0)
+		var tag := Color(_slot(_colors(id), dim) / 255.0, 0.0, 0.0, 0.0 if flat or id in NO_OUTLINE else 1.0)
 		var offset := verts.size()
 		var count: int = arrays[Mesh.ARRAY_VERTEX].size()
 		verts.append_array(arrays[Mesh.ARRAY_VERTEX])
@@ -140,12 +169,13 @@ static func _merge(source: Mesh, dim: float, remap: Dictionary) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 	return mesh
 
-static func _shared(width: float) -> ShaderMaterial:
-	var key := "vc|%.3f" % width
+static func _shared(width: float, ui := false) -> ShaderMaterial:
+	var key := "vc|%.3f|%s" % [width, ui]
 	if not cache.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = TOON_VC
 		m.set_shader_parameter("palette", palette_texture)
+		m.set_shader_parameter("view_space", ui)
 		if width > 0.0:
 			var line := ShaderMaterial.new()
 			line.shader = OUTLINE

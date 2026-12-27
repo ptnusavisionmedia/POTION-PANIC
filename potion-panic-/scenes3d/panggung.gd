@@ -133,6 +133,7 @@ func _ready() -> void:
 	shade.scale = Vector3(16, 9, 1)
 	_dust()
 	var bench := spawn("bench")
+	bench.scale.x = 1.4  # meja layan dan lantai sampai ke tepi layar lebar
 	add_child(bench)
 	warm_up()
 
@@ -197,6 +198,12 @@ func set_room(background: String, dim_ui: bool) -> void:
 	room.position = Vector3(0, 0, -2.6)
 	room.scale = Vector3(1.4, 1.0, 1.0)
 	add_child(room)
+	var walls := room.find_child("Room*", true, false) as Node3D
+	if walls:  # sambungan kiri dan kanan supaya layar HP yang lebar tidak bercelah
+		for side in [-15.85, 15.85]:
+			var more: Node3D = walls.duplicate()
+			more.position.x += side
+			walls.get_parent().add_child(more)
 	var counter := room.find_child("Counter*", true, false)
 	if counter:
 		counter.visible = false

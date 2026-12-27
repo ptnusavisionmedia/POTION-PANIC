@@ -278,6 +278,14 @@ Permintaan pemilik: level 1 diberi tutorial lengkap, dan hal baru dijelaskan di 
 - Diperbaiki setelahnya: papan kalimat di bawah judul diperlebar (teks Inggris turun dua baris), dan nama bahan di buku resep dirapikan.
 - Diperiksa lewat tangkapan layar 20:9 di PC (Indonesia dan Inggris); uji ketukan, uji layar, dan uji aturan 0 gagal. Terpasang di A53.
 
+## Pembaruan 2026-12-27 (19): celah kiri dan kanan di HP
+
+- Keluhan pemilik: ada celah di kiri dan kanan layar HP.
+- Sebab: ruangan 3D dan meja layan lebih sempit daripada layar 20:9.
+- Perbaikan (`panggung.gd`): dinding dan lantai disambung di kedua sisi, meja layan dilebarkan 1,4x; gelap di pinggir layar dikurangi (`tirai.gdshader`).
+- Layar main (`_spread_to_edges`, `_shelf_pos`): rak bahan menempel ke tepi kiri, kolom tombol kanan dan indikator atas ke tepi masing-masing. Layar 16:9 tidak berubah.
+- Dicek di A53 (judul dan level 1); uji ketukan, layar, dan aturan 0 gagal.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

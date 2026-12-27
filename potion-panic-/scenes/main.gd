@@ -9,6 +9,7 @@ const Audio = preload("res://scenes/audio.gd")
 const Panggung = preload("res://scenes3d/panggung.gd")
 
 const SIZE := Vector2(1280, 720)
+var edge := 0.0  # sisa lebar di tiap sisi pada layar yang lebih lebar dari 16:9
 const INK := Color("24162B")
 const CREAM := Color("FFF4DC")
 const BROWN := Color("4A2340")  # teks di atas perkamen
@@ -193,6 +194,7 @@ func _center() -> void:
 	var zoom: float = minf(1.0, minf(area.size.x / SIZE.x, area.size.y / SIZE.y))
 	screen.scale = Vector2(zoom, zoom)
 	screen.position = (area.position + (area.size - SIZE * zoom) / 2.0).floor()
+	edge = floorf(maxf(0.0, area.size.x / zoom - SIZE.x) / 2.0)
 
 
 ## Ganti model 3D yang ditampilkan node ini.
@@ -729,12 +731,26 @@ func start_level(n: int) -> void:
 		ui.smoke_fx.append(cloud)
 	ui["smoke"] = _medal(screen, Vector2(590, 603), 82, "up_broom", " ", RED, _tap_smoke, "")
 	ui["skip"] = _medal(screen, Vector2(590, 603), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
+	_spread_to_edges()
 	ui["guide"] = _frame(screen) if tutorial_on else []
 	_refresh()
 
 
+## Layar lebar: rak ke tepi kiri, kolom tombol dan indikator atas ke tepi masing-masing.
+func _spread_to_edges() -> void:
+	for child in screen.get_children():
+		var c := child as Control
+		if c == null:
+			continue
+		var mid := c.position.x + c.size.x / 2.0
+		if c.position.y < 66.0 and mid < 300.0:  # rak bahan diatur _shelf_pos
+			c.position.x -= edge
+		elif (c.position.y < 66.0 and mid > 980.0) or (c.position.y > 300.0 and mid > 1180.0):
+			c.position.x += edge
+
+
 func _shelf_pos(k: int) -> Vector2:
-	return Vector2(20 + (k % 5) * 102, 440 + (k / 5) * 104)
+	return Vector2(20 - edge + (k % 5) * 102, 440 + (k / 5) * 104)
 
 
 func _skip_tutorial() -> void:

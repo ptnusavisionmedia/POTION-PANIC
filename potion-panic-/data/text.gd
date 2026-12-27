@@ -31,7 +31,7 @@ const EN := {
 	"Tunggu pelanggan datang...": "Wait for a customer...",
 	"Musik": "Music", "Efek": "Sound", "Getar": "Vibration", "Bahasa": "Language", "Gambar": "Graphics", "Jernih": "Sharp", "Mulus": "Smooth", "Hapus progres": "Reset progress",
 	"Ya, hapus": "Yes, reset", "Batal": "Cancel", "Hapus semua koin, bintang, dan upgrade?": "Erase all coins, stars and upgrades?",
-	"Beli": "Buy", "MAKS": "MAX", "buka di level %d": "unlocks at level %d", "Beli %s seharga %d koin?": "Buy %s for %d coins?",
+	"Beli": "Buy", "MAKS": "MAX", "buka di level %d": "open at level %d", "Beli %s seharga %d koin?": "Buy %s for %d coins?",
 	"Jamur": "Mushroom", "Kristal": "Crystal", "Tulang": "Bone", "Bunga": "Flower", "Akar": "Root", "Embun": "Dew", "Sisik": "Scale",
 	"Tulang potong": "Chopped bone",
 	"Penyembuh Flu": "Flu Cure", "Keberanian": "Courage", "Tidur Nyenyak": "Deep Sleep", "Tulang Kuat": "Strong Bones",

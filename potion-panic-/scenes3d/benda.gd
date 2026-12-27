@@ -907,8 +907,8 @@ func ico_star() -> void:
 
 
 func ico_star_empty() -> void:
-	prism([star_points(0.56, 0.28, 0.48)], -0.02, 0.10, "c8E7CD6", 0.045)
-	prism([star_points(0.36, 0.18, 0.48)], 0.08, 0.12, "c54429C", 0.015)
+	prism([star_points(0.56, 0.28, 0.48)], -0.02, 0.10, "cC4B4F4", 0.045)
+	prism([star_points(0.36, 0.18, 0.48)], 0.08, 0.12, "c6B57C4", 0.015)
 
 
 func ico_lock() -> void:
@@ -1070,7 +1070,9 @@ func _letter(ch: String, x: float, z: float, tilt: float, face: String, side: St
 			out.append([x + cx + u * cos(tilt) - v * sin(tilt) + dx, z + 0.70 + u * sin(tilt) + v * cos(tilt) + dz])
 		return out
 	var loops: Array = data.slice(1)
-	prism(loops.map(func(l): return place.call(l, 0.055, -0.085, 1.0)), -0.20, 0.02, "wood_dark", 0.035)
+	for k in 8:  # garis tepi gelap rata di sekeliling huruf
+		var a := TAU * k / 8.0
+		prism(loops.map(func(l): return place.call(l, cos(a) * 0.085 + 0.02, sin(a) * 0.085 - 0.03, 1.0)), -0.24, -0.06, "c1C0C30", 0.02)
 	prism(loops.map(func(l): return place.call(l, 0.0, 0.0, 1.0)), -0.04, 0.20, side, 0.045)
 	prism(loops.map(func(l): return place.call(l, 0.0, 0.012, 0.93)), 0.18, 0.245, face, 0.03)
 
@@ -1086,25 +1088,23 @@ func _flask(x: float, z: float) -> void:
 
 
 func logo() -> void:
-	var words := [["P", "O", "T", "I", "O", "N"], ["P", "A", "N", "I", "C"]]
+	var words := [["P", "O", "T", "I", "O", "N"], ["P", "A", "N", "I", "C"]]  # huruf utuh; botol jadi pemisah kata
 	var x := 0.0
 	var spots: Array = []
 	for wi in 2:
 		for i in words[wi].size():
 			var ch: String = words[wi][i]
-			var w: float = 1.16 if wi == 0 and i == 1 else _letter_loops(ch)[0]
 			spots.append([wi, i, ch, x])
-			x += w + 0.09
-		x += 0.55
-	var total := x - 0.55 - 0.09
+			x += _letter_loops(ch)[0] + 0.14
+		x += 1.34
+	var total := x - 1.34 - 0.14
 	for n in spots.size():
 		var s: Array = spots[n]
 		var px: float = s[3] - total / 2.0
 		var bounce := 0.09 * sin(n * 1.9)
-		if s[0] == 0 and s[1] == 1:
-			_flask(px + 0.58, 0.14 + bounce)
-		else:
-			_letter(s[2], px, 0.16 + bounce, 0.075 * sin(n * 2.7 + 0.6), "lamp" if s[0] == 0 else "glass_red", "gold" if s[0] == 0 else "red")
+		if s[0] == 1 and s[1] == 0:
+			_flask(px - 0.74, 0.12)
+		_letter(s[2], px, 0.16 + bounce, 0.075 * sin(n * 2.7 + 0.6), "lamp" if s[0] == 0 else "glass_red", "gold" if s[0] == 0 else "red")
 	for sp in [[-total / 2.0 - 0.34, 1.52, 0.22], [total / 2.0 + 0.30, 0.36, 0.17], [total / 2.0 + 0.44, 1.44, 0.12], [0.20, 1.76, 0.11]]:
 		prism([star_points(sp[2], sp[2] * 0.34, sp[1], 4, sp[0])], 0.0, 0.10, "lamp", 0.02)
 

@@ -112,6 +112,13 @@ Pemilik tidak suka tombol warna-warni berisi tulisan. Menggantikan "tombol perme
 - Uji layar memakai jendela 1280x720 dan menunggu kejadian (`until`), bukan lama tetap.
 - FPS level ramai di layar penuh 1080p, Intel HD 530: Jernih 35-37, Mulus 61-71. Belum dicoba di HP.
 
+## Pembaruan 2026-12-27 (6): logo dan kerapian posisi
+- **Logo:** "O" kembali jadi huruf (dulu botol, terbaca "P TION"), botol jadi pemisah kedua kata, tiap huruf bergaris tepi gelap, logo diperbesar.
+- Nama pelanggan dan status kuali diberi kapsul (tidak lagi menimpa laci atau tertimpa efek).
+- Ikon di balon pesanan diberi jarak dari tepi; bintang target kosong di HUD lebih terang; petunjuk tidak menempel batang sabar.
+- Pengaturan: tombol Bahasa dan Gambar berjarak, "Hapus progres" pindah ke pojok kanan atas.
+- Diukur dengan proyeksi model ke layar: gambar dan teks UI pas di kotaknya (selisih 1-2 px). Layar Inggris juga dicek.
+
 ## Belum selesai
 - [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
 - [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.

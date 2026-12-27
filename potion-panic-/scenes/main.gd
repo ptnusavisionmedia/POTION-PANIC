@@ -323,7 +323,7 @@ func show_title() -> void:
 	stage.glow(_area(Rect2(-40, -190, 1360, 640)), Color(1.0, 0.45, 0.95, 0.42))
 	stage.glow(_area(Rect2(20, 250, 520, 500)), Color(0.2, 1.0, 0.85, 0.40))
 	stage.glow(_area(Rect2(780, 220, 560, 560)), Color(1.0, 0.75, 0.3, 0.34))
-	_image(screen, Rect2(110, 22, 1060, 196), "logo", "ui", 0.0, 1.95).set_meta("sway", 0.06)
+	_image(screen, Rect2(60, 14, 1160, 212), "logo", "ui", 0.0, 1.95).set_meta("sway", 0.06)
 	_panel(screen, Rect2(385, 232, 510, 50), Color("35207A"), "pill")
 	_label(screen, Rect2(405, 232, 470, 50), T.t("Toko ramuan yang selalu nyaris meledak"), 23)
 	_image(screen, Rect2(110, 318, 330, 320), "cauldron_brewing", "ui", 0.0, 2.3)
@@ -477,11 +477,11 @@ func show_settings() -> void:
 	var toggle := _button(screen, Rect2(688, 366, 160, 72), "", Color("3E9A4C") if on else Color("6B5F86"), _toggle_vibrate, 30, "tap", "", "pill")
 	_panel(toggle, Rect2(84 if on else 0, -2, 76, 76), WOOD, "round", 0.03)
 	_icon(toggle, Vector2(122 if on else 38, 36), 34, "ico_check" if on else "ico_cross")
-	_ink(screen, Rect2(260, 460, 260, 88), T.t("Bahasa"), 30, false)
-	ui["lang"] = _button(screen, Rect2(598, 456, 340, 96), "Indonesia" if T.lang == "id" else "English", WOOD, _toggle_lang, 30, "tap", "ico_globe")
-	_ink(screen, Rect2(260, 566, 260, 88), T.t("Gambar"), 30, false)
-	ui["sharp"] = _button(screen, Rect2(598, 562, 340, 96), T.t("Jernih" if save.settings.sharp else "Mulus"), WOOD, _toggle_sharp, 30, "tap", "star")
-	_medal(screen, Vector2(1176, 560), 92, "bin", T.t("Hapus progres"), RED, _confirm_reset)
+	_ink(screen, Rect2(260, 450, 260, 88), T.t("Bahasa"), 30, false)
+	ui["lang"] = _button(screen, Rect2(598, 452, 340, 84), "Indonesia" if T.lang == "id" else "English", WOOD, _toggle_lang, 30, "tap", "ico_globe")
+	_ink(screen, Rect2(260, 564, 260, 88), T.t("Gambar"), 30, false)
+	ui["sharp"] = _button(screen, Rect2(598, 566, 340, 84), T.t("Jernih" if save.settings.sharp else "Mulus"), WOOD, _toggle_sharp, 30, "tap", "star")
+	_medal(screen, Vector2(1196, 12), 74, "bin", T.t("Hapus progres"), RED, _confirm_reset, "tap", 18)
 
 
 func _volume(key: String, step: float) -> void:
@@ -550,9 +550,11 @@ func start_level(n: int) -> void:
 		var x: float = w.button.position.x
 		var bubble := _panel(screen, Rect2(x + 2, 72, 240, 62), CREAM, "bubble", 0.0)
 		w["bubble"] = bubble
-		w["icon"] = _image(bubble, Rect2(10, 3, 46, 54))
-		w["order"] = _ink(bubble, Rect2(62, 2, 168, 56), "", 21)
-		w["who"] = _label(screen, Rect2(x, 352, 244, 28), "", 20)
+		w["icon"] = _image(bubble, Rect2(18, 6, 42, 48))
+		w.icon.set_meta("sway", 0.0)
+		w["order"] = _ink(bubble, Rect2(64, 2, 164, 56), "", 21)
+		w["tag"] = _panel(screen, Rect2(x + 47, 349, 150, 32), Color("35207A"), "pill", 0.0)
+		w["who"] = _label(screen, Rect2(x + 47, 351, 150, 28), "", 19)
 		w["bar"] = _bar(screen, Rect2(x + 22, 384, 200, 18))
 
 	_panel(screen, Rect2(12, 8, 216, 56), Color("35207A"), "pill")
@@ -571,8 +573,8 @@ func start_level(n: int) -> void:
 	_icon(screen, Vector2(1036, 36), 44, "ico_hourglass")
 	ui["time"] = _label(screen, Rect2(1056, 8, 86, 56), "", 28)
 	_medal(screen, Vector2(1218, 8), 88, "ico_pause", "", WOOD, pause, "back")
-	ui["hint_box"] = _panel(screen, Rect2(270, 410, 600, 40), PINK, "pill", 0.05)
-	ui["hint"] = _label(screen, Rect2(290, 410, 560, 40), "", 21)
+	ui["hint_box"] = _panel(screen, Rect2(270, 412, 600, 38), PINK, "pill", 0.05)
+	ui["hint"] = _label(screen, Rect2(290, 412, 560, 38), "", 21)
 
 	ui["ingredients"] = {}
 	var k := 0
@@ -602,7 +604,8 @@ func start_level(n: int) -> void:
 		var items: Array = []
 		for j in 3:
 			items.append(_image(b, Rect2(16 + j * 40, -10, 38, 46)))
-		ui.cauldrons.append({"button": b, "pic": pic, "items": items, "text": _label(b, Rect2(-4, 92, 158, 50), "", 18), "bar": _bar(b, Rect2(14, 158, 122, 12))})
+		var tag := _panel(b, Rect2(11, 100, 128, 30), Color("35207A"), "pill", 0.02)
+		ui.cauldrons.append({"button": b, "pic": pic, "items": items, "tag": tag, "text": _label(b, Rect2(-4, 92, 158, 50), "", 18), "bar": _bar(b, Rect2(14, 158, 122, 12))})
 	ui["heat"] = _medal(screen, Vector2(743, 618), 82, "ico_fire", " ", WOOD, _call_model.bind("toggle_heat", "heat"), "")
 	ui["heat"].visible = n >= 4
 	ui["stir"] = _medal(screen, Vector2(901, 612), 88, "ico_stir", T.t("ADUK"), GOLD, _call_model.bind("stir", "stir"), "", 22)
@@ -781,7 +784,7 @@ func _refresh_customers() -> void:
 	for i in model.slots.size():
 		var w: Dictionary = ui.customers[i]
 		var c = model.slots[i]
-		for key in ["button", "bubble", "who", "bar"]:
+		for key in ["button", "bubble", "tag", "who", "bar"]:
 			w[key].visible = c != null
 		if c == null:
 			continue
@@ -844,6 +847,10 @@ func _refresh_cauldrons() -> void:
 			var has: bool = c.state == Cauldron.FILLED and j < c.items.size()
 			_show(w.items[j], "ing_" + c.items[j] if has else "")
 		w.text.text = text
+		w.tag.visible = text != ""  # kapsul mengikuti jumlah baris
+		var tall := 48.0 if "\n" in text else 30.0
+		w.tag.position = Vector2(11, 117 - tall / 2.0)
+		w.tag.size = Vector2(128, tall)
 		w.bar.visible = progress >= 0.0
 		w.bar.value = progress
 	audio.ambience("loop_bubble", minf(1.0, cooking * 0.5))

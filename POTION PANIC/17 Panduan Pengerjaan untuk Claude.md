@@ -2,7 +2,7 @@
 Kembali: [[00 Beranda]]
 
 ## MULAI DI SINI
-**Proyek:** Potion Panic, game HP (Android, landscape) single player. Godot 4.8. Sejak 2026-12-27 semua aset dibuat dari kode Godot (`scenes3d/benda.gd`, `pelanggan.gd`) dengan gaya stylized berwarna; pelanggan dan bahan dimodelkan di Blender (`blender/tiga_d/pelanggan3d.py` → `assets/pelanggan`, `bahan3d.py` → `assets/bahan`, `ikon3d.py` → `assets/ikon` untuk ikon, botol, dan logo; animasi dan VFX bahan di `scenes3d/hidup.gd`). Catatan lama di bawah tentang toon hanya riwayat.
+**Proyek:** Potion Panic, game HP (Android, landscape) single player. Godot 4.8. Sejak 2026-12-27 semua aset dibuat dari kode Godot (`scenes3d/benda.gd`, `pelanggan.gd`) dengan gaya stylized berwarna; pelanggan dan bahan dimodelkan di Blender (`blender/tiga_d/pelanggan3d.py` → `assets/pelanggan`, `bahan3d.py` → `assets/bahan`, `ikon3d.py` → `assets/ikon` untuk ikon, botol, dan logo; animasi dan VFX bahan di `scenes3d/hidup.gd`). Batang dan kapsul digambar `scenes3d/batang.gdshader`; resep dalam game ada di `scenes/main.gd`. Keadaan terbaru: [[18 Catatan Progres]]. Catatan lama di bawah tentang toon hanya riwayat.
 
 **Keadaan sekarang:** seluruh game **3D**, semua uji lulus, sudah dimainkan di HP Samsung A53. Rincian lengkap di [[18 Catatan Progres]]. APK terbaru di `build/PotionPanic.apk`, **belum dipastikan terpasang di HP**.
 

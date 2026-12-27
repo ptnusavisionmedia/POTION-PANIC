@@ -41,6 +41,8 @@ var saved_result := false
 var tutorial_on := false
 var clock := 0.0
 var last_second := -1
+var pin_slot := -1  # pelanggan yang resepnya sedang ditempel
+var pin_key := ""
 var last_stars := 0
 
 
@@ -548,6 +550,9 @@ func start_level(n: int) -> void:
 	last_second = -1
 	last_stars = 0
 
+	pin_slot = -1
+	pin_key = ""
+	ui["pin"] = null
 	ui["customers"] = []
 	var count: int = model.slots.size()
 	for i in count:
@@ -564,7 +569,8 @@ func start_level(n: int) -> void:
 		w["bubble"] = bubble
 		w["icon"] = _image(bubble, Rect2(18, 6, 42, 48))
 		w.icon.set_meta("sway", 0.0)
-		w["order"] = _ink(bubble, Rect2(64, 2, 164, 56), "", 21)
+		w["order"] = _ink(bubble, Rect2(64, 2, 156, 56), "", 21)
+		w["book"] = _icon(bubble, Vector2(230, 12), 34, "book")  # tanda: ketuk untuk resep
 		w["tag"] = _panel(screen, Rect2(x + 47, 349, 150, 32), Color("35207A"), "pill", 0.0)
 		w["who"] = _label(screen, Rect2(x + 47, 351, 150, 28), "", 19)
 		w["bar"] = _bar(screen, Rect2(x + 26, 386, 196, 18), {"icon": "heart", "takik": true})
@@ -629,7 +635,7 @@ func start_level(n: int) -> void:
 	ui["hand"] = hand
 	ui["hand_pic"] = _image(hand, Rect2(46, 18, 56, 62))
 	_medal(screen, Vector2(1206, 524), 78, "bin", T.t("Tong"), WOOD, _call_model.bind("discard", "bin"), "")
-	_medal(screen, Vector2(1206, 623), 78, "book", T.t("Buku"), WOOD, show_book, "")
+	_medal(screen, Vector2(1206, 623), 78, "book", T.t("Resep"), WOOD, show_book, "")
 	ui["smoke_fx"] = []
 	for i in 3:
 		var cloud := _image(screen, Rect2(30 + i * 165, 430, 230, 190), "smokecloud", "ui", 0.0, 1.6)
@@ -689,6 +695,7 @@ func _tap_customer(i: int) -> void:
 		var before: int = model.events.size()
 		var score: int = model.score
 		var at: Vector2 = ui.customers[i].button.position + Vector2(122, 90)
+		var empty_hand: bool = model.held == ""
 		match model.tap_customer(i):
 			"served":
 				_fx("coin", at + Vector2(0, 70), 150)
@@ -696,6 +703,8 @@ func _tap_customer(i: int) -> void:
 				_float("+%d" % (model.score - score), at, Color("FFE14D"))
 			"wrong":
 				_float("−5", at, Color("FF8A9E"))
+		if empty_hand:  # tangan kosong: tampilkan atau tutup resep pesanannya
+			_pin(i)
 		_heard(before)
 
 
@@ -806,6 +815,7 @@ func _refresh() -> void:
 	_refresh_cauldrons()
 	_refresh_shelf()
 	_refresh_side()
+	_refresh_pin()
 
 
 func _refresh_customers() -> void:
@@ -828,6 +838,7 @@ func _refresh_customers() -> void:
 		var recipe: Dictionary = Data.RECIPES[c.recipe]
 		w.order.text = T.t(recipe.name) if c.revealed else "???"
 		_show(w.icon, "potion_" + c.recipe if c.revealed else "")
+		w.book.visible = c.revealed
 		var ratio: float = c.left / c.max
 		w.bar.value = ratio
 		w.bar.set_meta("color", Color("5FE070") if ratio > 0.6 else (Color("FFC53A") if ratio >= 0.3 else Color("FF4A5E")))
@@ -999,16 +1010,123 @@ func pause() -> void:
 func show_book() -> void:
 	if model == null or overlay != null or _tutorial_target() != "":
 		return
-	var page := _new_overlay(T.t("Buku Resep"), Rect2(90, 70, 1100, 524))
+	var page := _new_overlay(T.t("Buku Resep"), Rect2(50, 62, 1180, 566))
 	page.position.y += 46.0
 	audio.play("page")
 	overlay.set_meta("live", true)
-	var row := 0
+	var wanted: Array = []
+	for c in model.slots:
+		if c != null and c.revealed:
+			wanted.append(c.recipe)
+	var k := 0
 	for id in Data.RECIPES:
-		if Data.RECIPES[id].unlock <= level_no:
-			_recipe_row(page, Vector2(122 + (row / 6) * 520, 134 + (row % 6) * 70), id, level_no)
-			row += 1
-	_medal(page, Vector2(1174, 24), 88, "ico_cross", "", WOOD, close_overlay, "page")
+		_recipe_card(page, Vector2(78 + (k % 3) * 378, 128 + (k / 3) * 120), id, id in wanted)
+		k += 1
+	_medal(page, Vector2(1190, 14), 88, "ico_cross", "", WOOD, close_overlay, "page")
+
+
+## Kartu satu resep: botol, nama, api, dan bahan bernama. Yang sedang dipesan disorot.
+func _recipe_card(parent: Control, at: Vector2, id: String, wanted: bool) -> void:
+	var recipe: Dictionary = Data.RECIPES[id]
+	var open: bool = recipe.unlock <= level_no
+	_panel(parent, Rect2(at, Vector2(368, 114)), Color("FFCF4D") if wanted else (Color("E6C890") if open else Color("BBA98C")), "pad", -0.04)
+	if not open:
+		_icon(parent, at + Vector2(46, 56), 54, "ico_lock")
+		_ink(parent, Rect2(at + Vector2(92, 30), Vector2(260, 30)), "? ? ?", 26)
+		_ink(parent, Rect2(at + Vector2(92, 62), Vector2(260, 24)), T.t("buka di level %d") % recipe.unlock, 17)
+		return
+	_image(parent, Rect2(at + Vector2(8, 16), Vector2(68, 82)), "potion_" + id).set_meta("sway", 0.0)
+	_ink(parent, Rect2(at + Vector2(86, 4), Vector2(178, 30)), T.t(recipe.name), 22, false)
+	if level_no >= 4:
+		var high: bool = recipe.heat == "high"
+		_icon(parent, at + Vector2(286, 19), 30 if high else 20, "ico_fire")
+		_ink(parent, Rect2(at + Vector2(303, 5), Vector2(60, 28)), T.t("besar" if high else "kecil"), 17, false)
+	for j in recipe.items.size():
+		var x: float = 114.0 + j * 76.0
+		var item: String = recipe.items[j]
+		if j > 0:
+			_ink(parent, Rect2(at + Vector2(x - 46, 44), Vector2(16, 34)), "+", 22)
+		_icon(parent, at + Vector2(x, 61), 50, "ing_" + item)
+		_ink(parent, Rect2(at + Vector2(x - 36, 87), Vector2(72, 22)), T.t("Potong") if item == "bone_chopped" else _item_name(item), 14)
+	if wanted:
+		_panel(parent, Rect2(at + Vector2(294, 80), Vector2(70, 28)), PINK, "pill", -0.02)
+		_label(parent, Rect2(at + Vector2(294, 81), Vector2(70, 26)), T.t("Dipesan"), 14)
+
+
+# ---------------------------------------------------------------- kartu resep cepat
+func _pin(slot: int) -> void:
+	var c = model.slots[slot]
+	if _tutorial_target() != "" or c == null or not c.revealed:
+		return
+	pin_slot = -1 if pin_slot == slot else slot
+	audio.play("page")
+	_refresh()
+
+
+func _unpin() -> void:
+	pin_slot = -1
+	_refresh()
+
+
+## Resep pesanan menempel di bawah rak; bahan yang sudah masuk kuali terpilih diberi centang.
+func _refresh_pin() -> void:
+	var c = model.slots[pin_slot] if pin_slot >= 0 else null
+	if c == null or not c.revealed:
+		pin_slot = -1
+	var key: String = "" if pin_slot < 0 else "%d:%s" % [pin_slot, c.recipe]
+	if key != pin_key:
+		pin_key = key
+		if ui.pin:
+			ui.pin.queue_free()
+			ui.pin = null
+		if key != "":
+			_build_pin(c.recipe)
+	if ui.pin == null:
+		return
+	ui.pin.visible = not ui.hint_box.visible
+	var pot = model.cauldrons[model.selected]
+	var inside: Array = pot.items.duplicate() if pot.state == Cauldron.FILLED else []
+	for mark: Dictionary in ui.pin.get_meta("marks"):
+		var found := inside.find(mark.item)
+		mark.check.visible = found >= 0
+		if found >= 0:
+			inside.remove_at(found)
+	var heat: Control = ui.pin.get_meta("heat")
+	if heat:
+		heat.visible = pot.heat == Data.RECIPES[c.recipe].heat
+
+
+func _build_pin(id: String) -> void:
+	var recipe: Dictionary = Data.RECIPES[id]
+	var box := Control.new()
+	box.mouse_filter = MOUSE_FILTER_IGNORE
+	screen.add_child(box)
+	ui.pin = box
+	var fire: bool = level_no >= 4
+	var wide: float = 250.0 + recipe.items.size() * 92.0 + (104.0 if fire else 0.0) + 56.0
+	var x: float = 16.0
+	var panel := _panel(box, Rect2(x, 660, wide, 46), CREAM, "pad", 0.06)
+	panel.mouse_filter = MOUSE_FILTER_IGNORE
+	_image(box, Rect2(x + 12, 658, 40, 48), "potion_" + id).set_meta("sway", 0.0)
+	_ink(box, Rect2(x + 58, 661, 180, 44), T.t(recipe.name), 21, false)
+	var marks: Array = []
+	for j in recipe.items.size():
+		var at: float = x + 262.0 + j * 92.0
+		if j > 0:
+			_ink(box, Rect2(at - 52, 661, 16, 44), "+", 24)
+		_icon(box, Vector2(at, 683), 48, "ing_" + recipe.items[j]).set_meta("vfx", true)
+		var check := _icon(box, Vector2(at + 24, 696), 26, "ico_check")
+		marks.append({"item": recipe.items[j], "check": check})
+	var heat: Control = null
+	if fire:
+		var at: float = x + 250.0 + recipe.items.size() * 92.0
+		var high: bool = recipe.heat == "high"
+		_icon(box, Vector2(at + 16, 683), 36 if high else 24, "ico_fire")
+		_ink(box, Rect2(at + 34, 661, 62, 44), T.t("besar" if high else "kecil"), 18, false)
+		heat = _icon(box, Vector2(at + 28, 698), 22, "ico_check")
+	_medal(box, Vector2(x + wide - 24, 662), 42, "ico_cross", "", WOOD, _unpin, "back")
+	box.set_meta("marks", marks)
+	box.set_meta("heat", heat)
 
 
 func show_result() -> void:

@@ -142,6 +142,48 @@ Pemilik tidak suka tombol warna-warni berisi tulisan. Menggantikan "tombol perme
 - Model lama `ui_pill`, `ui_bar_back`, `ui_bar_fill` dihapus.
 - Uji: logika 282 lulus, uji layar 0 gagal, FPS PC: Jernih 34, Mulus 57. Belum diuji di HP.
 
+## Pembaruan 2026-12-27 (10): melihat resep saat bermain
+
+Permintaan pemilik: pemain yang lupa bisa melihat resep di dalam game.
+
+**Kartu resep cepat**
+- Cara buka: ketuk pelanggan atau balon pesanannya **saat tangan kosong**. Balon bertanda ikon buku kecil.
+- Tampil di bawah rak: botol, nama, bahan, dan besar api (api mulai level 4).
+- Bahan yang sudah masuk kuali terpilih diberi centang; api yang sudah cocok juga dicentang.
+- Tutup: tombol silang, atau ketuk pelanggan itu lagi. Hilang sendiri bila pelanggannya pergi.
+- Game **tidak** berhenti. Tidak muncul selama tutorial, dan pesanan hantu harus diketuk dulu.
+- Kalau tangan memegang botol, ketukan pelanggan tetap berarti menyerahkan ramuan.
+
+**Buku Resep (tombol "Resep")**
+- 12 kartu dalam 3 kolom: botol besar, nama, api, gambar bahan beserta namanya.
+- Ramuan yang sedang dipesan disorot emas dan diberi label "Dipesan".
+- Resep terkunci tampil sebagai "???" dengan level pembukanya.
+- Game tetap berjalan saat buku terbuka (seperti sebelumnya).
+
+**Kode:** `scenes/main.gd` (`show_book`, `_recipe_card`, `_pin`, `_refresh_pin`, `_build_pin`), teks Inggris di `data/text.gd`, uji baru di `tests/ui_smoke.gd`.
+
+**Uji:** logika 282 lulus, uji layar dua bagian 0 gagal (termasuk buka, centang, tutup). FPS PC level ramai: Jernih 34, Mulus 57. Belum diuji di HP.
+
+## Rangkuman kerja 2026-12-27 (bagian 7 sampai 10)
+
+| Yang dikerjakan | Berkas utama |
+| --- | --- |
+| 11 model bahan fantasi | `blender/tiga_d/bahan3d.py` → `assets/bahan/` |
+| Gerak dan partikel bahan, bahan terbang ke kuali | `scenes3d/hidup.gd`, `kilau.gdshader`, `panggung.gd` (`fly`, `splash`) |
+| 49 ikon, botol, dan logo | `blender/tiga_d/ikon3d.py` → `assets/ikon/` |
+| Batang indikator dan kapsul | `scenes3d/batang.gdshader` |
+| Kartu resep cepat dan Buku Resep | `scenes/main.gd` |
+
+**Cara uji ulang** (dari folder `potion-panic-`):
+- Aturan: `godot --headless --path . -s tests/run_tests.gd`
+- Layar: `godot --path . -s tests/ui_smoke.gd -- <folder_gambar> a` dan `b`
+- FPS: `godot --path . -s tests/fps3d.gd`
+
+**Catatan untuk sesi berikutnya**
+- Semua bahan, ikon, dan pelanggan kini model Blender; toko, kuali, perabot, efek, dan bentuk tombol masih dibuat di `benda.gd`.
+- FPS mode Jernih turun dari 35-37 ke 34 sejak bahan baru; ukur di HP sebelum menambah efek.
+- Balon pesanan dan bentuk tombol belum dirancang ulang.
+
 ## Belum selesai
 - [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
 - [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.

@@ -20,7 +20,7 @@ const EN := {
 	"Marah": "Angry", "Waktu": "Time", "Talenan": "Board", "ketuk %d×": "tap %d×", "Potongan siap": "Chopped",
 	"Kuali": "Cauldron", "Merebus...": "Brewing...", "MATANG!": "READY!", "Gagal": "Failed", "GOSONG": "BURNT",
 	"TERBAKAR": "ON FIRE", "ADUK": "STIR", "Kosongkan": "Empty", "Api BESAR": "HIGH fire", "Api kecil": "Low fire",
-	"Tangan kosong": "Empty hand", "Tong": "Bin", "Buku": "Book", "Buku Resep": "Recipe Book", "Tutup": "Close",
+	"Tangan kosong": "Empty hand", "Tong": "Bin", "Buku": "Book", "Resep": "Recipes", "Dipesan": "Ordered", "Potong": "Chopped", "Buku Resep": "Recipe Book", "Tutup": "Close",
 	"Usir asap (%d)": "Clear smoke (%d)", "Kamu jadi kodok!": "You are a frog!", "Ketuk pesanan hantu": "Tap the ghost",
 	"Lewati": "Skip", "Jeda": "Paused", "Lanjut": "Continue", "Ulang": "Retry", "Keluar": "Quit", "Peta": "Map",
 	"Level Selesai!": "Level Clear!", "Penjualan %d (target %d)": "Sales %d (target %d)", "Koin didapat %d": "Coins earned %d",

@@ -171,6 +171,20 @@ func part_b() -> void:
 	await shot("08_level12.png")
 	main.model.cauldrons[0].heat = "high"
 	await shot("08_level12.png")
+	var slot: int = main.model.waiting()[0]
+	main.model.held = ""
+	main.model.slots[slot].revealed = true
+	main.ui.customers[slot].button.pressed.emit()
+	check(main.pin_slot == slot and main.ui.pin != null, "ketuk pelanggan menempelkan resep")
+	var want: Array = preload("res://data/game_data.gd").RECIPES[main.model.slots[slot].recipe].items
+	var pot = main.model.cauldrons[main.model.selected]
+	pot.empty()
+	pot.add(want[0])
+	await wait(0.4)
+	check(main.ui.pin.get_meta("marks")[0].check.visible and not main.ui.pin.get_meta("marks")[1].check.visible, "bahan yang sudah masuk dicentang")
+	await shot("08c_resep_cepat.png")
+	main.ui.customers[slot].button.pressed.emit()
+	check(main.pin_slot == -1 and main.ui.pin == null, "ketuk lagi menutup resep")
 	main.show_book()
 	await shot("08b_buku.png")
 	main.close_overlay()

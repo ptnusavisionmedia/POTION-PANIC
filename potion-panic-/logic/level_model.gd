@@ -373,6 +373,16 @@ func empty_cauldron() -> bool:
 	return true
 
 
+## Tangan kosong: ambil sendiri ramuan matang yang cocok, jadi cukup ketuk pelanggannya.
+func _take_ready(recipe: String) -> bool:
+	for pot in cauldrons:
+		if pot.state == Cauldron.READY and pot.result == recipe and pot.on_fire <= 0.0:
+			held = pot.bottle()
+			events.append("bottle")
+			return true
+	return false
+
+
 ## Hasil: "served", "wrong", "rejected", "selected", "revealed", atau "none".
 func tap_customer(slot: int) -> String:
 	if finished or slot < 0 or slot >= slots.size() or slots[slot] == null or slots[slot].state != "waiting":
@@ -382,7 +392,7 @@ func tap_customer(slot: int) -> String:
 		c.revealed = true
 		focus_slot = slot
 		return "revealed"
-	if held == "":
+	if held == "" and not _take_ready(c.recipe):
 		focus_slot = slot
 		return "selected"
 	if held == Cauldron.FAIL:

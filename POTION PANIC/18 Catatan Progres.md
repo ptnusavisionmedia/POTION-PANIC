@@ -231,12 +231,38 @@ Permintaan pemilik: level 1 diberi tutorial lengkap, dan hal baru dijelaskan di 
 - **Menambah hal baru di level:** tambahkan barisnya di `LESSONS`.
 - Uji: logika 282 lulus, uji layar 0 gagal, FPS PC: Jernih 33, Mulus 57. Belum diuji di HP.
 
+## Pembaruan 2026-12-27 (15): ramuan matang langsung diserahkan
+
+- Permintaan pemilik: cukup ketuk pelanggan, tanpa memindahkan ramuan ke tangan dulu.
+- Tangan kosong + kuali matang berisi pesanannya: pelanggan diketuk, ramuan diambil dan dibayar sekaligus. Mengetuk kuali untuk membotolkan tetap bisa.
+- Kalau belum ada yang cocok, ketukan pelanggan tetap menampilkan resep.
+- Tutorial level 1 mengajarkan cara baru ini.
+
+## Pembaruan 2026-12-27 (16): dipasang dan diringankan di HP (Galaxy A53)
+
+**Ukuran FPS level paling ramai (level 12, 3 kuali), vsync dimatikan**
+
+| Setelan | FPS |
+| --- | --- |
+| Sebelum, gambar Jernih | 33-38 |
+| Sebelum, gambar Mulus | 41-53 |
+| Shader tanpa pola serat, tanpa penghalus | 61 |
+| Warna dihitung per titik model, penghalus 2x | **76** |
+| Warna dihitung per titik model, tanpa penghalus | 85 |
+
+- **Dipakai:** khusus HP, `karakter.gdshader` menghitung warna per titik model (`#define HEMAT`, dipasang `_lighten()` di `panggung.gd`) dan model kecil memakai tingkat detail lebih ringan. Penghalus tepi tetap menyala; PC tidak berubah.
+- **Yang berubah di mata:** serat kayu hilang dan kilap sedikit lebih rata.
+- Game asli di HP: stabil 60 FPS (batas) di menu dan level 1.
+- **Ketukan:** jari kedua dulu tidak terbaca; kini jari kedua juga menekan tombol (`_input`, `button_at`). Uji baru `tests/ui_tap.gd` memeriksa semua tombol pada layar 20:9, 0 gagal.
+- Dicoba di HP: MAIN, level, Buka Toko, Lewati, bahan, ADUK, pelanggan, Resep, tutup, Jeda.
+- APK 94 MB (model 3D 42 MB, mesin untuk 32-bit dan 64-bit 49 MB). `print_fps` dimatikan.
+- `build/` tidak ikut diekspor.
+
+**Cara membuat APK:** setelah ekspor, Godot mematikan `adb`; jalankan `adb start-server` lalu `adb wait-for-device` sebelum `adb install -r`.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.
-- [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
-- [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.
-- [ ] Matikan `debug/settings/stdout/print_fps` sebelum rilis.
 - [ ] Pemilik menilai tampilan, suara, kesulitan.
 - [ ] Setel ulang kesulitan: pemain lambat (2,5 detik per ketukan) gagal di level 4-5 dan banyak di 7-15 menurut simulasi.
 - [ ] Coba di HP kelas bawah.

@@ -128,6 +128,34 @@ func _notification(what: int) -> void:
 			_center()
 
 
+## Godot hanya meneruskan jari pertama sebagai klik. Supaya ketukan dengan dua jempol tidak
+## hilang, jari kedua dan seterusnya menekan sendiri tombol di bawahnya.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.index > 0 and not event.pressed:
+		var b := button_at(event.position)
+		if b != null:
+			b.pressed.emit()
+
+
+## Tombol teratas di titik layar itu; kalau ada jendela terbuka, hanya tombol di jendela itu.
+func button_at(at: Vector2) -> BaseButton:
+	var from: Node = overlay if overlay != null else screen
+	return null if from == null else _find_button(from, at)
+
+
+func _find_button(node: Node, at: Vector2) -> BaseButton:
+	for i in range(node.get_child_count() - 1, -1, -1):
+		var child := node.get_child(i)
+		if not child.is_queued_for_deletion():
+			var found := _find_button(child, at)
+			if found != null:
+				return found
+	if node is BaseButton and node.is_visible_in_tree() and not node.disabled:
+		if Rect2(Vector2.ZERO, node.size).has_point(node.get_global_transform().affine_inverse() * at):
+			return node
+	return null
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		go_back()
@@ -888,7 +916,7 @@ func _tutorial_target() -> String:
 	if c.state == Cauldron.BREWING:
 		return "wait"
 	if c.state == Cauldron.READY:
-		return "cauldron"
+		return "customer"  # ramuan matang langsung diserahkan dari kuali
 	if model.focus_slot < 0 and c.items.is_empty():
 		return "customer"
 	for need in ["mushroom", "mint"]:
@@ -915,14 +943,15 @@ func _tap_customer(i: int) -> void:
 		var score: int = model.score
 		var at: Vector2 = ui.customers[i].button.position + Vector2(122, 90)
 		var empty_hand: bool = model.held == ""
-		match model.tap_customer(i):
+		var result: String = model.tap_customer(i)
+		match result:
 			"served":
 				_fx("coin", at + Vector2(0, 70), 150)
 				_fx("heart", at, 110)
 				_float("+%d" % (model.score - score), at, Color("FFE14D"))
 			"wrong":
 				_float("−5", at, Color("FF8A9E"))
-		if empty_hand:  # tangan kosong: tampilkan atau tutup resep pesanannya
+		if empty_hand and result == "selected":  # belum ada ramuannya: tampilkan atau tutup resep
 			_pin(i)
 		_heard(before)
 
@@ -1175,7 +1204,7 @@ func _hint(target: String) -> String:
 		"wait": "Tunggu pelanggan datang..." if model.waiting().is_empty() else "Tunggu sampai matang...",
 		"mushroom": "Ketuk Jamur.", "mint": "Ketuk Mint.", "stir": "Ketuk ADUK.",
 		"cauldron": "Ketuk kuali untuk membotolkan.", "bin": "Tong", "empty": "Kosongkan",
-		"customer": "Ketuk pelanggan untuk menyerahkan ramuan." if model.held != "" else "Ketuk pelanggan itu.",
+		"customer": "Ketuk pelanggan untuk menyerahkan ramuan." if model.held != "" or model.cauldrons[0].state == Cauldron.READY else "Ketuk pelanggan itu.",
 	}
 	if target != "":
 		return T.t(lines[target])

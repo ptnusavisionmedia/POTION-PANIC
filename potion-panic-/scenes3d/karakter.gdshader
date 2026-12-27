@@ -6,11 +6,8 @@ render_mode unshaded, cull_disabled;
 uniform float dim = 1.0;
 varying vec3 view_normal;
 varying vec3 obj_pos;
+varying vec3 lit_color;
 
-void vertex() {
-	view_normal = MODELVIEW_NORMAL_MATRIX * NORMAL;
-	obj_pos = VERTEX;
-}
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + vec3(0.11, 0.37, 0.73));
@@ -26,38 +23,8 @@ float noise(vec3 x) {
 		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
-void fragment() {
-	int kind = int(UV.x + 0.5);
-	vec3 p = obj_pos;
-	vec3 base = COLOR.rgb;
-	float luma = dot(base, vec3(0.30, 0.59, 0.11));
-	base = clamp(mix(vec3(luma), base, 0.90), 0.0, 1.0);  // sedikit diredam supaya nyaman di mata
-	float gloss = COLOR.a;
-	float shine = 0.0;
-
-	// detail lukisan tangan per bahan
-	if (kind == 2) {            // kayu: garis serat tegas
-		float warp = noise(p * vec3(1.2, 3.5, 3.5));
-		float grain = fract((p.y * 6.0 + p.z * 5.0) + warp * 2.6);
-		float w = min(fwidth(p.y * 6.0 + p.z * 5.0 + warp * 2.6), 0.5);  // tepi serat dihaluskan sesuai jarak
-		float tone = smoothstep(0.42 - w, 0.58 + w, abs(grain - 0.5) * 2.0);
-		float line = 1.0 - smoothstep(0.02, 0.05 + w, abs(grain - 0.90));
-		base *= 0.95 + 0.07 * tone - 0.14 * line * (1.0 - w);
-	} else if (kind == 5) {     // batu: bidang warna besar
-		base *= 0.95 + 0.08 * noise(p * 2.2);
-	} else if (kind == 8) {     // lantai: serat samar supaya benda di atasnya menonjol
-		float warp = noise(p * vec3(0.8, 3.0, 3.0));
-		float grain = fract((p.y * 3.0 + p.z * 2.6) + warp * 1.8);
-		float w = min(fwidth(p.y * 3.0 + p.z * 2.6 + warp * 1.8), 0.5);
-		base *= 1.0 - 0.08 * (1.0 - smoothstep(0.02, 0.07 + w, abs(grain - 0.88))) * (1.0 - w);
-	} else if (kind == 6) {     // kain: sapuan lembut
-		base *= 0.95 + 0.10 * noise(p * vec3(9.0, 4.0, 9.0));
-	} else if (kind == 3) {     // logam: pita pantulan
-		shine = 0.5 * smoothstep(0.45, 0.85, noise(p * vec3(1.6, 4.0, 1.6) + p.y));
-	}
-
-	vec3 v = normalize(-VERTEX);
-	vec3 n = normalize(view_normal);
+// pencahayaan toon: per piksel di PC, per titik model di HP (HEMAT)
+vec3 toon(vec3 base, vec3 n, vec3 v, float gloss, float shine, int kind) {
 	if (dot(n, v) < -0.2) {  // sisi belakang lembaran tipis
 		n = -n;
 	}
@@ -88,5 +55,54 @@ void fragment() {
 	float peak = max(col.r, max(col.g, col.b));
 	col *= peak > 0.68 ? (0.68 + (peak - 0.68) * 0.74) / peak : 1.0;
 
-	ALBEDO = mix(clamp(col, 0.0, 1.0), base, clamp(UV.y, 0.0, 1.0)) * dim;
+	return clamp(col, 0.0, 1.0);
+}
+
+void vertex() {
+	view_normal = MODELVIEW_NORMAL_MATRIX * NORMAL;
+	obj_pos = VERTEX;
+#ifdef HEMAT
+	float luma = dot(COLOR.rgb, vec3(0.30, 0.59, 0.11));
+	vec3 base = clamp(mix(vec3(luma), COLOR.rgb, 0.90), 0.0, 1.0);
+	vec3 v = normalize(-(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	lit_color = mix(toon(base, normalize(view_normal), v, COLOR.a, 0.0, int(UV.x + 0.5)), base, clamp(UV.y, 0.0, 1.0)) * dim;
+#endif
+}
+
+void fragment() {
+#ifdef HEMAT
+	ALBEDO = lit_color;
+#else
+	int kind = int(UV.x + 0.5);
+	vec3 p = obj_pos;
+	vec3 base = COLOR.rgb;
+	float luma = dot(base, vec3(0.30, 0.59, 0.11));
+	base = clamp(mix(vec3(luma), base, 0.90), 0.0, 1.0);  // sedikit diredam supaya nyaman di mata
+	float gloss = COLOR.a;
+	float shine = 0.0;
+
+	// detail lukisan tangan per bahan
+	if (kind == 2) {            // kayu: garis serat tegas
+		float warp = noise(p * vec3(1.2, 3.5, 3.5));
+		float grain = fract((p.y * 6.0 + p.z * 5.0) + warp * 2.6);
+		float w = min(fwidth(p.y * 6.0 + p.z * 5.0 + warp * 2.6), 0.5);  // tepi serat dihaluskan sesuai jarak
+		float tone = smoothstep(0.42 - w, 0.58 + w, abs(grain - 0.5) * 2.0);
+		float line = 1.0 - smoothstep(0.02, 0.05 + w, abs(grain - 0.90));
+		base *= 0.95 + 0.07 * tone - 0.14 * line * (1.0 - w);
+	} else if (kind == 5) {     // batu: bidang warna besar
+		base *= 0.95 + 0.08 * noise(p * 2.2);
+	} else if (kind == 8) {     // lantai: serat samar supaya benda di atasnya menonjol
+		float warp = noise(p * vec3(0.8, 3.0, 3.0));
+		float grain = fract((p.y * 3.0 + p.z * 2.6) + warp * 1.8);
+		float w = min(fwidth(p.y * 3.0 + p.z * 2.6 + warp * 1.8), 0.5);
+		base *= 1.0 - 0.08 * (1.0 - smoothstep(0.02, 0.07 + w, abs(grain - 0.88))) * (1.0 - w);
+	} else if (kind == 6) {     // kain: sapuan lembut
+		base *= 0.95 + 0.10 * noise(p * vec3(9.0, 4.0, 9.0));
+	} else if (kind == 3) {     // logam: pita pantulan
+		shine = 0.5 * smoothstep(0.45, 0.85, noise(p * vec3(1.6, 4.0, 1.6) + p.y));
+	}
+
+
+	ALBEDO = mix(toon(base, normalize(view_normal), normalize(-VERTEX), gloss, shine, kind), base, clamp(UV.y, 0.0, 1.0)) * dim;
+#endif
 }

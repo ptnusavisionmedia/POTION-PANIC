@@ -117,6 +117,8 @@ func _ready() -> void:
 	env.environment.background_mode = Environment.BG_COLOR
 	env.environment.background_color = Color("2B2140")
 	add_child(env)
+	if OS.has_feature("mobile") or "hemat" in OS.get_cmdline_user_args():
+		_lighten()
 	set_sharp(main.save.settings.sharp)
 	cam.position = Vector3(0, 7.2, 13.0)
 	add_child(cam)
@@ -133,6 +135,14 @@ func _ready() -> void:
 	var bench := spawn("bench")
 	add_child(bench)
 	warm_up()
+
+
+## HP: warna toon dihitung per titik model (bukan per piksel) dan tanpa pola serat. Di Galaxy A53
+## level paling ramai naik dari 35 ke 75 FPS. Model kecil di layar juga memakai versi yang lebih ringan.
+func _lighten() -> void:
+	var shader: Shader = preload("res://scenes3d/karakter.gdshader")
+	shader.code = shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define HEMAT")
+	get_viewport().mesh_lod_threshold = 4.0
 
 
 ## Jernih = tepi dihaluskan (berat untuk GPU); Mulus = tanpa penghalus, FPS lebih tinggi.

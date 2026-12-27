@@ -135,6 +135,19 @@ func test_level_rules() -> void:
 	check(m.score == 15 and m.held == "", "dibayar dan tangan kosong")
 	check(m.tap_customer(slot) == "none", "ketuk ulang tidak dibayar dua kali")
 
+	var quick := Level.new()
+	quick.setup(1, {})
+	for i in 40:
+		quick.tick(0.1)
+	var who: int = quick.waiting()[0]
+	quick.add_ingredient("mushroom")
+	quick.add_ingredient("mint")
+	quick.stir()
+	check(quick.tap_customer(who) == "selected", "belum matang: pelanggan hanya dipilih")
+	for i in 80:
+		quick.tick(0.1)
+	check(quick.tap_customer(who) == "served" and quick.held == "" and quick.cauldrons[0].items.is_empty(), "ramuan matang diserahkan langsung dari kuali")
+
 	var angry := Level.new()
 	angry.setup(5, {})
 	for i in 3000:

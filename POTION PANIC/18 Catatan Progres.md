@@ -95,6 +95,15 @@ Permintaan pemilik: tampilan stylized detail dan lebih berwarna; pelanggan dimod
 - Uji layar bisa dibagi: tambah huruf `a` atau `b` setelah folder gambar, boleh jalan bersamaan.
 - Kegagalan sesekali "salah racik memunculkan asap" ternyata soal waktu uji (delta dibatasi 0,1 dtk saat FPS rendah); uji kini menunggu kejadiannya.
 
+## Pembaruan 2026-12-27 (4): tombol medali
+Pemilik tidak suka tombol warna-warni berisi tulisan. Menggantikan "tombol permen" dan "warna menurut peran" di bagian (3).
+- **Medali bundar** (`ui_round`, dibuat dengan `_medal()` di `main.gd`): cincin emas, muka kayu, gambar besar, keterangan kecil di bawah. Dipakai untuk hampir semua tombol.
+- **Papan berukir** (`ui_button`): bingkai emas bersudut cekung. Hanya untuk aksi utama (MAIN, Buka Toko, Lanjut), kotak level, harga, dan bahasa.
+- Bahan: emas = aksi utama, kayu = lainnya, kayu merah = berbahaya, abu-abu = terkunci. Jangan tambah warna lain.
+- Ikon baru: aduk, kosongkan, api besar, tambah, kurang, centang, silang, lewati, bola dunia. Getar jadi sakelar geser.
+- Keterangan di atas perkamen memakai meta `ink` (teks gelap tanpa garis tepi).
+- `main.auto_pause` dimatikan saat uji: jendela uji yang kehilangan fokus dulu membuat game jeda dan uji gagal.
+
 ## Belum selesai
 - [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
 - [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.

@@ -11,12 +11,13 @@ const K := 2.0 * HALF_TAN / 720.0  # satuan dunia per piksel kanvas pada jarak 1
 const UI_DEPTH := 4.0
 const OVER_DEPTH := 2.6
 const INK := Color("24162B")
+const LOCKED := Color("54466E")
 const FONT = preload("res://assets/font/Ramuan.ttf")
 const GLOW = preload("res://scenes3d/cahaya.gdshader")
 const SHADOW = preload("res://scenes3d/bayang.gdshader")
 const CURTAIN = preload("res://scenes3d/tirai.gdshader")
 ## Tinggi titik (satuan 1/100) yang dipaskan ke tengah kotak, supaya potongan tebal tidak tampak bergeser.
-const FACE := {"button": 9.0, "ribbon": 8.0, "paper": 6.0, "panel": 4.0, "bubble": 4.0, "pill": 3.0, "dot": 3.0, "pad": 1.0}
+const FACE := {"button": 7.0, "round": 6.0, "ribbon": 8.0, "paper": 6.0, "panel": 4.0, "bubble": 4.0, "pill": 3.0, "dot": 3.0, "pad": 1.0}
 
 const CHAPTER_LOOK := [
 	{},
@@ -349,7 +350,7 @@ func _fx(id: String, color: Color) -> Node3D:
 
 ## Ukuran dasar potongan UI di benda.gd (1 satuan = 100 px).
 const PIECES := {"button": Vector2(2.0, 1.0), "panel": Vector2(2.4, 1.3), "paper": Vector2(4.0, 3.0),
-	"ribbon": Vector2(4.0, 0.9), "pill": Vector2(2.0, 0.56), "bubble": Vector2(2.4, 0.62), "dot": Vector2(0.3, 0.3), "pad": Vector2(1.0, 1.0),
+	"ribbon": Vector2(4.0, 0.9), "pill": Vector2(2.0, 0.56), "bubble": Vector2(2.4, 0.62), "dot": Vector2(0.3, 0.3), "round": Vector2(1.0, 1.0), "pad": Vector2(1.0, 1.0),
 	"bar_back": Vector2(2.0, 0.24), "bar_fill": Vector2(1.8, 0.14)}
 var sources := {}
 
@@ -359,7 +360,7 @@ func _piece(kind: String, px: Vector2, color: Color) -> Array:
 	var base: Vector2 = PIECES[kind]
 	var target := px / 100.0
 	var s := minf(target.x / base.x, target.y / base.y)
-	if kind != "dot":  # titik bulat diperbesar utuh, yang lain direnggangkan
+	if not kind in ["dot", "round"]:  # yang bulat diperbesar utuh, yang lain direnggangkan
 		s = minf(1.0, s)
 	var size := target / s
 	var key := "%s|%.2f|%.2f|%s" % [kind, size.x, size.y, color.to_html(false)]
@@ -428,52 +429,81 @@ func slab(ctl: Control) -> void:
 	twin.add_child(body)
 	if text:
 		twin.add_child(text)
-	var state := {"size": Vector2.ZERO, "press": 0.0, "color": Color(0, 0, 0, 0), "base": 1.0, "icon": "", "iconnode": null}
+	var state := {"size": Vector2.ZERO, "press": 0.0, "color": Color(0, 0, 0, 0), "base": 1.0, "icon": "", "iconnode": null, "medal": null}
 	if ctl is Button:
 		ctl.pressed.connect(func(): state.press = 1.0)
 	twin.sync = func():
 		var color: Color = ctl.get_meta("color", Color("3B3157"))
 		if ctl is Button and ctl.disabled:
-			color = Color("5E4C94")
+			color = LOCKED
+		var tall := ctl.size.y
+		var caption: bool = kind == "round" and ctl is Button and ctl.text != ""
+		var wide := minf(ctl.size.x, tall - (18.0 if caption else 0.0))  # garis tengah medali
+		var raise := (tall - wide) / 2.0 if kind == "round" else 0.0
 		if ctl.size != state.size or color != state.color:
 			state.size = ctl.size
 			state.color = color
-			twin.unit = ctl.size.y
-			var made := _piece(kind, ctl.size, color)
+			twin.unit = tall
+			var made := _piece(kind, Vector2(wide, wide) if kind == "round" else ctl.size, color)
 			body.mesh = made[0]
 			state.base = made[1]
 		state.press = maxf(0.0, state.press - get_process_delta_time() * 6.0)
+		var sink: float = state.press * 9.0
 		var face: float = FACE.get(kind, 0.0) * state.base / 100.0
-		body.position = twin.centred(face) - Vector3(0, 0, face + state.press * 9.0)
+		body.position = twin.centred(face) + Vector3(0, raise, -face - sink)
 		body.scale = Vector3(1.0 - state.press * 0.03, 1.0 - state.press * 0.05, 1.0) * state.base
 		if ctl.modulate != Color.WHITE:
 			twin.scale *= 1.0 + 0.04 * sin(clock * 9.0)
 		elif ctl.has_meta("pulse"):
 			twin.scale *= 1.0 + 0.022 * sin(clock * 3.4)
-		var push := 0.0  # ikon di kiri menggeser teks ke kanan
 		var icon: String = ctl.get_meta("icon", "")
 		if icon != state.icon:
 			state.icon = icon
 			if state.iconnode:
 				state.iconnode.queue_free()
-			state.iconnode = spawn(icon)
+			state.iconnode = _build(icon)
+			_fit_box(state.iconnode, Vector2.ONE)
 			twin.add_child(state.iconnode)
+		var push := 0.0  # ikon di kiri menggeser teks ke kanan
 		if state.iconnode:
-			var tall: float = minf(ctl.size.y * 0.46, 56.0)
-			var beside: bool = ctl is Button and ctl.text != ""
-			if beside:
-				push = tall * 0.95
-			state.iconnode.scale = Vector3.ONE * tall
-			state.iconnode.position = twin.centred(26.0) + Vector3(tall * 0.62 + 16.0 - ctl.size.x / 2.0 if beside else 0.0, -tall / 2.0, -state.press * 9.0)
+			var side := wide * 0.54
+			var at := Vector3(0, raise, 0)
+			if kind != "round" and ctl is Button and ctl.text != "":
+				var big := tall * 0.86
+				side = big * 0.50
+				at.x = big * 0.42 - ctl.size.x / 2.0
+				push = big * 0.80
+				if ctl.size.x < 220.0:  # papan kecil: ikon saja, tanpa medali
+					side = tall * 0.40
+					at.x = 24.0 + side / 2.0 - ctl.size.x / 2.0
+					push = side + 4.0
+				elif state.medal == null:
+					state.medal = _part()
+					twin.add_child(state.medal)
+				if state.medal:
+					var made := _piece("round", Vector2(big, big), Color("5A2C1E"))
+					state.medal.mesh = made[0]
+					state.medal.scale = Vector3.ONE * float(made[1])
+					state.medal.position = twin.centred(14.0) + at - Vector3(0, 0, sink)
+			state.iconnode.scale = Vector3.ONE * side
+			state.iconnode.position = twin.centred(30.0) + at - Vector3(0, 0, sink)
 		if text:
 			text.text = ctl.text
-			text.position = twin.centred(24.0) + Vector3(push / 2.0, 2.0, -state.press * 9.0)
-			text.width = ctl.size.x - 28.0 - push
-			text.font_size = _fit_font(ctl.text, Vector2(text.width, ctl.size.y - 18.0), ctl.get_theme_font_size("font_size"))
-			var light: bool = color.get_luminance() > 0.5 and not ctl.disabled
-			text.modulate = Color("4A1F3A") if light else Color("FFF8E8")
+			var room := Vector2(ctl.size.x - 40.0 - push, tall - 22.0)
+			var light: bool = color.get_luminance() > 0.5 and not ctl.disabled and not caption
+			if caption:
+				room = Vector2(ctl.size.x, 26.0)
+				text.position = twin.centred(40.0) + Vector3(0, 11.0 - tall / 2.0, 0)
+			else:
+				text.position = twin.centred(24.0) + Vector3(push / 2.0, 1.0, -sink)
+			text.width = room.x
+			text.font_size = _fit_font(ctl.text, room, ctl.get_theme_font_size("font_size"))
+			text.modulate = Color("5A2408") if light else Color("FFF1D0")
 			text.outline_size = 0 if light else 9
-			text.outline_modulate = color.darkened(0.62)
+			if ctl.has_meta("ink"):  # keterangan di atas perkamen
+				text.modulate = Color("4A2140")
+				text.outline_size = 0
+			text.outline_modulate = Color("2B1452") if caption else color.darkened(0.7)
 	twin.place()
 
 var sizes := {}

@@ -20,6 +20,7 @@ const GLOW := ["shine", "lamp", "moon", "c5AF0E0"]
 var m: Bentuk = Bentuk.new()
 var remap := {}
 var dim := 1.0
+var force_surface := -1.0  # >= 0 memaksa jenis bahan (untuk muka tombol)
 
 
 static func V(x: float, y: float, z: float) -> Vector3:
@@ -45,7 +46,7 @@ func col(name: String) -> Color:
 	elif id.length() == 7 and id.begins_with("c"):
 		c = Color(id.substr(1))
 	m.glow = 0.8 if id in GLOW else 0.0
-	m.surface = _surface(id)
+	m.surface = _surface(id) if force_surface < 0.0 else force_surface
 	return Color(c.r * dim, c.g * dim, c.b * dim)
 
 
@@ -776,12 +777,45 @@ func _tone(tint: String, light: float) -> String:
 	return "c" + (c.lightened(light) if light > 0.0 else c.darkened(-light)).to_html(false)
 
 
-## Tombol permen: garis luar gelap, bibir bawah tebal, muka mengilap.
+## Muka tombol: emas polos untuk aksi utama, abu-abu untuk yang terkunci, sisanya kayu.
+func _face(loop: Array, back: float, front: float, tint: String, bevel: float) -> void:
+	force_surface = {"cffc02e": 0.0, "c54466e": 0.0}.get(tint, 2.0)
+	prism([loop], back, front, tint, bevel)
+	force_surface = -1.0
+
+
+## Papan bersudut cekung.
+static func _plaque(w: float, h: float, r: float) -> Array:
+	var out: Array = []
+	var corners := [[1, 1], [-1, 1], [-1, -1], [1, -1]]
+	for k in 4:
+		out += arc(corners[k][0] * w / 2.0, corners[k][1] * h / 2.0, r, r, 270 + 90 * k, 180 + 90 * k, 6)
+	return out
+
+
+## Papan berukir berbingkai emas dengan permata di sudut.
 func ui_button(tint: String) -> void:
-	prism([rrect(2.00, 1.00, 0.27)], -0.14, -0.03, INK, 0.03)
-	prism([rrect(1.91, 0.91, 0.235)], -0.05, 0.05, _tone(tint, -0.36), 0.03)
-	prism([rrect(1.91, 0.80, 0.235, 0, 0.055)], 0.03, 0.14, tint, 0.045)
-	prism([rrect(1.62, 0.085, 0.042, 0, 0.355)], 0.12, 0.146, _tone(tint, 0.45), 0.008)
+	for x in [-0.93, 0.93]:
+		for z in [-0.43, 0.43]:
+			E(x, 0.05, z, [0.125, 0.05, 0.125], INK)
+			E(x, -0.03, z, [0.085, 0.07, 0.085], "gold")
+	force_surface = 0.0
+	prism([_plaque(2.02, 1.02, 0.17)], -0.16, -0.03, INK, 0.03)
+	prism([_plaque(1.94, 0.94, 0.18)], -0.06, 0.07, "gold", 0.045)
+	prism([_plaque(1.77, 0.77, 0.17)], 0.03, 0.074, INK, 0.006)
+	_face(_plaque(1.71, 0.71, 0.17), 0.04, 0.10, tint, 0.022)
+
+
+## Medali bundar: cincin emas, empat mutiara, muka kayu atau emas.
+func ui_round(tint: String) -> void:
+	force_surface = 0.0
+	prism([circle(0.50, 0, -0.02, 40)], -0.16, -0.04, INK, 0.03)
+	prism([circle(0.475, 0, 0, 40)], -0.07, 0.07, "gold", 0.045)
+	prism([circle(0.385, 0, 0, 40)], 0.03, 0.074, INK, 0.005)
+	_face(circle(0.362, 0, 0, 40), 0.04, 0.09, tint, 0.02)
+	prism([arc(0, 0, 0.325, 0.325, 35, 145, 12) + arc(0, 0.03, 0.27, 0.235, 145, 35, 12)], 0.07, 0.094, _tone(tint, 0.22), 0.002)
+	for a in [45, 135, 225, 315]:
+		E(cos(deg_to_rad(a)) * 0.43, -0.075, sin(deg_to_rad(a)) * 0.43, [0.032, 0.025, 0.032], "cream")
 
 
 ## Tempat ikon: cekungan polos.
@@ -883,6 +917,69 @@ func ico_lock() -> void:
 
 func ico_back() -> void:
 	prism([[[-0.52, 0.5], [-0.06, 0.94], [-0.06, 0.66], [0.48, 0.66], [0.48, 0.34], [-0.06, 0.34], [-0.06, 0.06]]], 0.0, 0.16, "cream", 0.05)
+
+
+func ico_plus() -> void:
+	prism([[[-0.12, 0.06], [0.12, 0.06], [0.12, 0.38], [0.44, 0.38], [0.44, 0.62], [0.12, 0.62], [0.12, 0.94], [-0.12, 0.94],
+		[-0.12, 0.62], [-0.44, 0.62], [-0.44, 0.38], [-0.12, 0.38]]], 0.0, 0.16, "cream", 0.04)
+
+
+func ico_minus() -> void:
+	prism([rrect(0.88, 0.24, 0.05, 0, 0.5)], 0.0, 0.16, "cream", 0.04)
+
+
+func ico_check() -> void:
+	prism([[[-0.46, 0.46], [-0.28, 0.64], [-0.10, 0.44], [0.32, 0.92], [0.50, 0.75], [-0.09, 0.10]]], 0.0, 0.16, "cFFF6DC", 0.04)
+
+
+func ico_cross() -> void:
+	var pts: Array = []
+	for k in 4:  # tanda tambah diputar 45 derajat
+		var a := k * PI / 2.0
+		for p in [[0.12, 0.12], [0.12, 0.52], [-0.12, 0.52]]:
+			var q := Vector2(p[0], p[1]).rotated(a + PI / 4.0)
+			pts.append([q.x, 0.5 + q.y])
+	prism([pts], 0.0, 0.16, "cream", 0.04)
+
+
+func ico_skip() -> void:
+	for x in [-0.46, 0.02]:
+		prism([[[x, 0.10], [x + 0.46, 0.5], [x, 0.90]]], 0.0, 0.16, "cream", 0.05)
+
+
+## Kuali kecil dengan sendok pengaduk.
+func ico_stir() -> void:
+	_pot_small()
+	tube([[-0.02, -0.12, 0.74], [0.16, -0.12, 1.02], [0.36, -0.12, 1.30]], 0.06, "wood_light")
+	E(0.38, -0.12, 1.33, 0.085, "gold")
+
+
+## Kuali miring yang menumpahkan isinya.
+func ico_empty() -> void:
+	_pot_small()
+	var tilt := Basis(Vector3(0, 0, 1), deg_to_rad(68))
+	for k in m.verts.size():
+		m.verts[k] = tilt * (m.verts[k] - Vector3(0, 0.45, 0)) + Vector3(0.18, 0.80, 0)
+		m.normals[k] = tilt * m.normals[k]
+	_teardrop(0.40, 0.13, "c5AF0E0", 0.0, V(-0.36, -0.1, 0.22), 16)
+	_teardrop(0.26, 0.09, "c5AF0E0", 0.0, V(-0.18, -0.1, 0.02), 14)
+
+
+## Api besar: tiga lidah.
+func ico_fire_big() -> void:
+	fx_flame()
+	for s in [-1.0, 1.0]:
+		var first: int = m.verts.size()
+		_teardrop(0.68, 0.20, "cFF9A2E", 0.10 * s, V(0.30 * s, -0.05, 0.0), 18)
+		for k in range(first, m.uvs.size()):
+			m.uvs[k] = Vector2(0, 0.85)
+
+
+func ico_globe() -> void:
+	E(0, 0, 0.5, 0.42, "c3FA8FF", 0.7)
+	for p in [[-0.18, 0.64, 0.17, 0.12], [0.16, 0.42, 0.14, 0.19], [-0.16, 0.30, 0.11, 0.08]]:
+		E(p[0], -0.30, p[1], [p[2], 0.10, p[3]], "green")
+	torus(0, 0, 0.5, 0.47, 0.035, "gold", turn(PI / 2.0, 0, 0.5))
 
 
 func ico_hammer() -> void:

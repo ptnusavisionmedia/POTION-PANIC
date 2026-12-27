@@ -73,6 +73,7 @@ func run() -> void:
 
 
 func part_a() -> void:
+	main.auto_pause = false
 	await shot("01_judul.png")
 	press(main.ui.play)
 	check(not main.ui.level1.disabled and main.ui.level2.disabled, "awalnya hanya level 1 terbuka")
@@ -134,6 +135,7 @@ func part_a() -> void:
 
 
 func part_b() -> void:
+	main.auto_pause = false
 	main.save.upgrades = {"cauldron": 2, "book": 1}
 	main.start_level(6)
 	Engine.time_scale = 4.0
@@ -153,6 +155,8 @@ func part_b() -> void:
 	main.start_level(12)
 	Engine.time_scale = 6.0
 	await wait(70.0)
+	await shot("08_level12.png")
+	main.model.cauldrons[0].heat = "high"
 	await shot("08_level12.png")
 	main.show_book()
 	await shot("08b_buku.png")

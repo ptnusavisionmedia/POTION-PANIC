@@ -336,6 +336,13 @@ Permintaan: kiri-kanan di HP kosong, tampilan diperbesar; meja jangan terpotong 
 - Kartu membesar kalau resepnya sedikit (1-3).
 - Uji aturan 294 lulus, uji tombol dan layar tanpa gagal, dicek di A53.
 
+## Pembaruan 2026-12-27 (25): perbaikan barisan antre
+
+- Cacat: orang di barisan belakang muncul sejak detik pertama level dan diam saja.
+- Sekarang barisan kosong di awal, baru datang satu per satu (sambil berjalan) kalau meja layan penuh, dan berkurang saat yang terdepan maju (`_refresh_line` di `main.gd`).
+- Di layar yang agak sempit, zoom dikurangi supaya tulisan "Tangan kosong" tidak terpotong.
+- Uji aturan 294 lulus, uji tombol dan layar tanpa gagal.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

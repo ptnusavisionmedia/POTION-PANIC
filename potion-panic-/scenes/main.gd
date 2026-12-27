@@ -9,6 +9,7 @@ const Audio = preload("res://scenes/audio.gd")
 const Panggung = preload("res://scenes3d/panggung.gd")
 
 const SIZE := Vector2(1280, 720)
+const LINE_GAP := 2.5  # jeda antar orang yang bergabung ke barisan
 const PLAY_ZOOM := 1.17  # layar lebar: permainan diperbesar sampai hampir memenuhi lebar
 const TABLE := 0.45  # sama dengan panggung.TABLE_Y
 const INK := Color("24162B")
@@ -194,7 +195,7 @@ func _center() -> void:
 			area = Rect2(safe.position * k, safe.size * k).intersection(area)
 	var zoom: float = minf(1.0, minf(area.size.x / SIZE.x, area.size.y / SIZE.y))
 	if ui.get("screen_name", "") == "play" and zoom >= 1.0:
-		zoom = minf(PLAY_ZOOM, area.size.x / SIZE.x)  # atas-bawah dipotong: lihat _edge()
+		zoom = maxf(1.0, minf(PLAY_ZOOM, area.size.x / (SIZE.x + 24.0)))  # tepi kanan diberi sisa untuk tulisan; atas-bawah dipotong: lihat _edge()
 	stage.set_view_zoom(maxf(1.0, zoom))
 	screen.scale = Vector2(zoom, zoom)
 	screen.position = (area.position + (area.size - SIZE * zoom) / 2.0).floor()
@@ -665,11 +666,15 @@ func start_level(n: int) -> void:
 	pin_slot = -1
 	pin_key = ""
 	ui["pin"] = null
-	# barisan yang masih menunggu, berdiri di belakang pelanggan yang dilayani
+	# barisan yang menunggu di belakang: baru datang kalau meja layan penuh
 	ui["line"] = []
+	ui["line_since"] = []  # kapan tiap orang di barisan datang
+	ui["line_queue"] = model.queue.size()
 	var half: float = model.slots.size() * 130.0
 	for x in [640.0 - half - 30.0, 640.0 + half + 30.0, 640.0, 640.0 - half + 260.0, 640.0 + half - 260.0]:
-		ui.line.append(_image(screen, Rect2(x - 75, 130, 150, 240), "", "z", -4.6, 5.2))
+		var spot := _image(screen, Rect2(x - 75, 130, 150, 240), "", "z", -4.6, 5.2)
+		spot.set_meta("home", spot.position.x)
+		ui.line.append(spot)
 	var top := _edge()
 	ui["customers"] = []
 	var count: int = model.slots.size()
@@ -1108,9 +1113,7 @@ func _refresh() -> void:
 
 
 func _refresh_customers() -> void:
-	var crowd: int = mini(ui.line.size(), mini(model.queue.size(), (model.number + 1) / 2))
-	for k in ui.line.size():
-		_show(ui.line[k], "customer_%s_idle" % model.queue[k].customer if k < crowd else "")
+	_refresh_line()
 	for i in model.slots.size():
 		var w: Dictionary = ui.customers[i]
 		var c = model.slots[i]
@@ -1134,6 +1137,27 @@ func _refresh_customers() -> void:
 		var ratio: float = c.left / c.max
 		w.bar.value = ratio
 		w.bar.set_meta("color", Color("5FE070") if ratio > 0.6 else (Color("FFC53A") if ratio >= 0.3 else Color("FF4A5E")))
+
+
+## Orang di barisan datang satu per satu sambil berjalan, dan maju saat ada tempat kosong.
+func _refresh_line() -> void:
+	var since: Array = ui.line_since
+	while ui.line_queue > model.queue.size():  # yang terdepan sudah maju ke meja
+		ui.line_queue -= 1
+		since.pop_front()
+	var cap: int = 0 if model.tutorial else mini(ui.line.size(), mini(model.queue.size(), (model.number + 1) / 2))
+	since.resize(mini(since.size(), cap))
+	var full: bool = model.slots.all(func(s): return s != null)
+	if full and since.size() < cap and (since.is_empty() or model.elapsed - since[-1] >= LINE_GAP):
+		since.append(model.elapsed)
+	for k in ui.line.size():
+		var pic: Control = ui.line[k]
+		if k >= since.size():
+			_show(pic, "")
+			continue
+		var left: float = clampf(1.0 - (model.elapsed - since[k]) / Level.ARRIVE_TIME, 0.0, 1.0)
+		pic.position.x = pic.get_meta("home") - left * 140.0
+		_show(pic, "customer_%s_%s" % [model.queue[k].customer, "walk" if left > 0.0 else "idle"])
 
 
 func _refresh_cauldrons() -> void:

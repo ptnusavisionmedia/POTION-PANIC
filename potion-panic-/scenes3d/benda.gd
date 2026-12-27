@@ -578,12 +578,6 @@ func ui_ribbon(tint: String) -> void:
 		prism([rrect(3.16, 0.035, 0.017, 0, z)], 0.07, 0.105, "gold", 0.008)
 
 
-func ui_pill(tint: String) -> void:
-	prism([rrect(2.00, 0.56, 0.28, 0, -0.01)], -0.10, -0.03, INK, 0.02)
-	prism([rrect(1.95, 0.51, 0.255)], -0.05, 0.05, "gold", 0.03)
-	prism([rrect(1.86, 0.42, 0.21)], 0.02, 0.058, tint, 0.008)
-
-
 ## Balon pesanan pelanggan. Ekornya di tengah, jadi ukurannya tidak direnggangkan.
 func ui_bubble(_tint: String) -> void:
 	prism([[[-0.17, -0.24], [0.17, -0.24], [0.0, -0.49]]], -0.09, 0.0, INK, 0.01)
@@ -605,17 +599,6 @@ func ui_panel(tint: String) -> void:
 	prism([rrect(2.34, 1.24, 0.22)], -0.06, 0.05, "gold", 0.03)
 	prism([rrect(2.25, 1.15, 0.18)], 0.02, 0.056, _tone(tint, -0.25), 0.006)
 	prism([rrect(2.19, 1.08, 0.15, 0, -0.01)], 0.03, 0.064, tint, 0.006)
-
-
-func ui_bar_back(_tint: String) -> void:
-	prism([rrect(2.00, 0.24, 0.12)], -0.08, 0.0, INK, 0.02)
-	prism([rrect(1.90, 0.15, 0.075)], -0.01, 0.02, "c4A3A8C", 0.006)
-
-
-func ui_bar_fill(tint: String) -> void:
-	var base := col(tint)
-	prism([rrect(1.80, 0.14, 0.07)], 0.02, 0.07, tint, 0.02)
-	prism([rrect(1.68, 0.032, 0.016, 0, 0.032)], 0.065, 0.078, "c" + base.lightened(0.28).to_html(false), 0.005)
 
 
 # ---------------------------------------------------------------- ikon

@@ -5,6 +5,7 @@ const Benda = preload("res://scenes3d/benda.gd")
 const Bentuk = preload("res://scenes3d/bentuk.gd")
 const Pelanggan = preload("res://scenes3d/pelanggan.gd")
 const Hidup = preload("res://scenes3d/hidup.gd")
+const BATANG = preload("res://scenes3d/batang.gdshader")
 var actors := {}  # cetakan pelanggan, dibangun sekali lalu digandakan
 
 const HALF_TAN := 0.315299  # tan(35°/2)
@@ -358,8 +359,7 @@ func _fx(id: String, color: Color) -> Node3D:
 
 ## Ukuran dasar potongan UI di benda.gd (1 satuan = 100 px).
 const PIECES := {"button": Vector2(2.0, 1.0), "panel": Vector2(2.4, 1.3), "paper": Vector2(4.0, 3.0),
-	"ribbon": Vector2(4.0, 0.9), "pill": Vector2(2.0, 0.56), "bubble": Vector2(2.4, 0.62), "dot": Vector2(0.3, 0.3), "round": Vector2(1.0, 1.0), "pad": Vector2(1.0, 1.0),
-	"bar_back": Vector2(2.0, 0.24), "bar_fill": Vector2(1.8, 0.14)}
+	"ribbon": Vector2(4.0, 0.9), "bubble": Vector2(2.4, 0.62), "dot": Vector2(0.3, 0.3), "round": Vector2(1.0, 1.0), "pad": Vector2(1.0, 1.0)}
 var sources := {}
 
 
@@ -452,9 +452,13 @@ func slab(ctl: Control) -> void:
 			state.size = ctl.size
 			state.color = color
 			twin.unit = tall
-			var made := _piece(kind, Vector2(wide, wide) if kind == "round" else ctl.size, color)
-			body.mesh = made[0]
-			state.base = made[1]
+			if kind == "pill":
+				_gauge(body, ctl.size + Vector2(4, 4), color)
+				state.base = 1.0
+			else:
+				var made := _piece(kind, Vector2(wide, wide) if kind == "round" else ctl.size, color)
+				body.mesh = made[0]
+				state.base = made[1]
 		state.press = maxf(0.0, state.press - get_process_delta_time() * 6.0)
 		var sink: float = state.press * 9.0
 		var face: float = FACE.get(kind, 0.0) * state.base / 100.0
@@ -566,31 +570,44 @@ func text(ctl: Label) -> void:
 	twin.place()
 
 
+## Quad berukuran "px" yang digambar batang.gdshader.
+func _gauge(node: MeshInstance3D, px: Vector2, color: Color) -> ShaderMaterial:
+	var mesh := node.mesh as QuadMesh
+	if mesh == null:
+		mesh = QuadMesh.new()
+		node.mesh = mesh
+		var m := ShaderMaterial.new()
+		m.shader = BATANG
+		node.material_override = m
+	mesh.size = px
+	var material := node.material_override as ShaderMaterial
+	material.set_shader_parameter("ukuran", px)
+	material.set_shader_parameter("warna", color)
+	return material
+
+
+## Meta "color" = warna cairan, "takik" = garis batas, "icon" = lambang di ujung kiri.
 func bar(ctl: ProgressBar) -> void:
 	var twin := _twin(ctl, "ui", 0.05)
 	twin.unit = maxf(1.0, ctl.size.y)
-	var back := _part()
-	var fill := _part()
-	var made := _piece("bar_back", ctl.size + Vector2(16, 8), Color("3B3157"))
-	back.mesh = made[0]
-	back.scale = Vector3.ONE * float(made[1])
-	var tint := Color("5FE070")
-	twin.add_child(back)
-	twin.add_child(fill)
-	fill.position.z = 7.0
-	var wide := ctl.size.x - 14.0
-	var state := {"color": Color(0, 0, 0, 0), "base": 1.0}
+	var body := MeshInstance3D.new()
+	twin.add_child(body)
+	var px := ctl.size + Vector2(14, 8)
+	var material := _gauge(body, px, Color("5FE070"))
+	material.set_shader_parameter("takik", 1.0 if ctl.has_meta("takik") else 0.0)
+	var icon: Node3D = null
+	if ctl.has_meta("icon"):
+		icon = _build(ctl.get_meta("icon"))
+		_fit_box(icon, Vector2.ONE)
+		twin.add_child(icon)
 	twin.sync = func():
-		var color: Color = ctl.get_meta("color", tint)
-		if color != state.color:
-			state.color = color
-			var piece := _piece("bar_fill", Vector2(wide, ctl.size.y * 0.66), color)
-			fill.mesh = piece[0]
-			state.base = piece[1]
-		fill.visible = ctl.value > 0.001
-		var u := clampf(ctl.value, 0.06, 1.0)
-		fill.scale = Vector3(u, 1.0, 1.0) * float(state.base)
-		fill.position.x = -wide * (1.0 - u) / 2.0
+		var color: Color = ctl.get_meta("color", Color("5FE070"))
+		material.set_shader_parameter("warna", color)
+		material.set_shader_parameter("isi", clampf(ctl.value, 0.0, 1.0))
+		if icon:
+			var low: bool = ctl.value < 0.3 and ctl.value > 0.0
+			icon.scale = Vector3.ONE * px.y * 1.5 * (1.0 + (0.14 * absf(sin(clock * 7.0)) if low else 0.03 * sin(clock * 2.5)))
+			icon.position = twin.centred(20.0) + Vector3(-px.x / 2.0 + 5.0, 1.0, 0)
 	twin.place()
 
 func dim(ctl: ColorRect) -> void:

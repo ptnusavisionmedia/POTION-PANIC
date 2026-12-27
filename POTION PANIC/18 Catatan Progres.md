@@ -135,6 +135,13 @@ Pemilik tidak suka tombol warna-warni berisi tulisan. Menggantikan "tombol perme
 - Kode ikon lama di `benda.gd` dihapus. Bentuk tombol, papan, dan pita tidak diubah.
 - Uji: logika 282 lulus, uji layar 0 gagal, FPS PC sama (Jernih 34, Mulus 59). Belum diuji di HP.
 
+## Pembaruan 2026-12-27 (9): batang indikator dan kapsul baru
+
+- `scenes3d/batang.gdshader` menggambar semua kapsul (papan nama, papan angka, petunjuk) dan batang indikator: bingkai emas timbul, isi mengilap dengan garis bergerak dan gelembung, permata di ujung papan besar.
+- Batang kesabaran pelanggan diberi ikon hati (berdenyut bila hampir habis) dan garis batas di 30% dan 60%.
+- Model lama `ui_pill`, `ui_bar_back`, `ui_bar_fill` dihapus.
+- Uji: logika 282 lulus, uji layar 0 gagal, FPS PC: Jernih 34, Mulus 57. Belum diuji di HP.
+
 ## Belum selesai
 - [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
 - [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.

@@ -272,8 +272,10 @@ func _recipe_row(parent: Control, at: Vector2, id: String, level: int) -> void:
 		_ink(parent, Rect2(at + Vector2(448, 0), Vector2(56, 54)), T.t("besar" if high else "kecil"), 17)
 
 
-func _bar(parent: Control, rect: Rect2) -> ProgressBar:
+func _bar(parent: Control, rect: Rect2, extra := {}) -> ProgressBar:
 	var p := ProgressBar.new()
+	for key in extra:
+		p.set_meta(key, extra[key])
 	p.position = rect.position
 	p.size = rect.size
 	p.show_percentage = false
@@ -565,7 +567,7 @@ func start_level(n: int) -> void:
 		w["order"] = _ink(bubble, Rect2(64, 2, 164, 56), "", 21)
 		w["tag"] = _panel(screen, Rect2(x + 47, 349, 150, 32), Color("35207A"), "pill", 0.0)
 		w["who"] = _label(screen, Rect2(x + 47, 351, 150, 28), "", 19)
-		w["bar"] = _bar(screen, Rect2(x + 22, 384, 200, 18))
+		w["bar"] = _bar(screen, Rect2(x + 26, 386, 196, 18), {"icon": "heart", "takik": true})
 
 	_panel(screen, Rect2(12, 8, 216, 56), Color("35207A"), "pill")
 	_icon(screen, Vector2(46, 36), 46, "ico_angry")

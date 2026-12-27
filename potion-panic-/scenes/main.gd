@@ -9,7 +9,7 @@ const Audio = preload("res://scenes/audio.gd")
 const Panggung = preload("res://scenes3d/panggung.gd")
 
 const SIZE := Vector2(1280, 720)
-var edge := 0.0  # sisa lebar di tiap sisi pada layar yang lebih lebar dari 16:9
+const TABLE := 0.45  # sama dengan panggung.TABLE_Y
 const INK := Color("24162B")
 const CREAM := Color("FFF4DC")
 const BROWN := Color("4A2340")  # teks di atas perkamen
@@ -194,7 +194,6 @@ func _center() -> void:
 	var zoom: float = minf(1.0, minf(area.size.x / SIZE.x, area.size.y / SIZE.y))
 	screen.scale = Vector2(zoom, zoom)
 	screen.position = (area.position + (area.size - SIZE * zoom) / 2.0).floor()
-	edge = floorf(maxf(0.0, area.size.x / zoom - SIZE.x) / 2.0)
 
 
 ## Ganti model 3D yang ditampilkan node ini.
@@ -641,6 +640,11 @@ func start_level(n: int) -> void:
 	pin_slot = -1
 	pin_key = ""
 	ui["pin"] = null
+	# barisan yang masih menunggu, berdiri di belakang pelanggan yang dilayani
+	ui["line"] = []
+	var half: float = model.slots.size() * 130.0
+	for x in [640.0 - half - 30.0, 640.0 + half + 30.0, 640.0, 640.0 - half + 260.0, 640.0 + half - 260.0]:
+		ui.line.append(_image(screen, Rect2(x - 75, 130, 150, 240), "", "z", -4.6, 5.2))
 	ui["customers"] = []
 	var count: int = model.slots.size()
 	for i in count:
@@ -648,7 +652,7 @@ func start_level(n: int) -> void:
 		var root := _button(screen, Rect2(x + 8, 70, 244, 320), "", Color(0, 0, 0, 0), _tap_customer.bind(i), 22, "")
 		for state in ["normal", "hover", "focus", "pressed"]:
 			root.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		var pic := _image(root, Rect2(22, -7, 200, 320), "", "z", -2.9, 5.15)
+		var pic := _image(root, Rect2(22, -40, 200, 320), "", "z", -2.9, 5.7)
 		ui.customers.append({"button": root, "pic": pic})
 	for i in count:
 		var w: Dictionary = ui.customers[i]
@@ -682,75 +686,67 @@ func start_level(n: int) -> void:
 	ui["hint_box"] = _panel(screen, Rect2(270, 412, 600, 38), PINK, "pill", 0.05)
 	ui["hint"] = _label(screen, Rect2(290, 412, 560, 38), "", 21)
 
+	stage.table(_area(Rect2(26, 444, 656, 236)))
+	# pajangan di atas meja layan supaya toko terasa padat
+	for deco in [[30, "potion_r02"], [78, "potion_r03"], [150, "potion_r05"], [1094, "potion_r06"], [1168, "potion_r04"], [1216, "potion_r01"]]:
+		_image(screen, Rect2(deco[0], 276, 50, 64), deco[1], "y", 1.0, 1.25)
 	ui["ingredients"] = {}
 	ui["ingredient_pics"] = {}
 	var k := 0
 	for id in model.shelf:
 		var info: Dictionary = Data.INGREDIENTS[id]
 		var open: bool = model.ingredient_unlocked(id)
-		var b := _button(screen, Rect2(_shelf_pos(k), Vector2(96, 96)), "", Color(0, 0, 0, 0), _add.bind(id), 24, "")
+		var b := _button(screen, Rect2(_shelf_pos(k), Vector2(106, 106)), "", Color(0, 0, 0, 0), _add.bind(id), 24, "")
 		for state in ["normal", "hover", "focus", "pressed", "disabled"]:
 			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		b.disabled = not open
-		ui.ingredient_pics[id] = _image(b, Rect2(0, 0, 96, 96), "crate_ing_" + id if open else "crate_locked", "y", 0.0, 1.45)
-		_label(b, Rect2(-4, 80, 104, 24), T.t(info.name) if open else "?", 17)
+		ui.ingredient_pics[id] = _image(b, Rect2(0, 0, 106, 106), "crate_ing_" + id if open else "crate_locked", "y", TABLE, 1.6)
+		_label(b, Rect2(-1, 88, 108, 24), T.t(info.name) if open else "?", 17)
 		ui.ingredients[id] = b
 		k += 1
-	var board := _button(screen, Rect2(540, 428, 112, 176), "", Color(0, 0, 0, 0), _tap_board, 20, "")
+	var board := _button(screen, Rect2(562, 478, 112, 176), "", Color(0, 0, 0, 0), _tap_board, 20, "")
 	_clear_style(board)
-	_image(board, Rect2(0, 20, 112, 110), "prop_board", "y", 0.0, 1.5)
+	_image(board, Rect2(0, 20, 112, 110), "prop_board", "y", TABLE, 1.5)
 	ui["board"] = board
-	ui["board_item"] = _image(board, Rect2(22, 16, 68, 80), "", "y", 0.18, 1.3)
+	ui["board_item"] = _image(board, Rect2(22, 16, 68, 80), "", "y", TABLE + 0.18, 1.3)
 	ui.board_item.set_meta("vfx", true)
 	ui["board_text"] = _label(board, Rect2(0, 128, 112, 48), "", 18)
 
 	ui["cauldrons"] = []
+	var middle := maxf(860.0, 690.0 + model.cauldrons.size() * 72.0)  # kuali di sebelah kanan meja
+	var side := minf(1220.0, middle + 305.0)  # kolom tombol menempel di sebelah kuali
 	for i in model.cauldrons.size():
-		var b := _button(screen, Rect2(668 + i * 158, 428, 150, 172), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20, "")
+		var b := _button(screen, Rect2(middle - model.cauldrons.size() * 72.0 + i * 144.0, 414, 144, 172), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20, "")
 		_clear_style(b)
-		var pic := _image(b, Rect2(8, 6, 134, 150), "cauldron_empty", "y", 0.0, 2.5)
+		var pic := _image(b, Rect2(-6, -10, 154, 175), "cauldron_empty", "y", 0.0, 2.5)
 		var items: Array = []
 		for j in 3:
 			items.append(_image(b, Rect2(16 + j * 40, -10, 38, 46)))
 		var tag := _panel(b, Rect2(11, 100, 128, 30), Color("35207A"), "pill", 0.02)
 		ui.cauldrons.append({"button": b, "pic": pic, "items": items, "tag": tag, "text": _label(b, Rect2(-4, 92, 158, 50), "", 18), "bar": _bar(b, Rect2(14, 158, 122, 12))})
-	ui["heat"] = _medal(screen, Vector2(743, 603), 82, "ico_fire", " ", WOOD, _call_model.bind("toggle_heat", "heat"), "")
+	ui["heat"] = _medal(screen, Vector2(middle - 150.0, 603), 82, "ico_fire", " ", WOOD, _call_model.bind("toggle_heat", "heat"), "")
 	ui["heat"].visible = n >= 4
-	ui["stir"] = _medal(screen, Vector2(901, 600), 87, "ico_stir", T.t("ADUK"), GOLD, _call_model.bind("stir", "stir"), "", 22)
-	ui["empty"] = _medal(screen, Vector2(1059, 603), 82, "ico_empty", T.t("Kosongkan"), WOOD, _call_model.bind("empty_cauldron", "empty"), "")
+	ui["stir"] = _medal(screen, Vector2(middle, 600), 87, "ico_stir", T.t("ADUK"), GOLD, _call_model.bind("stir", "stir"), "", 22)
+	ui["empty"] = _medal(screen, Vector2(middle + 150.0, 603), 82, "ico_empty", T.t("Kosongkan"), WOOD, _call_model.bind("empty_cauldron", "empty"), "")
 
-	var hand := _medal(screen, Vector2(1206, 356), 98, "", " ", Color("4A2A5E"), func(): pass, "", 17)
+	var hand := _medal(screen, Vector2(side, 356), 98, "", " ", Color("4A2A5E"), func(): pass, "", 17)
 	ui["hand"] = hand
 	ui["hand_pic"] = _image(hand, Rect2(42, 20, 64, 70))
-	ui["bin"] = _medal(screen, Vector2(1206, 492), 78, "bin", T.t("Tong"), WOOD, _call_model.bind("discard", "bin"), "")
-	ui["book"] = _medal(screen, Vector2(1206, 606), 78, "book", T.t("Resep"), WOOD, show_book, "")
+	ui["bin"] = _medal(screen, Vector2(side, 492), 78, "bin", T.t("Tong"), WOOD, _call_model.bind("discard", "bin"), "")
+	ui["book"] = _medal(screen, Vector2(side, 606), 78, "book", T.t("Resep"), WOOD, show_book, "")
 	ui["smoke_fx"] = []
 	for i in 3:
 		var cloud := _image(screen, Rect2(30 + i * 165, 430, 230, 190), "smokecloud", "ui", 0.0, 1.6)
 		cloud.visible = false
 		ui.smoke_fx.append(cloud)
-	ui["smoke"] = _medal(screen, Vector2(590, 603), 82, "up_broom", " ", RED, _tap_smoke, "")
-	ui["skip"] = _medal(screen, Vector2(590, 603), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
-	_spread_to_edges()
+	ui["smoke"] = _medal(screen, Vector2(side, 234), 82, "up_broom", " ", RED, _tap_smoke, "")
+	ui["skip"] = _medal(screen, Vector2(middle - 150.0, 603), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
 	ui["guide"] = _frame(screen) if tutorial_on else []
 	_refresh()
 
 
-## Layar lebar: rak ke tepi kiri, kolom tombol dan indikator atas ke tepi masing-masing.
-func _spread_to_edges() -> void:
-	for child in screen.get_children():
-		var c := child as Control
-		if c == null:
-			continue
-		var mid := c.position.x + c.size.x / 2.0
-		if c.position.y < 66.0 and mid < 300.0:  # rak bahan diatur _shelf_pos
-			c.position.x -= edge
-		elif (c.position.y < 66.0 and mid > 980.0) or (c.position.y > 300.0 and mid > 1180.0):
-			c.position.x += edge
-
-
 func _shelf_pos(k: int) -> Vector2:
-	return Vector2(20 - edge + (k % 5) * 102, 440 + (k / 5) * 104)
+	return Vector2(36 + (k % 5) * 106, 450 + (k / 5) * 110)
 
 
 func _skip_tutorial() -> void:
@@ -1086,6 +1082,9 @@ func _refresh() -> void:
 
 
 func _refresh_customers() -> void:
+	var crowd: int = mini(ui.line.size(), mini(model.queue.size(), (model.number + 1) / 2))
+	for k in ui.line.size():
+		_show(ui.line[k], "customer_%s_idle" % model.queue[k].customer if k < crowd else "")
 	for i in model.slots.size():
 		var w: Dictionary = ui.customers[i]
 		var c = model.slots[i]

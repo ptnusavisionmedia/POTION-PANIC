@@ -485,6 +485,19 @@ func shop(root: Node3D) -> void:
 	done(root, "Lantern")
 
 
+## Meja kerja bahan: lebar dan dalam 1 satuan (diskalakan), permukaan atas di tinggi 0.
+func worktable(root: Node3D) -> void:
+	box([1.0, 1.0, 0.10], [0, 0, -0.05], "wood", 0.015)
+	for y in [-0.25, 0.0, 0.25]:  # sambungan papan
+		box([0.96, 0.006, 0.004], [0, y, 0.001], "wood_dark", 0.002)
+	box([0.95, 0.93, 0.20], [0, 0, -0.19], "wood_dark", 0.015)
+	box([0.99, 0.02, 0.035], [0, -0.49, -0.11], "gold", 0.008)
+	for x in [-0.46, 0.46]:
+		for y in [-0.42, 0.42]:
+			box([0.035, 0.09, 0.40], [x, y, -0.27], "wood", 0.01)
+	done(root, "Table")
+
+
 func bench() -> void:
 	for i in range(-1, 9):
 		var y := 0.55 - i * 0.80
@@ -701,7 +714,7 @@ static func make(id: String, colors := {}, shade := 1.0) -> Node3D:
 	maker.dim = shade
 	var root := Node3D.new()
 	root.name = id
-	if id in ["cauldron", "shop"]:
+	if id in ["cauldron", "shop", "worktable"]:
 		maker.call(id, root)
 		return root
 	if id.begins_with("ui_"):

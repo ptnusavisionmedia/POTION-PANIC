@@ -161,6 +161,22 @@ func test_level_rules() -> void:
 	check(oops.empty_cauldron() and oops.cauldrons[0].accepts_items(), "ramuan salah yang sudah matang bisa dibuang")
 	check(not oops.empty_cauldron(), "kuali kosong: tidak ada yang dibuang")
 
+	var two := Level.new()
+	two.setup(5, {"cauldron": 2})
+	check(two.cauldrons.size() == 3, "upgrade: tiga kuali")
+	for pot in 3:
+		two.add_ingredient("mushroom")
+		two.add_ingredient("mint")
+		check(two.stir() and two.selected == pot, "kuali %d terisi dan diaduk tanpa memilih manual" % pot)
+	check(not two.add_ingredient("mint"), "semua kuali sibuk: bahan ditolak")
+	for i in 70:
+		two.tick(0.1)
+	two.tap_cauldron(1)
+	check(two.held == "r01" and two.add_ingredient("mint") and two.selected == 1, "kuali yang kosong lagi dipakai sendiri")
+	two.tap_cauldron(1)
+	two.selected = 0
+	check(two.stir() and two.selected == 1, "aduk mengenai kuali yang berisi")
+
 	var angry := Level.new()
 	angry.setup(5, {})
 	for i in 3000:

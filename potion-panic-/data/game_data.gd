@@ -93,8 +93,9 @@ const MAX_ANGRY := 3
 static func level(n: int) -> Dictionary:
 	var row: Array = LEVELS[n - 1]
 	return {
-		"orders": row[0], "duration": float(row[1]), "interval": float(row[2]),
-		"slots": 2 if n <= 2 else (3 if n <= 7 else 4),
+		"orders": row[0], "duration": float(row[1]), "interval": float(row[2]) * (1.0 - 0.01 * (n - 1)),  # makin tinggi level, antrean makin padat
+
+		"slots": 2 if n <= 1 else (3 if n <= 5 else 4),
 		"pool": POOL_ORDER.slice(0, POOL_SIZE[n - 1]),
 		"must": MUST.get(n, []),
 		"chapter": (n - 1) / 5,

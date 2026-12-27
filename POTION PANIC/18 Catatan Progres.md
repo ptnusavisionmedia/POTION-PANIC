@@ -294,6 +294,24 @@ Permintaan pemilik: level 1 diberi tutorial lengkap, dan hal baru dijelaskan di 
 - Kalau kuali lebih dari satu: ketuk kuali yang merebus untuk memilihnya. Kalau kuali terpilih kosong, racikan salah di kuali lain yang dibuang.
 - Uji aturan 287 lulus; dicoba di A53.
 
+## Pembaruan 2026-12-27 (21): meja kerja, sudut lebih dekat, antrean, kuali tambahan
+
+**Tata letak layar main**
+- Bahan dan talenan di atas meja kerja 3D (`worktable` di `benda.gd`, `table()` di `panggung.gd`); kuali berderet di sebelahnya, kolom tombol menempel di dekatnya.
+- Indikator atas dan rak tidak lagi disebar ke tepi (permintaan: jangan terlalu lebar).
+- Sudut pandang lebih dekat (`FOV` 31, dulu 35); pelanggan, kotak bahan, dan kuali lebih besar; botol pajangan di meja layan.
+
+**Antrean**
+- Jarak kedatangan berkurang 1% tiap level; tempat antre 2 (L1), 3 (L2-5), 4 (L6 ke atas).
+- Barisan yang menunggu terlihat di belakang (paling banyak 5, hanya pajangan).
+- Uji: bot lulus semua level tanpa upgrade; pemain sedang lulus L1-5.
+
+**Kuali tambahan**
+- Cacat: sesudah diaduk, bahan berikutnya masih diarahkan ke kuali yang merebus dan ditolak.
+- Sekarang pindah sendiri ke kuali yang bisa diisi; ADUK mengenai kuali yang berisi.
+
+**Ukuran di A53:** level 12, antrean penuh, 3 kuali: 95 FPS (Jernih), 101 (Mulus). Uji aturan 294 lulus.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

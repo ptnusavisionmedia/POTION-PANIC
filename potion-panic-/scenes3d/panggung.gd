@@ -8,7 +8,8 @@ const Hidup = preload("res://scenes3d/hidup.gd")
 const BATANG = preload("res://scenes3d/batang.gdshader")
 var actors := {}  # cetakan pelanggan, dibangun sekali lalu digandakan
 
-const HALF_TAN := 0.315299  # tan(35°/2)
+const FOV := 31.0  # sudut pandang; makin kecil ruangan terlihat makin dekat
+const HALF_TAN := 0.277325  # tan(FOV/2)
 const K := 2.0 * HALF_TAN / 720.0  # satuan dunia per piksel kanvas pada jarak 1
 const UI_DEPTH := 4.0
 const OVER_DEPTH := 2.6
@@ -160,7 +161,7 @@ func _fit() -> void:
 		cam.fov = rad_to_deg(atan(HALF_TAN * 16.0 / 9.0)) * 2.0
 	else:
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
-		cam.fov = 35.0
+		cam.fov = FOV
 
 
 # ---------------------------------------------------------------- posisi
@@ -918,6 +919,29 @@ func _update_cauldron(root: Node3D, state: String, color: Color, selected: bool)
 # ---------------------------------------------------------------- efek
 
 ## Cahaya bulat di belakang sebuah kotak layar.
+const TABLE_Y := 0.45  # tinggi permukaan meja kerja
+
+
+## Meja 3D yang di layar menempati kotak "ctl"; hilang bersama kotaknya.
+func table(ctl: Control) -> void:
+	var xf := ctl.get_global_transform()
+	var back: Vector3 = hit(xf * Vector2(ctl.size.x / 2.0, 0), "y", TABLE_Y)[0]
+	var front: Vector3 = hit(xf * Vector2(ctl.size.x / 2.0, ctl.size.y), "y", TABLE_Y)[0]
+	var left: Vector3 = hit(xf * Vector2(0, ctl.size.y / 2.0), "y", TABLE_Y)[0]
+	var right: Vector3 = hit(xf * Vector2(ctl.size.x, ctl.size.y / 2.0), "y", TABLE_Y)[0]
+	var top := spawn("worktable")
+	var middle := (back + front) / 2.0
+	top.position = Vector3((left.x + right.x) / 2.0, TABLE_Y, middle.z)
+	top.scale = Vector3(right.x - left.x, 1.0, front.z - back.z)
+	add_child(top)
+	var shade_floor := _floor_soft(SHADOW, Color(0, 0, 0, 0.5), Vector2(top.scale.x * 1.2, top.scale.z * 1.35))
+	shade_floor.position = Vector3(top.position.x, 0.02, top.position.z)
+	add_child(shade_floor)
+	ctl.tree_exiting.connect(func():
+		top.queue_free()
+		shade_floor.queue_free())
+
+
 func glow(ctl: Control, color: Color) -> void:
 	var twin := _twin(ctl, "ui", -0.25)
 	twin.unit = maxf(1.0, ctl.size.y)

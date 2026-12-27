@@ -272,6 +272,7 @@ func add_ingredient(id: String) -> bool:
 		chops = 0
 		events.append("place")
 		return true
+	_pick_free()
 	if not cauldrons[selected].add(id):
 		return _deny()
 	events.append("add")
@@ -299,6 +300,7 @@ func tap_board() -> bool:
 		if chops < chops_needed():
 			return true
 		board = "bone_chopped"
+	_pick_free()
 	if cauldrons[selected].add(board):
 		board = ""
 		events.append("add")
@@ -353,7 +355,25 @@ func tap_cauldron(i: int) -> bool:
 	return true
 
 
+## Kuali tambahan: kalau kuali terpilih sedang sibuk (merebus, matang, gosong, terbakar),
+## pindah sendiri ke kuali yang bisa diisi, supaya bahan tidak ditolak.
+func _pick_free() -> void:
+	var now = cauldrons[selected]
+	if now.on_fire <= 0.0 and (now.state == Cauldron.EMPTY or now.state == Cauldron.FILLED):
+		return
+	for want in [Cauldron.FILLED, Cauldron.EMPTY]:
+		for i in cauldrons.size():
+			if cauldrons[i].state == want and cauldrons[i].accepts_items():
+				selected = i
+				return
+
+
 func stir() -> bool:
+	if cauldrons[selected].state != Cauldron.FILLED:
+		for i in cauldrons.size():  # aduk kuali lain yang sudah berisi
+			if cauldrons[i].state == Cauldron.FILLED and cauldrons[i].on_fire <= 0.0:
+				selected = i
+				break
 	if finished or not cauldrons[selected].stir(number, upgrades):
 		return _deny()
 	events.append("stir")
@@ -361,6 +381,7 @@ func stir() -> bool:
 
 
 func toggle_heat() -> bool:
+	_pick_free()
 	if finished or number < 4 or not cauldrons[selected].toggle_heat():
 		return _deny()
 	events.append("heat")

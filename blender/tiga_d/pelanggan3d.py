@@ -1017,6 +1017,7 @@ def build(who, out):
     print(f"JADI {who}: {total} titik")
 
 
-args = sys.argv[sys.argv.index("--") + 1:]
-for who in (args[1:] or list(WHO)):
-    build(who, args[0])
+if __name__ == "__main__":
+    args = sys.argv[sys.argv.index("--") + 1:]
+    for who in (args[1:] or list(WHO)):
+        build(who, args[0])

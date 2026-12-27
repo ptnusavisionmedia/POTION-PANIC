@@ -307,6 +307,16 @@ func _fx(kind: String, center: Vector2, side: float) -> void:
 		stage.burst(kind, screen.get_global_transform() * center, side)
 
 
+func _fly(id: String, from: Vector2, to: Vector2) -> void:
+	var xf := screen.get_global_transform()
+	stage.fly(id, xf * from, xf * to, 84.0)
+
+
+func _magic(center: Vector2, color: Color, side: float) -> void:
+	if screen:
+		stage.splash(screen.get_global_transform() * center, color, side)
+
+
 func _float(words: String, center: Vector2, color: Color) -> void:
 	stage.float_text(words, screen.get_global_transform() * center, color)
 
@@ -577,6 +587,7 @@ func start_level(n: int) -> void:
 	ui["hint"] = _label(screen, Rect2(290, 412, 560, 38), "", 21)
 
 	ui["ingredients"] = {}
+	ui["ingredient_pics"] = {}
 	var k := 0
 	for id in model.shelf:
 		var info: Dictionary = Data.INGREDIENTS[id]
@@ -585,7 +596,7 @@ func start_level(n: int) -> void:
 		for state in ["normal", "hover", "focus", "pressed", "disabled"]:
 			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		b.disabled = not open
-		_image(b, Rect2(0, 0, 96, 96), "crate_ing_" + id if open else "crate_locked", "y", 0.0, 1.45)
+		ui.ingredient_pics[id] = _image(b, Rect2(0, 0, 96, 96), "crate_ing_" + id if open else "crate_locked", "y", 0.0, 1.45)
 		_label(b, Rect2(-4, 80, 104, 24), T.t(info.name) if open else "?", 17)
 		ui.ingredients[id] = b
 		k += 1
@@ -594,6 +605,7 @@ func start_level(n: int) -> void:
 	_image(board, Rect2(0, 20, 112, 110), "prop_board", "y", 0.0, 1.5)
 	ui["board"] = board
 	ui["board_item"] = _image(board, Rect2(22, 16, 68, 80), "", "y", 0.18, 1.3)
+	ui.board_item.set_meta("vfx", true)
 	ui["board_text"] = _label(board, Rect2(0, 128, 112, 48), "", 18)
 
 	ui["cauldrons"] = []
@@ -688,15 +700,29 @@ func _tap_customer(i: int) -> void:
 func _add(id: String) -> void:
 	if _allowed(id):
 		var before: int = model.events.size()
-		if model.add_ingredient(id) and not Data.INGREDIENTS[id].get("chop", false):
-			_fx("splash", ui.cauldrons[model.selected].button.position + Vector2(75, 40), 130)
+		var on_board: String = model.board
+		if model.add_ingredient(id):
+			ui.ingredient_pics[id].set_meta("pop", true)
+			var crate: Vector2 = ui.ingredients[id].position + Vector2(48, 36)
+			if not Data.INGREDIENTS[id].get("chop", false):
+				_fly(id, crate, ui.cauldrons[model.selected].button.position + Vector2(75, 40))
+			elif model.board != on_board:
+				_fly(id, crate, ui.board.position + Vector2(56, 60))
 		_heard(before)
 
 
 func _tap_board() -> void:
 	if _allowed("board"):
 		var before: int = model.events.size()
+		var held: String = model.board
+		var pot: int = model.selected
 		model.tap_board()
+		var at: Vector2 = ui.board.position + Vector2(56, 60)
+		if held == "bone_chopped" and model.board == "":
+			_fly(held, at, ui.cauldrons[pot].button.position + Vector2(75, 40))
+		elif held != "" and model.board != "":  # tiap cincangan memercik
+			_magic(at, Color("FFB43C"), 56 if model.board == held else 90)
+			ui.board_item.set_meta("pop", true)
 		_heard(before)
 
 

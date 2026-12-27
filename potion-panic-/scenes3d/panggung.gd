@@ -4,6 +4,7 @@ extends Node3D
 const Benda = preload("res://scenes3d/benda.gd")
 const Bentuk = preload("res://scenes3d/bentuk.gd")
 const Pelanggan = preload("res://scenes3d/pelanggan.gd")
+const Hidup = preload("res://scenes3d/hidup.gd")
 var actors := {}  # cetakan pelanggan, dibangun sekali lalu digandakan
 
 const HALF_TAN := 0.315299  # tan(35°/2)
@@ -634,6 +635,13 @@ func model(ctl: Control, mode: String, plane: float, anchor: Vector2, unit: floa
 					_fit_box(state.node, Vector2(ctl.size.x / maxf(1.0, ctl.size.y), 1.0) * unit)
 		if state.node == null:
 			return
+		var item := (state.node as Node).get_node_or_null("Item")
+		if item:
+			if ctl.has_meta("vfx"):
+				item.enchant()
+			if ctl.has_meta("pop"):
+				ctl.remove_meta("pop")
+				item.pop()
 		if kind.begins_with("customer_") and id != state.name:
 			state.node.mood(parts[2])
 		state.name = id
@@ -699,11 +707,18 @@ func _build(kind: String) -> Node3D:
 		holder.add_child(box)
 		var what := kind.trim_prefix("crate_")
 		if what != "locked":
-			var item := spawn(what)
+			var item := Hidup.make(what.trim_prefix("ing_"), spawn(what), true)
+			item.name = "Item"
 			item.position.y = 0.16
 			item.rotation.x = -0.20
 			holder.add_child(item)
 		return holder
+	if kind.begins_with("ing_"):
+		var living := Node3D.new()
+		var item := Hidup.make(kind.trim_prefix("ing_"), spawn(kind), false)
+		item.name = "Item"
+		living.add_child(item)
+		return living
 	var id := kind.replace("prop_recipebook", "book").replace("prop_", "").replace("icon_up_", "up_")
 	var node := spawn(id)
 	var wrap := Node3D.new()
@@ -891,6 +906,64 @@ func float_text(words: String, p: Vector2, color: Color) -> void:
 	t.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.7)
 	t.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.35).set_delay(0.7)
 	t.tween_callback(l.queue_free)
+
+
+## Bahan terbang melengkung dari "from" ke "to" sambil meninggalkan jejak sihir, lalu memercik.
+func fly(id: String, from: Vector2, to: Vector2, side: float) -> void:
+	var color := Color(Hidup.VFX[id][0])
+	var depth := 2.2
+	var a := ui_local(from, depth)
+	var b := ui_local(to, depth)
+	var size := side * K * depth
+	var lift := Vector3(0, 80.0 * K * depth, 0)
+	var node := Node3D.new()
+	var model := spawn("ing_" + id)
+	model.position.y = -0.55
+	node.add_child(model)
+	node.scale = Vector3.ONE * size
+	node.position = a
+	cam.add_child(node)
+	var trail := Hidup.particles(color, 22, 0.45, size * 0.34, true)
+	trail.local_coords = false
+	trail.gravity = Vector3.ZERO
+	trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	trail.emission_sphere_radius = size * 0.22
+	cam.add_child(trail)
+	trail.position = a
+	var tween := node.create_tween()
+	tween.tween_method(func(u: float):
+		var at := a.lerp(b, u) + lift * sin(u * PI)
+		node.position = at
+		trail.position = at
+		node.rotation = Vector3(0, u * TAU, sin(u * PI) * 0.5)
+		node.scale = Vector3.ONE * size * (1.0 + 0.35 * sin(u * PI) - 0.45 * u * u), 0.0, 1.0, 0.42)
+	tween.tween_callback(func():
+		trail.emitting = false
+		splash(to, color, side)
+		node.queue_free())
+	get_tree().create_timer(1.2).timeout.connect(func():
+		if is_instance_valid(trail):
+			trail.queue_free())
+
+
+## Letupan sihir sekali pakai: bintang dan butiran berwarna menyebar lalu jatuh.
+func splash(p: Vector2, color: Color, side: float) -> void:
+	var depth := 2.2
+	var size := side * K * depth
+	for star in [true, false]:
+		var burst_node := Hidup.particles(Color(color, 0.85) if star else color.lightened(0.15), 8, 0.6 if star else 0.45, size * (0.42 if star else 0.24), star)
+		burst_node.one_shot = true
+		burst_node.explosiveness = 0.95
+		burst_node.direction = Vector3.UP
+		burst_node.spread = 85.0
+		burst_node.initial_velocity_min = size * 2.0
+		burst_node.initial_velocity_max = size * 4.2
+		burst_node.gravity = Vector3(0, -size * 6.0, 0)
+		cam.add_child(burst_node)
+		burst_node.position = ui_local(p, depth)
+		get_tree().create_timer(1.1).timeout.connect(func():
+			if is_instance_valid(burst_node):
+				burst_node.queue_free())
 
 
 func burst(kind: String, p: Vector2, side: float) -> void:

@@ -119,6 +119,22 @@ Pemilik tidak suka tombol warna-warni berisi tulisan. Menggantikan "tombol perme
 - Pengaturan: tombol Bahasa dan Gambar berjarak, "Hapus progres" pindah ke pojok kanan atas.
 - Diukur dengan proyeksi model ke layar: gambar dan teks UI pas di kotaknya (selisih 1-2 px). Layar Inggris juga dicek.
 
+## Pembaruan 2026-12-27 (7): bahan baru dari Blender, beranimasi dan ber-VFX
+
+- 11 model bahan (termasuk tulang cincang) dibuat ulang bergaya fantasi: `blender/tiga_d/bahan3d.py` → `potion-panic-/assets/bahan/*.glb`, paling banyak 10.000 segitiga per model. Kode bahan lama di `benda.gd` dihapus.
+- Bangun ulang: `blender --background --factory-startup --python blender/tiga_d/bahan3d.py -- potion-panic-/assets/bahan [nama ...]`
+- Gerak khas tiap bahan dan partikel sihir: `scenes3d/hidup.gd` + `kilau.gdshader`. Partikel hanya di peti dan talenan supaya ringan.
+- Bahan yang diketuk melompat, terbang ke kuali (atau talenan) dengan jejak bintang, lalu memercik. Tiap cincangan tulang juga memercik.
+- Uji: logika 282 lulus, uji layar 0 gagal. FPS PC level ramai: Jernih 34 (sebelumnya 35-37), Mulus 59 (sebelumnya 61-71). Belum diuji di HP.
+
+## Pembaruan 2026-12-27 (8): ikon, botol, dan logo dibuat ulang di Blender
+
+- 49 model: 22 ikon tombol, 8 ikon peningkatan, 13 botol ramuan, koin, hati, bintang, buku, tong, dan logo judul. Skrip `blender/tiga_d/ikon3d.py` → `potion-panic-/assets/ikon/*.glb` (sekitar 12 MB).
+- Gaya lencana: alas gelap, bingkai emas, muka bergradasi, permata.
+- Bangun ulang: `blender --background --factory-startup --python blender/tiga_d/ikon3d.py -- potion-panic-/assets/ikon [nama ...]`
+- Kode ikon lama di `benda.gd` dihapus. Bentuk tombol, papan, dan pita tidak diubah.
+- Uji: logika 282 lulus, uji layar 0 gagal, FPS PC sama (Jernih 34, Mulus 59). Belum diuji di HP.
+
 ## Belum selesai
 - [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
 - [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.

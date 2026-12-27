@@ -347,7 +347,8 @@ func tap_cauldron(i: int) -> bool:
 			events.append("bottle")
 			return true
 		Cauldron.BREWING:
-			return _deny()
+			selected = i  # supaya Kosongkan mengenai kuali ini
+			return true
 	selected = i
 	return true
 
@@ -367,8 +368,13 @@ func toggle_heat() -> bool:
 
 
 func empty_cauldron() -> bool:
-	if finished or not cauldrons[selected].empty():
+	if finished:
 		return _deny()
+	if not cauldrons[selected].empty():
+		# kuali terpilih tidak berisi apa-apa: buang racikan salah di kuali lain
+		var wrong := cauldrons.filter(func(pot): return pot.result == Cauldron.FAIL and pot.on_fire <= 0.0)
+		if wrong.is_empty() or not wrong[0].empty():
+			return _deny()
 	events.append("pour")
 	return true
 

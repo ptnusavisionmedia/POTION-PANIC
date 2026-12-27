@@ -148,6 +148,19 @@ func test_level_rules() -> void:
 		quick.tick(0.1)
 	check(quick.tap_customer(who) == "served" and quick.held == "" and quick.cauldrons[0].items.is_empty(), "ramuan matang diserahkan langsung dari kuali")
 
+	var oops := Level.new()
+	oops.setup(5, {})
+	oops.add_ingredient("mushroom")
+	oops.add_ingredient("mushroom")
+	oops.stir()
+	check(oops.empty_cauldron() and oops.cauldrons[0].items.is_empty() and oops.cauldrons[0].result == "", "salah bahan sesudah diaduk bisa dibuang")
+	oops.add_ingredient("mushroom")
+	oops.stir()
+	for i in 100:
+		oops.tick(0.1)
+	check(oops.empty_cauldron() and oops.cauldrons[0].accepts_items(), "ramuan salah yang sudah matang bisa dibuang")
+	check(not oops.empty_cauldron(), "kuali kosong: tidak ada yang dibuang")
+
 	var angry := Level.new()
 	angry.setup(5, {})
 	for i in 3000:

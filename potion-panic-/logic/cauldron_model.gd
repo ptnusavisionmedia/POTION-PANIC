@@ -28,8 +28,9 @@ func add(item: String) -> bool:
 	return true
 
 
+## Buang isi kuali, juga yang sudah diaduk atau matang. Kuali gosong tetap harus dilap.
 func empty() -> bool:
-	if on_fire > 0.0 or state != FILLED:
+	if on_fire > 0.0 or state == EMPTY or state == DIRTY:
 		return false
 	_reset()
 	return true

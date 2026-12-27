@@ -286,6 +286,14 @@ Permintaan pemilik: level 1 diberi tutorial lengkap, dan hal baru dijelaskan di 
 - Layar main (`_spread_to_edges`, `_shelf_pos`): rak bahan menempel ke tepi kiri, kolom tombol kanan dan indikator atas ke tepi masing-masing. Layar 16:9 tidak berubah.
 - Dicek di A53 (judul dan level 1); uji ketukan, layar, dan aturan 0 gagal.
 
+## Pembaruan 2026-12-27 (20): tombol Kosongkan
+
+- Keluhan pemilik: Kosongkan tidak berfungsi setelah diaduk.
+- Sebab: kuali hanya bisa dikosongkan sebelum diaduk.
+- Sekarang isi kuali bisa dibuang saat diisi, merebus, atau matang. Kuali gosong tetap dilap; kuali terbakar tetap dipadamkan.
+- Kalau kuali lebih dari satu: ketuk kuali yang merebus untuk memilihnya. Kalau kuali terpilih kosong, racikan salah di kuali lain yang dibuang.
+- Uji aturan 287 lulus; dicoba di A53.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

@@ -28,7 +28,7 @@ def chime(rates,step,dur,at=0.0,gain=1.0):
 S={
 "tap":lambda:(mix(s(C+"glass_01.ogg",.7,cut=.14,rate=1.25),s(C+"wooden_03.ogg",.5,cut=.1)),-23),
 "back":lambda:(mix(s(C+"wooden_02.ogg",.8,cut=.18,rate=.85),s(C+"glass_01.ogg",.3,cut=.1,rate=.9)),-24),
-"popup":lambda:(s(L+"magical_7_0.ogg",cut=.9,fade=.4),-25),
+"popup":lambda:(s(C+"wooden_02.ogg",cut=.12,rate=1.1,af="lowpass=4000",fade=.08),-28),
 "deny":lambda:(mix(s(C+"wooden_01.ogg",cut=.14,rate=.7),s(C+"wooden_01.ogg",.8,.13,cut=.18,rate=.6)),-21),
 "add":lambda:(mix(s(C+"plop_02.ogg"),s(W+"bubble_02.ogg",.7,.05)),-18),
 "place":lambda:(s(C+"wooden_03.ogg"),-20),
@@ -74,6 +74,6 @@ def musik(a):
     subprocess.run(["ffmpeg","-v","error","-y","-i",f,"-af","loudnorm=I=-18:TP=-2:LRA=9","-ar",str(R),"-ac","2","-c:a","libvorbis","-q:a","3","-map_metadata","-1",o],check=True); return id,0,0,os.path.getsize(o)
 os.makedirs(OUT,exist_ok=True)
 with cf.ThreadPoolExecutor(3) as ex:
-    r=list(ex.map(buat,S))+list(ex.map(musik,[("menu",U+"/musik/TownTheme.mp3"),("shop",U+"/musik/potionmaster.mp3"),("festival",U+"/musik/crowded_pub_2025_1.ogg")]))
+    r=list(ex.map(buat,S))+list(ex.map(musik,[("menu",U+"/musik/TownTheme.mp3"),("shop",U+"/musik/hot_spring_town.mp3"),("festival",U+"/musik/Loop_The_Old_Tower_Inn.wav")]))
 for x in r: print("%-12s %.2f dtk puncak %.2f %6d B"%x)
 print("total",sum(x[3] for x in r))

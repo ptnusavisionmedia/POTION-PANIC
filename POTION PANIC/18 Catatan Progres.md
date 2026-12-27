@@ -207,6 +207,30 @@ Permintaan pemilik: pastikan efek suara cocok, fantasy, dan bebas hak cipta.
 
 Cabang `main` belum berisi perubahan ini.
 
+## Pembaruan 2026-12-27 (12): suara tombol jeda
+
+- Pemilik menilai suara tombol jeda berlebihan. Penyebab: denting sihir saat jendela muncul, ditambah bunyi tombolnya sendiri.
+- Kini hanya satu ketukan kayu pendek dan pelan (`popup.ogg`, 0,12 dtk). Berlaku juga untuk jendela lain.
+- Uji layar 0 gagal.
+- Musik diganti, lihat bagian (13).
+
+## Pembaruan 2026-12-27 (13): musik saat bermain
+
+- Pemilik mengizinkan unduhan. Level 1-10 memakai "Hot Springs Town" (Kistol, 160 dtk), level 11-15 memakai "Medieval: The Old Tower Inn" (RandomMind, 50 dtk). Keduanya CC0.
+- Sumber di `assets/audio/LISENSI.md`; diolah `blender/suara/rakit_suara.py` (-18 LUFS). Musik menu tetap.
+- Belum didengar telinga manusia.
+
+## Pembaruan 2026-12-27 (14): tutorial tiap level
+
+Permintaan pemilik: level 1 diberi tutorial lengkap, dan hal baru dijelaskan di level tempat ia muncul.
+
+- **Level 1:** 6 kartu pengenalan (pesanan, kesabaran, koin dan bintang, batas marah, waktu, rak dan kuali), langkah meracik dengan bingkai emas, lalu 4 kartu penutup (resep, kosongkan dan tong, jeda).
+- **Level lain:** 2 (gosong), 3 (antrean, resep), 4 (api, talenan), 6 (naga, kekacauan), 7 (bajak laut), 8 (tiga bahan, 4 antrean), 9 (robot), 11 (penyihir, hantu), 12 (putri), 13 dan 14 (resep baru). Level 5, 10, 15 tanpa kartu.
+- Waktu berhenti selama kartu terbuka; ada tombol Lewati. Pelajaran level tidak muncul lagi setelah level itu dimenangkan.
+- Kode: `LESSONS` dan `_coach*` di `scenes/main.gd`, teks Inggris di `data/text.gd`.
+- **Menambah hal baru di level:** tambahkan barisnya di `LESSONS`.
+- Uji: logika 282 lulus, uji layar 0 gagal, FPS PC: Jernih 33, Mulus 57. Belum diuji di HP.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

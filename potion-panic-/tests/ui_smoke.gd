@@ -74,14 +74,50 @@ func run() -> void:
 	for f in ["", ".bak"]:
 		DirAccess.remove_absolute(main.save_path + f)
 	root.add_child(main)
+	main.lessons_on = false
 	if part != "b":
 		await part_a()
 	if part != "a":
 		await part_b()
+		await lessons()
 	for f in ["", ".bak"]:
 		DirAccess.remove_absolute(main.save_path + f)
 	print("GAGAL: %d" % failed)
 	quit(1 if failed > 0 else 0)
+
+
+## Tiap level yang membawa hal baru menampilkan pelajarannya sendiri.
+func lessons() -> void:
+	main.auto_pause = false
+	main.lessons_on = true
+	main.save.stars = {}
+	Engine.time_scale = 4.0
+	for n in [2, 4, 6, 11]:
+		main.start_level(n)
+		await coach("12_pelajaran_%02d_%%d.png" % n, main.LESSONS[n].size(), "level %d" % n)
+	main.start_level(5)
+	await until(func(): return main.model.waiting().size() > 0)
+	await wait(0.5)
+	check(main.overlay == null, "level tanpa hal baru tidak ada kartu")
+	main.save.stars = {2: 1}
+	main.start_level(2)
+	await until(func(): return main.model.waiting().size() > 0)
+	await wait(0.5)
+	check(main.overlay == null, "level yang sudah dimenangkan tidak mengulang pelajaran")
+	Engine.time_scale = 1.0
+	main.lessons_on = false
+
+
+## Baca semua kartu tutorial satu per satu; waktu harus berhenti selama itu.
+func coach(file: String, pages: int, label: String) -> void:
+	await until(func(): return main.overlay != null and main.overlay.has_meta("coach"))
+	check(main.coach_pages.size() == pages, "kartu tutorial " + label)
+	var before: float = main.model.elapsed
+	for i in main.coach_pages.size():
+		await wait(1.2)
+		await shot(file % i)
+		press(main.ui.coach_next)
+	check(main.overlay == null and main.model.elapsed - before < 1.0, "waktu berhenti selama tutorial " + label)
 
 
 func part_a() -> void:
@@ -96,6 +132,9 @@ func part_a() -> void:
 	Engine.time_scale = 4.0
 	await until(func(): return main.model.waiting().size() > 0)
 	check(main.model.waiting().size() > 0, "pelanggan datang")
+	await coach("03a_tutorial_%d.png", 6, "pengenalan")
+	await wait(1.5)
+	await shot("03a_panduan.png")
 	main.ui.ingredients.mint.pressed.emit()
 	check(main.model.cauldrons[0].items.is_empty(), "tutorial menolak ketukan yang tidak ditunjuk")
 	var slot: int = main.model.waiting()[0]
@@ -109,6 +148,8 @@ func part_a() -> void:
 	await shot("03_level1.png")
 	press(main.ui.customers[slot].button)
 	check(main.model.score > 0 and main.model.held == "", "pelanggan dibayar")
+	await coach("03a_penutup_%d.png", 4, "penutup")
+	check(not main.tutorial_on, "tutorial selesai")
 	main.pause()
 	var before: float = main.model.time_left
 	await wait(2.0)

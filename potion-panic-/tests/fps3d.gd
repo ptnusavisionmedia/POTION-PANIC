@@ -12,6 +12,7 @@ func run() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	main.save_path = "user://save_fps.json"
 	root.add_child(main)
+	main.lessons_on = false
 	main.save.upgrades = {"cauldron": 2}
 	main.start_level(12)
 	Engine.time_scale = 6.0

@@ -17,5 +17,5 @@ Lisensi dicek di halaman tiap berkas, diunduh 27 Desember 2026. Dicek ulang pada
 | [Cork Pop 882264](https://freesound.org/s/882264/) | Qvantor | bottle |
 | [Purchase Ka-Ching 878619](https://freesound.org/s/878619/) | Qvantor | buy |
 | [Town Theme RPG](https://opengameart.org/content/town-theme-rpg) | cynicmusic | mus_menu |
-| [Potion Master](https://opengameart.org/content/potion-master) | Eldritch Grim | mus_shop |
-| [Crowded Pub](https://opengameart.org/content/crowded-pub) | Bobjt | mus_festival |
+| [Hot Springs Town](https://opengameart.org/content/hot-springs-town) | Kistol | mus_shop |
+| [Medieval: The Old Tower Inn](https://opengameart.org/content/medieval-the-old-tower-inn) | RandomMind | mus_festival |

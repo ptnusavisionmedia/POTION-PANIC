@@ -26,6 +26,54 @@ const NEWS := {
 	11: "Penyihir suka menukar isi rak.", 12: "Ramuan baru: Kilat.", 13: "Ramuan baru: Tak Terlihat.",
 	14: "Ramuan baru: Napas Naga.", 15: "Malam terakhir festival!",
 }
+## Pelajaran singkat di level yang membawa hal baru: [judul, penjelasan, sasaran yang dibingkai].
+const LESSONS := {
+	2: [
+		["Ramuan bisa gosong", "Segera botolkan ramuan yang matang. Kalau dibiarkan, ramuan gosong dan kualinya harus diketuk 3 kali untuk dibersihkan.", ["cauldron"]],
+		["Ramuan baru", "Keberanian dibuat dari Jamur dan Phoenix.", ["mushroom", "phoenix"]],
+	],
+	3: [
+		["Antrean bertambah", "Sekarang sampai 3 pelanggan bisa mengantre. Ketuk pelanggan atau balonnya untuk melihat resep pesanannya.", ["bubbles"]],
+		["Ramuan baru", "Tidur Nyenyak dibuat dari Mint dan Kristal.", ["mint", "crystal"]],
+	],
+	4: [
+		["Atur api", "Mulai sekarang api menentukan hasil. Ketuk tombol api untuk ganti kecil atau besar. Keberanian dan Tulang Kuat memakai api BESAR.", ["heat"]],
+		["Talenan", "Tulang harus dipotong dulu. Ketuk Tulang, lalu ketuk talenan sampai terpotong.", ["bone", "board"]],
+		["Ramuan baru", "Tulang Kuat: tulang potong dan Jamur, api besar.", ["bone", "mushroom"]],
+	],
+	6: [
+		["Naga bersin api", "Bersin naga bisa membakar kuali. Ketuk kuali yang terbakar 3 kali untuk memadamkannya.", ["cauldron"]],
+		["Salah racik itu kacau", "Ramuan gagal kini bisa memunculkan asap, mengubahmu jadi kodok, atau mengacak rak. Ketuk tombol sapu untuk mengusir asap.", ["cauldron"]],
+		["Ramuan baru", "Super Lompat dibuat dari Slime dan Mint, api kecil.", ["slime", "mint"]],
+	],
+	7: [
+		["Ramuan baru", "Cahaya dibuat dari Kristal dan Phoenix, api besar.", ["crystal", "phoenix"]],
+		["Bajak Laut", "Bajak Laut memberi bonus koin kalau dilayani dengan cepat.", []],
+	],
+	8: [
+		["Tiga bahan", "Sebagian ramuan butuh 3 bahan. Tawa: Jamur, Slime, dan Mint, api kecil.", ["mushroom", "slime", "mint"]],
+		["4 antrean", "Sekarang sampai 4 pelanggan bisa mengantre. Perhatikan batang hati yang paling pendek.", ["bubbles"]],
+	],
+	9: [
+		["Ramuan baru", "Raksasa: dua tulang potong dan Jamur, api besar.", ["bone", "mushroom"]],
+		["Robot", "Robot sangat tenang: kesabarannya baru berkurang setelah 10 detik.", []],
+	],
+	11: [
+		["Penyihir iseng", "Penyihir suka menukar isi rak. Rak terkunci sebentar, jadi lihat lagi letak bahannya.", ["shelf"]],
+		["Pesanan hantu", "Pesanan hantu tersembunyi. Ketuk pelanggannya dulu untuk melihat ramuan yang dia mau.", ["bubbles"]],
+		["Ramuan baru", "Mimpi Indah: Bunga, Kristal, dan Mint, api kecil.", ["flower", "crystal", "mint"]],
+	],
+	12: [
+		["Ramuan baru", "Kilat: Akar, Phoenix, dan Slime, api besar.", ["root", "phoenix", "slime"]],
+		["Putri", "Putri cepat tidak sabar, tetapi selalu memberi bonus koin.", []],
+	],
+	13: [
+		["Ramuan baru", "Tak Terlihat: Embun, Kristal, dan Mint, api kecil.", ["dew", "crystal", "mint"]],
+	],
+	14: [
+		["Ramuan baru", "Napas Naga: Sisik, Phoenix, dan Akar, api besar.", ["scale", "phoenix", "root"]],
+	],
+}
 const CHAPTERS := ["Bab 1: Toko Pertama", "Bab 2: Pelanggan Ajaib", "Bab 3: Festival Bulan"]
 
 var save_path: String = Save.SavePath
@@ -39,6 +87,10 @@ var overlay: Control
 var ui := {}  # nama -> node di layar aktif
 var saved_result := false
 var tutorial_on := false
+var coach_part := 0  # 0 = belum, 1 = pengenalan sudah, 2 = penutup sudah, 3 = pelajaran level sudah
+var lessons_on := true  # dimatikan oleh uji yang tidak memeriksa pelajaran
+var coach_pages: Array = []
+var coach_at := 0
 var clock := 0.0
 var last_second := -1
 var pin_slot := -1  # pelanggan yang resepnya sedang ditempel
@@ -82,7 +134,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func go_back() -> void:
-	if overlay != null:
+	if overlay != null and overlay.has_meta("coach"):
+		_coach_next()
+	elif overlay != null:
 		close_overlay()
 	elif model != null:
 		pause()
@@ -547,6 +601,8 @@ func start_level(n: int) -> void:
 	model = Level.new()
 	model.setup(n, save.upgrades)
 	tutorial_on = model.tutorial
+	coach_part = 0
+	coach_pages = []
 	last_second = -1
 	last_stars = 0
 
@@ -590,7 +646,7 @@ func start_level(n: int) -> void:
 	_panel(screen, Rect2(1000, 8, 152, 56), Color("35207A"), "pill")
 	_icon(screen, Vector2(1036, 36), 44, "ico_hourglass")
 	ui["time"] = _label(screen, Rect2(1056, 8, 86, 56), "", 28)
-	_medal(screen, Vector2(1218, 8), 88, "ico_pause", "", WOOD, pause, "back")
+	ui["pause"] = _medal(screen, Vector2(1218, 8), 88, "ico_pause", "", WOOD, pause, "")  # bunyinya dari jendela jeda
 	ui["hint_box"] = _panel(screen, Rect2(270, 412, 600, 38), PINK, "pill", 0.05)
 	ui["hint"] = _label(screen, Rect2(290, 412, 560, 38), "", 21)
 
@@ -634,8 +690,8 @@ func start_level(n: int) -> void:
 	var hand := _medal(screen, Vector2(1206, 404), 98, "", " ", Color("4A2A5E"), func(): pass, "", 17)
 	ui["hand"] = hand
 	ui["hand_pic"] = _image(hand, Rect2(46, 18, 56, 62))
-	_medal(screen, Vector2(1206, 524), 78, "bin", T.t("Tong"), WOOD, _call_model.bind("discard", "bin"), "")
-	_medal(screen, Vector2(1206, 623), 78, "book", T.t("Resep"), WOOD, show_book, "")
+	ui["bin"] = _medal(screen, Vector2(1206, 524), 78, "bin", T.t("Tong"), WOOD, _call_model.bind("discard", "bin"), "")
+	ui["book"] = _medal(screen, Vector2(1206, 623), 78, "book", T.t("Resep"), WOOD, show_book, "")
 	ui["smoke_fx"] = []
 	for i in 3:
 		var cloud := _image(screen, Rect2(30 + i * 165, 430, 230, 190), "smokecloud", "ui", 0.0, 1.6)
@@ -643,6 +699,7 @@ func start_level(n: int) -> void:
 		ui.smoke_fx.append(cloud)
 	ui["smoke"] = _medal(screen, Vector2(590, 618), 82, "up_broom", " ", RED, _tap_smoke, "")
 	ui["skip"] = _medal(screen, Vector2(590, 618), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
+	ui["guide"] = _frame(screen) if tutorial_on else []
 	_refresh()
 
 
@@ -653,6 +710,168 @@ func _shelf_pos(k: int) -> Vector2:
 func _skip_tutorial() -> void:
 	tutorial_on = false
 	model.tutorial = false
+	if overlay != null and overlay.has_meta("coach"):
+		close_overlay()
+	_refresh()
+
+
+# ---------------------------------------------------------------- tutorial level 1
+## Bingkai emas penunjuk: empat bilah yang dipindahkan mengelilingi sasaran.
+func _frame(parent: Control) -> Array:
+	var sides: Array = []
+	for i in 4:
+		var side := _panel(parent, Rect2(0, 0, 10, 10), GOLD, "panel", 0.12)
+		side.visible = false
+		sides.append(side)
+	return sides
+
+
+func _place_frame(sides: Array, rect: Rect2) -> void:
+	var r := rect.grow(4)
+	var bars := [Rect2(r.position, Vector2(r.size.x, 7)), Rect2(r.position.x, r.end.y - 7, r.size.x, 7),
+		Rect2(r.position, Vector2(7, r.size.y)), Rect2(r.end.x - 7, r.position.y, 7, r.size.y)]
+	for i in sides.size():
+		sides[i].position = bars[i].position
+		sides[i].size = bars[i].size
+		sides[i].visible = rect.size != Vector2.ZERO
+
+
+## Kotak layar yang harus diketuk pada langkah tutorial ini.
+func _guide_rect(target: String) -> Rect2:
+	var node: Control = null
+	if target == "customer":
+		node = ui.customers[maxi(0, _first_waiting())].button
+	elif target == "cauldron":
+		node = ui.cauldrons[0].button
+	elif ui.ingredients.has(target):
+		node = ui.ingredients[target]
+	elif target in ["stir", "empty", "bin"]:
+		node = ui[target]
+	return Rect2() if node == null else Rect2(node.position, node.size)
+
+
+## Buka kartu penjelasan pada saat yang tepat. Level 1: sebelum ketukan pertama dan setelah
+## pelanggan pertama dilayani. Level lain: saat pelanggan pertama datang, selama level itu belum dimenangkan.
+func _coach_check() -> void:
+	if model == null or overlay != null or model.finished:
+		return
+	if model.number != 1:
+		if coach_part == 0 and lessons_on and LESSONS.has(model.number) and save.stars.get(model.number, 0) == 0 and not model.waiting().is_empty():
+			coach_part = 3
+			_coach(_lesson_pages(model.number))
+		return
+	if not tutorial_on:
+		return
+	if coach_part == 0 and model.tutorial and model.focus_slot < 0 and not model.waiting().is_empty():
+		coach_part = 1
+		_coach(_intro_pages())
+	elif coach_part == 1 and not model.tutorial:
+		coach_part = 2
+		_coach(_outro_pages())
+
+
+func _lesson_pages(n: int) -> Array:
+	var pages: Array = []
+	for lesson in LESSONS[n]:
+		var marks: Array = []
+		for name: String in lesson[2]:
+			marks.append_array(_lesson_rects(name))
+		pages.append({"title": lesson[0], "text": lesson[1], "marks": marks})
+	return pages
+
+
+func _lesson_rects(name: String) -> Array:
+	match name:
+		"heat": return [_rect_of(ui.heat)]
+		"board": return [_rect_of(ui.board)]
+		"cauldron": return [_rect_of(ui.cauldrons[0].button)]
+		"shelf": return [Rect2(16, 440, 506, 200)]
+		"bubbles":
+			var all: Array = []
+			for w in ui.customers:
+				if w.bubble.visible:
+					all.append(_rect_of(w.bubble))
+			return all
+	return [_rect_of(ui.ingredients[name])] if ui.ingredients.has(name) else []
+
+
+func _rect_of(node: Control) -> Rect2:
+	return Rect2(node.position, node.size)
+
+
+func _intro_pages() -> Array:
+	var slot: int = _first_waiting()
+	var w: Dictionary = ui.customers[slot]
+	return [
+		{"title": "Selamat datang!", "text": "Kamu penjaga toko ramuan. Racik ramuan sesuai pesanan pelanggan. Waktu berhenti selama penjelasan ini."},
+		{"title": "Pesanan", "text": "Balon di atas pelanggan menunjukkan ramuan yang dia mau.", "marks": [_rect_of(w.bubble)]},
+		{"title": "Kesabaran", "text": "Batang hati ini kesabarannya. Kalau habis, dia pergi sambil marah. Makin cepat dilayani, makin banyak koin.", "marks": [_rect_of(w.bar).grow(14)]},
+		{"title": "Koin dan bintang", "text": "Koin dari penjualan mengisi batang ini. Raih minimal 1 bintang untuk menang.", "marks": [Rect2(372, 8, 536, 56)]},
+		{"title": "Jaga toko", "text": "Kalau 3 pelanggan marah, toko tutup. Angka di jam pasir adalah sisa waktu jualan.", "marks": [Rect2(12, 8, 216, 56), Rect2(1000, 8, 152, 56)]},
+		{"title": "Rak dan kuali", "text": "Ambil bahan dari rak, masukkan ke kuali, lalu aduk. Penyembuh Flu terbuat dari Jamur dan Mint. Ayo coba!", "marks": [Rect2(16, 440, 506, 200), _rect_of(ui.cauldrons[0].button)]},
+	]
+
+
+func _outro_pages() -> Array:
+	return [
+		{"title": "Hebat!", "text": "Ramuan pertamamu terjual. Sekarang waktu dan kesabaran pelanggan mulai berjalan."},
+		{"title": "Lupa resep?", "text": "Ketuk tombol Resep, atau ketuk pelanggan saat tanganmu kosong.", "marks": [_rect_of(ui.book)]},
+		{"title": "Salah bahan?", "text": "Kosongkan membuang isi kuali. Tong membuang botol yang salah. Menyerahkan ramuan yang salah membuat pelanggan kurang sabar.", "marks": [_rect_of(ui.empty), _rect_of(ui.bin)]},
+		{"title": "Selamat berjualan!", "text": "Tombol jeda menghentikan permainan kapan saja.", "marks": [_rect_of(ui.pause)]},
+	]
+
+
+func _coach(pages: Array) -> void:
+	coach_pages = pages
+	coach_at = 0
+	_coach_show()
+
+
+func _coach_next() -> void:
+	coach_at += 1
+	if coach_at < coach_pages.size():
+		_coach_show()
+		return
+	close_overlay()
+	if coach_part == 2:
+		tutorial_on = false
+	_refresh()
+
+
+## Satu kartu penjelasan. Lapisannya menahan ketukan lain dan menghentikan waktu.
+func _coach_show() -> void:
+	close_overlay()
+	var info: Dictionary = coach_pages[coach_at]
+	overlay = ColorRect.new()
+	overlay.color = Color(0, 0, 0, 0)
+	overlay.self_modulate.a = 0.0
+	overlay.position = Vector2(-640, -360)
+	overlay.size = SIZE * 2
+	overlay.set_meta("coach", true)
+	screen.add_child(overlay)
+	var page := Control.new()
+	page.position = Vector2(640, 360)
+	overlay.add_child(page)
+	_place_frame(ui.guide, Rect2())
+	ui.skip.visible = false
+	ui.hint_box.visible = false
+	ui.hint.visible = false
+	var marks: Array = info.get("marks", [])
+	for mark: Rect2 in marks:
+		_place_frame(_frame(page), mark)
+	# kartu diletakkan di sisi yang tidak menutupi yang disorot
+	var top: float = 470.0
+	if not marks.is_empty() and marks[0].get_center().y > 415.0:
+		top = 130.0
+	elif marks.is_empty():
+		top = 250.0
+	_panel(page, Rect2(280, top, 720, 204), CREAM, "paper")
+	_ink(page, Rect2(300, top + 8, 680, 42), T.t(info.title), 32)
+	_ink(page, Rect2(320, top + 50, 640, 84), T.t(info.text), 22)
+	_ink(page, Rect2(590, top + 148, 100, 40), "%d/%d" % [coach_at + 1, coach_pages.size()], 20)
+	ui["coach_skip"] = _button(page, Rect2(304, top + 140, 190, 54), T.t("Lewati"), WOOD, _skip_tutorial, 22, "back")
+	var last: bool = coach_at == coach_pages.size() - 1
+	ui["coach_next"] = _button(page, Rect2(766, top + 140, 210, 54), T.t("Mulai" if last else "Lanjut"), GOLD, _coach_next, 26, "tap")
 
 
 ## Selama tutorial hanya ketukan yang ditunjuk yang diterima.
@@ -795,6 +1014,7 @@ func _process(delta: float) -> void:
 		show_result()
 	else:
 		_refresh()
+	_coach_check()
 
 
 func _item_name(id: String) -> String:
@@ -939,7 +1159,9 @@ func _refresh_side() -> void:
 		buttons[key].modulate = Color(blink, blink, blink) if key == target else Color.WHITE
 	ui.cauldrons[0].button.modulate = Color(blink, blink, blink) if target == "cauldron" else Color.WHITE
 	ui.customers[maxi(0, _first_waiting())].pic.modulate = Color(blink, blink, blink) if target == "customer" else Color.WHITE
+	_place_frame(ui.guide, _guide_rect(target))
 	ui.hint.text = _hint(target)
+	ui.hint.visible = true
 	ui.hint_box.visible = ui.hint.text != ""
 
 

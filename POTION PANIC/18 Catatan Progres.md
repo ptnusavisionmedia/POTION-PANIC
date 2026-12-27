@@ -195,7 +195,21 @@ Permintaan pemilik: pastikan efek suara cocok, fantasy, dan bebas hak cipta.
 - **Belum didengar telinga manusia** dan belum dicoba di HP. Musik tidak diganti.
 - Uji: logika 282 lulus, uji layar 0 gagal.
 
+### Riwayat commit 2026-12-27 (cabang `gaya-stylized-pelanggan-baru`, sudah di-push)
+
+| Commit | Isi |
+| --- | --- |
+| `b938061` | Bahan, ikon, dan logo dari Blender; animasi dan VFX |
+| `6224e7b` | Berkas otomatis Godot 4.8 |
+| `4c63e4e` | Batang indikator dan kapsul baru |
+| `732f2df` | Lihat resep saat bermain |
+| `9f85852` | 12 efek suara lebih fantasy |
+
+Cabang `main` belum berisi perubahan ini.
+
 ## Belum selesai
+- [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
+- [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.
 - [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
 - [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.
 - [ ] Matikan `debug/settings/stdout/print_fps` sebelum rilis.

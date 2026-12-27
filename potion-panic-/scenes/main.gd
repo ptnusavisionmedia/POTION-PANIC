@@ -124,7 +124,7 @@ func _notification(what: int) -> void:
 				pause()
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			go_back()
-		NOTIFICATION_RESIZED:
+		NOTIFICATION_RESIZED, NOTIFICATION_APPLICATION_RESUMED:
 			_center()
 
 
@@ -186,7 +186,8 @@ func _center() -> void:
 	if OS.has_feature("mobile"):
 		var win := Vector2(DisplayServer.window_get_size())
 		var safe := Rect2(DisplayServer.get_display_safe_area())
-		if win.x > 0 and safe.size.x > 0:
+		# Android kadang masih memberi area aman posisi tegak; itu mengecilkan seluruh layar
+		if win.x > 0 and safe.size.x > win.x * 0.8 and safe.size.y > win.y * 0.8 and safe.size.x <= win.x and safe.size.y <= win.y:
 			var k := size / win
 			area = Rect2(safe.position * k, safe.size * k).intersection(area)
 	var zoom: float = minf(1.0, minf(area.size.x / SIZE.x, area.size.y / SIZE.y))
@@ -644,7 +645,7 @@ func start_level(n: int) -> void:
 		var root := _button(screen, Rect2(x + 8, 70, 244, 320), "", Color(0, 0, 0, 0), _tap_customer.bind(i), 22, "")
 		for state in ["normal", "hover", "focus", "pressed"]:
 			root.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		var pic := _image(root, Rect2(22, -7, 200, 320), "", "z", -2.9, 4.6)
+		var pic := _image(root, Rect2(22, -7, 200, 320), "", "z", -2.9, 5.15)
 		ui.customers.append({"button": root, "pic": pic})
 	for i in count:
 		var w: Dictionary = ui.customers[i]

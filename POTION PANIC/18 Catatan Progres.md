@@ -263,6 +263,13 @@ Permintaan pemilik: level 1 diberi tutorial lengkap, dan hal baru dijelaskan di 
 
 **Cara membuat APK:** setelah ekspor, Godot mematikan `adb`; jalankan `adb start-server` lalu `adb wait-for-device` sebelum `adb install -r`.
 
+## Pembaruan 2026-12-27 (17): tampilan terasa kecil di HP
+
+- Keluhan pemilik: tampilan game terlalu kecil di HP, minta seperti semula.
+- Dibandingkan dengan versi pertama: kamera dan kanvas sama; yang mengecil pelanggan (5,15 pernah diturunkan ke 4,6). Dikembalikan ke 5,15; gelembung tidak menutupi topi.
+- Pencegahan: area aman yang tidak masuk akal (mis. posisi tegak) diabaikan, dan ukuran dihitung ulang saat game dibuka lagi (`_center` di `main.gd`). Penyebab ini belum pernah terbukti di HP.
+- Tombol medali tidak diubah (memang lebih kecil dari tombol kotak lama).
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

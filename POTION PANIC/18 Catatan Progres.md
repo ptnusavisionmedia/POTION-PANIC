@@ -184,6 +184,17 @@ Permintaan pemilik: pemain yang lupa bisa melihat resep di dalam game.
 - FPS mode Jernih turun dari 35-37 ke 34 sejak bahan baru; ukur di HP sebelum menambah efek.
 - Balon pesanan dan bentuk tombol belum dirancang ulang.
 
+## Pembaruan 2026-12-27 (11): suara lebih fantasy
+
+Permintaan pemilik: pastikan efek suara cocok, fantasy, dan bebas hak cipta.
+
+- **12 efek diganti:** tombol dan kembali (kaca + kayu), jendela muncul (denting sihir), tidak bisa (dua ketukan kayu), matang, hampir gosong, ramuan diterima, salah, pelanggan marah, bintang, menang, dan kalah (rangkaian lonceng + sihir). Drum baja dan bunyi elektronik tidak dipakai lagi.
+- Tidak ada unduhan baru; semua dari paket CC0 yang sudah ada. Resep olahan di `blender/suara/rakit_suara.py` (fungsi `chime`).
+- **Lisensi:** semua sumber CC0, daftar di `assets/audio/LISENSI.md`.
+- **Dengarkan semua:** `potion-panic-/build/cek_suara.mp3`, urutannya di `cek_suara.txt` (tidak disimpan di git).
+- **Belum didengar telinga manusia** dan belum dicoba di HP. Musik tidak diganti.
+- Uji: logika 282 lulus, uji layar 0 gagal.
+
 ## Belum selesai
 - [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
 - [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.

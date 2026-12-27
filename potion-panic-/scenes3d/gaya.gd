@@ -11,15 +11,15 @@ const COLORS := {
 	"eye_white": ["FFFFFF", "DCD3E8", "FFFFFF"], "iris": ["7A4A2C", "4F2E36", "A86C45"], "pupil": ["2E1C30", "1F1222", "4A3050"],
 	"shine": ["FFFFFF", "FFFFFF", "FFFFFF"], "mouth": ["7E2A3E", "5E1C33", "9C3A50"], "tongue": ["E86A78", "B84A62", "FF95A0"],
 	"straw": ["E9C46A", "B98A4C", "FFE6A0"], "straw_dark": ["CFA24E", "9D6E40", "EBC676"], "wicker": ["9A633F", "603A50", "C38A58"],
-	"gold": ["FFC52E", "B87230", "FFE59A"], "cork": ["DB9448", "87563F", "E2B27A"], "cream": ["FFF6DC", "CDB096", "FFFFFF"],
+	"gold": ["E8B84C", "B87230", "FFE59A"], "cork": ["DB9448", "87563F", "E2B27A"], "cream": ["F3E8D0", "CDB096", "FFFFFF"],
 	"red": ["FF4568", "A52F58", "FF8E9C"], "gill": ["E8C9B0", "AD8280", "FFE8D4"], "green": ["6FE04A", "539565", "C6F29A"],
-	"leaf": ["3FC45A", "37765B", "8ED16A"], "iron": ["6A4FD0", "383060", "847DB6"], "iron_dark": ["4A34A0", "2A2447", "625A96"],
-	"wood": ["C86A34", "603A50", "C38A58"], "wood_dark": ["8A3A40", "472A42", "8D5C48"], "wood_light": ["F09A48", "835240", "D9A470"],
-	"wall": ["6A3FC0", "453A68", "72629A"], "brick": ["8450D8", "4E4174", "8070A8"], "brick_light": ["A468E8", "5C4D82", "9583B4"],
+	"leaf": ["3FC45A", "37765B", "8ED16A"], "iron": ["5D4EA6", "383060", "847DB6"], "iron_dark": ["4A34A0", "2A2447", "625A96"],
+	"wood": ["A4623E", "603A50", "C38A58"], "wood_dark": ["8A3A40", "472A42", "8D5C48"], "wood_light": ["C48A56", "835240", "D9A470"],
+	"wall": ["4C3F80", "453A68", "72629A"], "brick": ["5F4F97", "4E4174", "8070A8"], "brick_light": ["7462AC", "5C4D82", "9583B4"],
 	"night": ["24207A", "221F47", "37346C"], "moon": ["FFF3B8", "E6CFA0", "FFFBE6"], "moon_dark": ["FFDD8A", "CFB488", "F4E0B4"],
 	"glass_green": ["3FE08A", "4A8A76", "C4F0C8"], "glass_red": ["FF4F7E", "953C60", "FFA0AC"], "glass_blue": ["3FA8FF", "47609F", "AECBFF"],
-	"glass_purple": ["C060FF", "704C9E", "D8B6F6"], "glass_gold": ["FFB42E", "A06C38", "FFD98A"], "floor": ["6E3A8E", "4C3244", "83606A"],
-	"floor_light": ["7C459C", "5A3C4E", "967078"], "counter_top": ["FFA63E", "8E5A44", "E8B27A"], "lamp": ["FFDC55", "F0A94E", "FFF1BC"],
+	"glass_purple": ["C060FF", "704C9E", "D8B6F6"], "glass_gold": ["FFB42E", "A06C38", "FFD98A"], "floor": ["56406C", "4C3244", "83606A"],
+	"floor_light": ["5F4976", "5A3C4E", "967078"], "counter_top": ["C68B50", "8E5A44", "E8B27A"], "lamp": ["FFDC55", "F0A94E", "FFF1BC"],
 }
 const NO_OUTLINE := ["shine", "freckle", "blush", "tongue", "moon", "moon_dark", "night", "pupil"]
 

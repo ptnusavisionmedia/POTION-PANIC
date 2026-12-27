@@ -84,7 +84,7 @@ Bentuk botol berbeda tiap ramuan, supaya tidak hanya dibedakan warna.
 | [ ] | `potion_r02.png` | Keberanian | perisai | #E4586E |
 | [ ] | `potion_r03.png` | Tidur Nyenyak | bulan sabit | #6F8FE8 |
 | [ ] | `potion_r04.png` | Tulang Kuat | kotak tebal | #FFF4DC |
-| [ ] | `potion_r05.png` | Pelicin | tetesan | #5AD1C8 |
+| [ ] | `potion_r05.png` | Super Lompat | pegas | #5AD1C8 |
 | [ ] | `potion_r06.png` | Cahaya | bintang | #F2B84B |
 | [ ] | `potion_r07.png` | Tawa | labu gemuk | #F59AC0 |
 | [ ] | `potion_r08.png` | Raksasa | guci besar | #C07A45 |

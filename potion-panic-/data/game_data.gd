@@ -18,7 +18,7 @@ const RECIPES := {
 	"r02": {"name": "Keberanian", "items": ["mushroom", "phoenix"], "heat": "high", "brew": 7.0, "price": 14, "unlock": 2, "color": "E4586E"},
 	"r03": {"name": "Tidur Nyenyak", "items": ["mint", "crystal"], "heat": "low", "brew": 7.0, "price": 14, "unlock": 3, "color": "6F8FE8"},
 	"r04": {"name": "Tulang Kuat", "items": ["bone_chopped", "mushroom"], "heat": "high", "brew": 8.0, "price": 16, "unlock": 4, "color": "FFF4DC"},
-	"r05": {"name": "Pelicin", "items": ["slime", "mint"], "heat": "low", "brew": 8.0, "price": 16, "unlock": 6, "color": "5AD1C8"},
+	"r05": {"name": "Super Lompat", "items": ["slime", "mint"], "heat": "low", "brew": 8.0, "price": 16, "unlock": 6, "color": "5AD1C8"},
 	"r06": {"name": "Cahaya", "items": ["crystal", "phoenix"], "heat": "high", "brew": 9.0, "price": 20, "unlock": 7, "color": "F2B84B"},
 	"r07": {"name": "Tawa", "items": ["mushroom", "slime", "mint"], "heat": "low", "brew": 9.0, "price": 24, "unlock": 8, "color": "F59AC0"},
 	"r08": {"name": "Raksasa", "items": ["bone_chopped", "bone_chopped", "mushroom"], "heat": "high", "brew": 10.0, "price": 26, "unlock": 9, "color": "C07A45"},

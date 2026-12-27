@@ -479,7 +479,9 @@ func show_settings() -> void:
 	_icon(toggle, Vector2(122 if on else 38, 36), 34, "ico_check" if on else "ico_cross")
 	_ink(screen, Rect2(260, 460, 260, 88), T.t("Bahasa"), 30, false)
 	ui["lang"] = _button(screen, Rect2(598, 456, 340, 96), "Indonesia" if T.lang == "id" else "English", WOOD, _toggle_lang, 30, "tap", "ico_globe")
-	_medal(screen, Vector2(640, 570), 88, "bin", T.t("Hapus progres"), RED, _confirm_reset).set_meta("ink", true)
+	_ink(screen, Rect2(260, 566, 260, 88), T.t("Gambar"), 30, false)
+	ui["sharp"] = _button(screen, Rect2(598, 562, 340, 96), T.t("Jernih" if save.settings.sharp else "Mulus"), WOOD, _toggle_sharp, 30, "tap", "star")
+	_medal(screen, Vector2(1176, 560), 92, "bin", T.t("Hapus progres"), RED, _confirm_reset)
 
 
 func _volume(key: String, step: float) -> void:
@@ -490,6 +492,12 @@ func _volume(key: String, step: float) -> void:
 
 func _toggle_vibrate() -> void:
 	save.settings.vibrate = not save.settings.vibrate
+	_settings_changed()
+
+
+func _toggle_sharp() -> void:
+	save.settings.sharp = not save.settings.sharp
+	stage.set_sharp(save.settings.sharp)
 	_settings_changed()
 
 

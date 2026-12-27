@@ -104,6 +104,14 @@ Pemilik tidak suka tombol warna-warni berisi tulisan. Menggantikan "tombol perme
 - Keterangan di atas perkamen memakai meta `ink` (teks gelap tanpa garis tepi).
 - `main.auto_pause` dimatikan saat uji: jendela uji yang kehilangan fokus dulu membuat game jeda dan uji gagal.
 
+## Pembaruan 2026-12-27 (5): warna nyaman di mata, gambar jernih, ramuan baru
+- **Silau:** kepekatan warna di `karakter.gdshader` turun dari 1,22 ke 0,90; bagian terang dilandaikan supaya tidak putih penuh; kilap, cahaya tepi, dan halo dikurangi. Dinding, lantai, dan meja lebih redup supaya pelanggan dan bahan menonjol (`gaya.gd`, `CHAPTER_LOOK`). Jangan menaikkan kepekatan lagi.
+- **Buram:** tulisan dicetak 2x (`HD` di `panggung.gd`), penghalus tepi 4x di PC (2x di HP), bercak acak di dinding dan perkamen dihapus, serat kayu dihaluskan menurut jarak. Game terbuka memenuhi layar.
+- **Pengaturan Gambar:** Jernih (bawaan) atau Mulus (tanpa penghalus tepi), disimpan sebagai `sharp`. FXAA tidak berpengaruh di mode Compatibility.
+- **Ramuan R05 Pelicin diganti Super Lompat** (Inggris: Super Jump), label botol bergambar pegas. Bahan, harga, dan level tetap.
+- Uji layar memakai jendela 1280x720 dan menunggu kejadian (`until`), bukan lama tetap.
+- FPS level ramai di layar penuh 1080p, Intel HD 530: Jernih 35-37, Mulus 61-71. Belum dicoba di HP.
+
 ## Belum selesai
 - [ ] Pasang APK terbaru di HP dan pastikan tiga perbaikan terakhir (petunjuk, ukuran pelanggan, batas 60 FPS) benar. APK uji level ramai mungkin masih terpasang.
 - [ ] Ukur FPS level ramai (level 12, 3 kuali) di HP.

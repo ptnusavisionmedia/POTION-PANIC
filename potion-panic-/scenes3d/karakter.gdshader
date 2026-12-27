@@ -31,7 +31,7 @@ void fragment() {
 	vec3 p = obj_pos;
 	vec3 base = COLOR.rgb;
 	float luma = dot(base, vec3(0.30, 0.59, 0.11));
-	base = clamp(mix(vec3(luma), base, 1.22), 0.0, 1.0);  // warna lebih hidup
+	base = clamp(mix(vec3(luma), base, 0.90), 0.0, 1.0);  // sedikit diredam supaya nyaman di mata
 	float gloss = COLOR.a;
 	float shine = 0.0;
 
@@ -39,20 +39,21 @@ void fragment() {
 	if (kind == 2) {            // kayu: garis serat tegas
 		float warp = noise(p * vec3(1.2, 3.5, 3.5));
 		float grain = fract((p.y * 6.0 + p.z * 5.0) + warp * 2.6);
-		base *= 0.92 + 0.16 * step(0.45, grain) - 0.20 * smoothstep(0.90, 0.96, grain);
+		float w = min(fwidth(p.y * 6.0 + p.z * 5.0 + warp * 2.6), 0.5);  // tepi serat dihaluskan sesuai jarak
+		float tone = smoothstep(0.42 - w, 0.58 + w, abs(grain - 0.5) * 2.0);
+		float line = 1.0 - smoothstep(0.02, 0.05 + w, abs(grain - 0.90));
+		base *= 0.95 + 0.07 * tone - 0.14 * line * (1.0 - w);
 	} else if (kind == 5) {     // batu: bidang warna besar
-		float blob = noise(p * 3.2) * 0.7 + noise(p * 8.0) * 0.3;
-		base *= 0.90 + 0.16 * smoothstep(0.25, 0.75, blob);
+		base *= 0.95 + 0.08 * noise(p * 2.2);
 	} else if (kind == 8) {     // lantai: serat samar supaya benda di atasnya menonjol
 		float warp = noise(p * vec3(0.8, 3.0, 3.0));
 		float grain = fract((p.y * 3.0 + p.z * 2.6) + warp * 1.8);
-		base *= 1.0 - 0.09 * smoothstep(0.80, 0.95, grain) + 0.05 * warp;
+		float w = min(fwidth(p.y * 3.0 + p.z * 2.6 + warp * 1.8), 0.5);
+		base *= 1.0 - 0.08 * (1.0 - smoothstep(0.02, 0.07 + w, abs(grain - 0.88))) * (1.0 - w);
 	} else if (kind == 6) {     // kain: sapuan lembut
 		base *= 0.95 + 0.10 * noise(p * vec3(9.0, 4.0, 9.0));
 	} else if (kind == 3) {     // logam: pita pantulan
-		shine = smoothstep(0.55, 0.75, noise(p * vec3(2.0, 7.0, 2.0) + p.y * 2.0));
-	} else if (kind == 0) {
-		base *= 0.96 + 0.08 * noise(p * 5.0);
+		shine = 0.5 * smoothstep(0.45, 0.85, noise(p * vec3(1.6, 4.0, 1.6) + p.y));
 	}
 
 	vec3 v = normalize(-VERTEX);
@@ -66,8 +67,8 @@ void fragment() {
 	float top = smoothstep(0.55, 0.95, ndl);
 	// bayangan digeser ke ungu kebiruan supaya tetap berwarna
 	vec3 shadow = base * mix(vec3(0.56, 0.42, 0.76), vec3(0.78, 0.46, 0.56), kind == 1 ? 1.0 : 0.0);
-	vec3 col = mix(shadow, base * vec3(1.05, 1.01, 0.96), lit);
-	col += base * top * vec3(0.14, 0.11, 0.05);
+	vec3 col = mix(shadow, base * vec3(1.0, 0.98, 0.95), lit);
+	col += base * top * vec3(0.07, 0.05, 0.02);
 	col *= 0.93 + 0.11 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
 	if (kind == 1) {
 		col += vec3(0.11, 0.02, 0.0) * max(0.0, 1.0 - abs(ndl - 0.05) * 3.0);
@@ -75,14 +76,17 @@ void fragment() {
 
 	vec3 h = normalize(key + v);
 	float spec = pow(max(dot(n, h), 0.0), mix(10.0, 90.0, gloss));
-	col += mix(vec3(1.0), base, kind == 3 ? 0.55 : 0.0) * smoothstep(0.30, 0.62, spec) * gloss * (kind == 7 ? 0.22 : 0.62);
+	col += mix(vec3(1.0), base, kind == 3 ? 0.55 : 0.0) * smoothstep(0.30, 0.62, spec) * gloss * (kind == 7 ? 0.14 : 0.40);
 	col += base * shine * (0.16 + 0.30 * lit);
 	if (kind == 4) {
 		col += base * pow(max(dot(n, normalize(vec3(0.4, -0.7, 0.5))), 0.0), 3.0) * 0.55;
 	}
 	// cahaya tepi berwarna: biru kehijauan di kanan, merah jambu di kiri
 	float rim = smoothstep(0.55, 0.92, 1.0 - clamp(dot(n, v), 0.0, 1.0));
-	col += mix(vec3(1.0, 0.42, 0.72), vec3(0.25, 0.85, 1.0), smoothstep(-0.3, 0.3, n.x)) * rim * 0.34;
+	col += mix(vec3(1.0, 0.42, 0.72), vec3(0.25, 0.85, 1.0), smoothstep(-0.3, 0.3, n.x)) * rim * 0.18;
+	// sorotan dilandaikan: bagian paling terang tidak pernah putih menyilaukan
+	float peak = max(col.r, max(col.g, col.b));
+	col *= peak > 0.68 ? (0.68 + (peak - 0.68) * 0.74) / peak : 1.0;
 
-	ALBEDO = mix(clamp(col, 0.0, 1.0), min(base * 1.12, vec3(1.0)), clamp(UV.y, 0.0, 1.0)) * dim;
+	ALBEDO = mix(clamp(col, 0.0, 1.0), base, clamp(UV.y, 0.0, 1.0)) * dim;
 }

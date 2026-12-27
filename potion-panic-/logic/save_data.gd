@@ -6,7 +6,7 @@ var coins := 0
 var stars := {}  # nomor level -> bintang terbaik
 var cleared: Array = []
 var upgrades := {}
-var settings := {"music": 0.6, "sfx": 0.8, "vibrate": true, "lang": "id"}
+var settings := {"music": 0.6, "sfx": 0.8, "vibrate": true, "sharp": true, "lang": "id"}
 
 
 func unlocked(n: int) -> bool:
@@ -104,6 +104,7 @@ static func from_text(text: String):
 		for k in ["music", "sfx"]:
 			out.settings[k] = clampf(float(g.get(k, out.settings[k])), 0.0, 1.0)
 		out.settings.vibrate = bool(g.get("vibrate", true))
+		out.settings.sharp = bool(g.get("sharp", true))
 		out.settings.lang = "en" if g.get("lang", "id") == "en" else "id"
 	return out
 

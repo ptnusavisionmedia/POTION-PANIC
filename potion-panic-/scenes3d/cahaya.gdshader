@@ -11,5 +11,5 @@ void fragment() {
 		a = a * 0.6 + smoothstep(0.62, 0.74, d) * (1.0 - smoothstep(0.78, 0.98, d));
 	}
 	ALBEDO = tint.rgb * COLOR.rgb;
-	ALPHA = a * tint.a * COLOR.a;
+	ALPHA = a * tint.a * COLOR.a * 0.55;
 }

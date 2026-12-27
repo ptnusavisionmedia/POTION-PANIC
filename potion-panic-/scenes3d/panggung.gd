@@ -11,6 +11,7 @@ const K := 2.0 * HALF_TAN / 720.0  # satuan dunia per piksel kanvas pada jarak 1
 const UI_DEPTH := 4.0
 const OVER_DEPTH := 2.6
 const INK := Color("24162B")
+const HD := 2  # tulisan dicetak dua kali lebih besar lalu dikecilkan, supaya tajam di layar penuh
 const LOCKED := Color("54466E")
 const FONT = preload("res://assets/font/Ramuan.ttf")
 const GLOW = preload("res://scenes3d/cahaya.gdshader")
@@ -21,8 +22,8 @@ const FACE := {"button": 7.0, "round": 6.0, "ribbon": 8.0, "paper": 6.0, "panel"
 
 const CHAPTER_LOOK := [
 	{},
-	{"wall": "c0E8A9E", "brick": "c14AEB8", "brick_light": "c38CFC8"},
-	{"wall": "c2A2490", "brick": "c3C34B8", "brick_light": "c6048D0", "wood": "cC0487A"},
+	{"wall": "c2B6A78", "brick": "c3A8490", "brick_light": "c569EA4"},
+	{"wall": "c37317A", "brick": "c4A4688", "brick_light": "c645C9C", "wood": "c94506A"},
 ]
 
 var main: Control
@@ -114,7 +115,7 @@ func _ready() -> void:
 	env.environment.background_mode = Environment.BG_COLOR
 	env.environment.background_color = Color("2B2140")
 	add_child(env)
-	get_viewport().msaa_3d = Viewport.MSAA_2X
+	set_sharp(main.save.settings.sharp)
 	cam.position = Vector3(0, 7.2, 13.0)
 	add_child(cam)
 	cam.look_at(Vector3(0, 1.14, 0))
@@ -130,6 +131,12 @@ func _ready() -> void:
 	var bench := spawn("bench")
 	add_child(bench)
 	warm_up()
+
+
+## Jernih = tepi dihaluskan (berat untuk GPU); Mulus = tanpa penghalus, FPS lebih tinggi.
+func set_sharp(on: bool) -> void:
+	var best := Viewport.MSAA_2X if OS.has_feature("mobile") else Viewport.MSAA_4X
+	get_viewport().msaa_3d = best if on else Viewport.MSAA_DISABLED
 
 
 func _fit() -> void:
@@ -496,10 +503,10 @@ func slab(ctl: Control) -> void:
 				text.position = twin.centred(40.0) + Vector3(0, 11.0 - tall / 2.0, 0)
 			else:
 				text.position = twin.centred(24.0) + Vector3(push / 2.0, 1.0, -sink)
-			text.width = room.x
-			text.font_size = _fit_font(ctl.text, room, ctl.get_theme_font_size("font_size"))
+			text.width = room.x * HD
+			text.font_size = HD * _fit_font(ctl.text, room, ctl.get_theme_font_size("font_size"))
 			text.modulate = Color("5A2408") if light else Color("FFF1D0")
-			text.outline_size = 0 if light else 9
+			text.outline_size = 0 if light else 9 * HD
 			if ctl.has_meta("ink"):  # keterangan di atas perkamen
 				text.modulate = Color("4A2140")
 				text.outline_size = 0
@@ -529,10 +536,11 @@ func _fit_font(text: String, box: Vector2, size: int) -> int:
 
 func _label3d(over: bool) -> Label3D:
 	var l := Label3D.new()
-	l.pixel_size = 1.0
+	l.pixel_size = 1.0 / HD
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	l.font = FONT
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.outline_size = 8
+	l.outline_size = 8 * HD
 	l.outline_modulate = INK
 	l.render_priority = 7 if over else 2
 	l.outline_render_priority = 6 if over else 1
@@ -550,10 +558,10 @@ func text(ctl: Label) -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	twin.sync = func():
 		label.text = ctl.text
-		label.width = ctl.size.x
-		label.font_size = _fit_font(ctl.text, Vector2(ctl.size.x, maxf(ctl.size.y + 4.0, ctl.get_theme_font_size("font_size") * 1.2)), ctl.get_theme_font_size("font_size"))
+		label.width = ctl.size.x * HD
+		label.font_size = HD * _fit_font(ctl.text, Vector2(ctl.size.x, maxf(ctl.size.y + 4.0, ctl.get_theme_font_size("font_size") * 1.2)), ctl.get_theme_font_size("font_size"))
 		label.modulate = ctl.get_theme_color("font_color")
-		label.outline_size = 8 if ctl.get_theme_constant("outline_size") > 0 else 0
+		label.outline_size = 8 * HD if ctl.get_theme_constant("outline_size") > 0 else 0
 	twin.place()
 
 
@@ -869,8 +877,8 @@ func glow(ctl: Control, color: Color) -> void:
 func float_text(words: String, p: Vector2, color: Color) -> void:
 	var l := _label3d(true)
 	l.text = words
-	l.font_size = 46
-	l.outline_size = 14
+	l.font_size = 46 * HD
+	l.outline_size = 14 * HD
 	l.modulate = color
 	cam.add_child(l)
 	l.add_to_group("burst")

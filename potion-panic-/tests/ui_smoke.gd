@@ -3,6 +3,8 @@ extends SceneTree
 ## godot --path . -s tests/ui_smoke.gd -- <folder_gambar> [a|b]
 ## a = menu dan level 1, b = level 6 dan 12 (boleh dijalankan bersamaan); tanpa huruf = semuanya.
 
+const Cauldron = preload("res://logic/cauldron_model.gd")
+
 var main
 var bot
 var out := ""
@@ -25,6 +27,14 @@ func check(cond: bool, what: String) -> void:
 
 func wait(seconds: float) -> void:
 	await create_timer(seconds).timeout
+
+
+## Tunggu kejadian, bukan lama tetap: tick dibatasi 0,1 dtk per bingkai, jadi lamanya tergantung FPS.
+func until(done: Callable) -> void:
+	for i in 200:
+		if done.call():
+			return
+		await wait(0.2)
 
 
 func shot(file: String) -> void:
@@ -56,6 +66,8 @@ func finish_level() -> void:
 
 func run() -> void:
 	await process_frame
+	root.mode = Window.MODE_WINDOWED  # game terbuka penuh; uji cukup 1280x720 supaya dua bagian bisa bersamaan
+	root.size = Vector2i(1280, 720)
 	bot = load("res://tests/bot.gd")
 	main = load("res://scenes/main.tscn").instantiate()
 	main.save_path = "user://save_uji%s.json" % part
@@ -82,7 +94,7 @@ func part_a() -> void:
 	await shot("02b_persiapan.png")
 	press(main.ui.start)
 	Engine.time_scale = 4.0
-	await wait(4.0)
+	await until(func(): return main.model.waiting().size() > 0)
 	check(main.model.waiting().size() > 0, "pelanggan datang")
 	main.ui.ingredients.mint.pressed.emit()
 	check(main.model.cauldrons[0].items.is_empty(), "tutorial menolak ketukan yang tidak ditunjuk")
@@ -91,7 +103,7 @@ func part_a() -> void:
 	press(main.ui.ingredients.mushroom)
 	press(main.ui.ingredients.mint)
 	press(main.ui.stir)
-	await wait(7.0)
+	await until(func(): return main.model.cauldrons[0].state == Cauldron.READY)
 	press(main.ui.cauldrons[0].button)
 	check(main.model.held == "r01", "botol di tangan")
 	await shot("03_level1.png")
@@ -121,6 +133,10 @@ func part_a() -> void:
 	await shot("05b_pengaturan.png")
 	press(main.ui.lang)
 	check(main.save.settings.lang == "en", "ganti bahasa")
+	press(main.ui.sharp)
+	check(not main.save.settings.sharp and root.msaa_3d == Viewport.MSAA_DISABLED, "gambar mulus")
+	press(main.ui.sharp)
+	check(main.save.settings.sharp and root.msaa_3d == Viewport.MSAA_4X, "gambar jernih")
 	main.show_map()
 	await shot("06_peta_en.png")
 	main.show_settings()
@@ -142,10 +158,7 @@ func part_b() -> void:
 	await wait(12.0)
 	main.model.cauldrons[0].add("mint")
 	main.model.stir()
-	for i in 200:  # tick dibatasi 0,1 dtk per bingkai, jadi lamanya tergantung FPS
-		if main.model.smoke > 0.0:
-			break
-		await wait(0.2)
+	await until(func(): return main.model.smoke > 0.0)
 	check(main.model.smoke > 0.0, "salah racik memunculkan asap")
 	main.model.cauldrons[1].on_fire = 8.0
 	await shot("07_level6_asap_api.png")

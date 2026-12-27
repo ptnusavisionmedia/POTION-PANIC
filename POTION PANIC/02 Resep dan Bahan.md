@@ -25,7 +25,7 @@ Urutan bahan **tidak** berpengaruh; yang dihitung jenis dan jumlahnya. Tiap komb
 | R02 | Keberanian | mushroom + phoenix | besar | 7 | 14 | L2 |
 | R03 | Tidur Nyenyak | mint + crystal | kecil | 7 | 14 | L3 |
 | R04 | Tulang Kuat | bone + mushroom | besar | 8 | 16 | L4 |
-| R05 | Pelicin | slime + mint | kecil | 8 | 16 | L6 |
+| R05 | Super Lompat | slime + mint | kecil | 8 | 16 | L6 |
 | R06 | Cahaya | crystal + phoenix | besar | 9 | 20 | L7 |
 | R07 | Tawa | mushroom + slime + mint | kecil | 9 | 24 | L8 |
 | R08 | Raksasa | bone + bone + mushroom | besar | 10 | 26 | L9 |

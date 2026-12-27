@@ -1,5 +1,5 @@
 extends SceneTree
-## Ukur FPS level yang ramai: godot --path . -s tests/fps3d.gd
+## Ukur FPS level yang ramai: godot --path . -s tests/fps3d.gd -- [gambar.png]
 
 
 func _init() -> void:
@@ -20,13 +20,17 @@ func run() -> void:
 	for c in main.model.cauldrons:
 		c.add("mint")
 	main.model.stir()
-	for aa in [Viewport.MSAA_2X, Viewport.MSAA_DISABLED]:
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(args[0])
+	for aa in [Viewport.MSAA_4X, Viewport.MSAA_DISABLED]:
 		root.msaa_3d = aa
 		await create_timer(1.0).timeout
 		var start := Engine.get_frames_drawn()
 		var clock := Time.get_ticks_msec()
 		await create_timer(4.0).timeout
-		print("MSAA %s: %.0f FPS, pelanggan %d, draw call %d" % ["2x" if aa == Viewport.MSAA_2X else "mati",
+		print("MSAA %s: %.0f FPS, pelanggan %d, draw call %d" % ["mati" if aa == Viewport.MSAA_DISABLED else "4x",
 			(Engine.get_frames_drawn() - start) * 1000.0 / (Time.get_ticks_msec() - clock),
 			main.model.slots.filter(func(s): return s != null).size(),
 			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])

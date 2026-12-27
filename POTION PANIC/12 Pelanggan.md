@@ -39,7 +39,7 @@ Kalimat ditampilkan di gelembung 2 detik dan diterjemahkan lewat `translations.c
 | Petani | R01 Penyembuh Flu, R04 Tulang Kuat | sakit sehabis hujan, kerja berat |
 | Ksatria | R02 Keberanian, R04 Tulang Kuat | takut sebelum bertarung |
 | Penyihir Tua | R03 Tidur Nyenyak, R06 Cahaya | begadang meneliti |
-| Goblin | R05 Pelicin, R07 Tawa | untuk usil |
+| Goblin | R05 Super Lompat, R07 Tawa | untuk usil |
 | Nenek Herbalis | R01 Penyembuh Flu, R03 Tidur Nyenyak | susah tidur |
 | Naga Kecil | R01 Penyembuh Flu, R12 Napas Naga | pilek, apinya hilang |
 | Bajak Laut | R02 Keberanian, R08 Raksasa | menghadapi badai |

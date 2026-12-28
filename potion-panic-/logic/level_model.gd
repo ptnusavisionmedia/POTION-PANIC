@@ -5,6 +5,8 @@ const Economy = preload("res://logic/economy.gd")
 const Schedule = preload("res://logic/level_schedule.gd")
 
 const ARRIVE_TIME := 0.6
+const RUSH := [1.0, 0.8, 0.72]  # jeda datang menurut jumlah kuali tambahan: lebih banyak kuali, lebih ramai
+const SECOND_AFTER := 5.0  # dengan kuali tambahan, pelanggan kedua segera menyusul
 const LEAVE_TIME := 0.8
 const REFILL_TIME := 1.0
 const SMOKE_TIME := 5.0
@@ -37,6 +39,8 @@ var base_patience := 0.0
 var focus_slot := -1
 var events: Array = []
 # rak dan kekacauan
+var interval := 0.0  # jeda antar pelanggan di level ini
+var arrived := 0
 var shelf: Array = []  # id bahan sesuai posisi tampil
 var home_shelf: Array = []
 var smoke := 0.0
@@ -59,11 +63,13 @@ func setup(n: int, owned: Dictionary) -> void:
 	queue = Schedule.build(n)
 	for o in queue:
 		base_total += Data.RECIPES[o.recipe].price
-	slots.resize(info.slots)
-	cooldown.resize(info.slots)
-	cooldown.fill(0.0)
-	for i in Data.upgrade(upgrades, "cauldron", 0) + 1:
+	var extra: int = Data.upgrade(upgrades, "cauldron", 0)
+	for i in extra + 1:
 		cauldrons.append(Cauldron.new())
+	interval = info.interval * RUSH[extra]
+	slots.resize(maxi(info.slots, 3) if extra > 0 else info.slots)
+	cooldown.resize(slots.size())
+	cooldown.fill(0.0)
 	home_shelf = Data.INGREDIENTS.keys()
 	shelf = home_shelf.duplicate()
 	tutorial = n == 1
@@ -224,7 +230,8 @@ func _spawn() -> void:
 				"left": patience, "max": patience, "grace": Data.CUSTOMERS[order.customer].get("grace", 0.0),
 				"revealed": order.customer != "ghost", "sneezed": false,
 			}
-			next_spawn = elapsed + Data.level(number).interval
+			arrived += 1
+			next_spawn = elapsed + (SECOND_AFTER if arrived == 1 and cauldrons.size() > 1 else interval)
 			events.append("arrive")
 			return
 

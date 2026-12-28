@@ -33,6 +33,7 @@ func _init() -> void:
 	test_save()
 	test_all_levels_winnable()
 	test_balance()
+	test_rush()
 	test_guides()
 	test_replay_saved()
 	test_chaos()
@@ -234,12 +235,13 @@ func test_all_levels_winnable() -> void:
 func test_balance() -> void:
 	for n in range(1, 16):
 		var normal := Level.new()
-		normal.setup(n, {})
+		var owned: Dictionary = {"cauldron": 1} if n >= 3 else {}  # wajib dibeli sebelum Level 3
+		normal.setup(n, owned)
 		normal.tutorial = false
 		Bot.play(normal, 1.8)
 		check(normal.won() and normal.star_count() >= 2, "L%d pemain biasa minimal bintang 2 (%d, marah %d)" % [n, normal.star_count(), normal.angry])
 		var new_player := Level.new()
-		new_player.setup(n, {})
+		new_player.setup(n, owned)
 		new_player.tutorial = false
 		Bot.play(new_player, 2.6)
 		check(new_player.won(), "L%d pemula bisa lulus (marah %d)" % [n, new_player.angry])
@@ -251,7 +253,7 @@ func test_balance() -> void:
 			count += orders[id]
 		check(Data.level(n).interval >= cook / count, "L%d jeda datang %d dtk cukup untuk meracik %.1f dtk" % [n, Data.level(n).interval, cook / count])
 	var slow := Level.new()
-	slow.setup(5, {})
+	slow.setup(5, {"cauldron": 1})
 	Bot.play(slow, 2.6)
 	check(slow.star_count() < 3, "L5 bintang 3 tetap perlu gesit")
 
@@ -262,6 +264,18 @@ func put(m, who: String, recipe: String) -> int:
 	for i in 8:
 		m.tick(0.1)
 	return m.waiting()[0]
+
+
+func test_rush() -> void:
+	var one := Level.new()
+	one.setup(3, {})
+	var two := Level.new()
+	two.setup(3, {"cauldron": 1})
+	check(two.interval < one.interval and two.slots.size() == 3 and one.slots.size() == 2, "kuali tambahan: pelanggan lebih ramai")
+	for i in 90:
+		one.tick(0.1)
+		two.tick(0.1)
+	check(one.waiting().size() == 1 and two.waiting().size() == 2, "dua pelanggan sudah antre dalam 9 detik")
 
 
 ## Tiap tutorial bisa diikuti sampai tamat hanya dengan ketukan yang ditunjuk.

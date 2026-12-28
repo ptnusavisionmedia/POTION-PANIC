@@ -11,7 +11,7 @@ func _init() -> void:
 		var line := "jeda %.1f:" % gap
 		for n in range(1, 16):
 			var m := Level.new()
-			m.setup(n, {})
+			m.setup(n, {"cauldron": 1} if n >= 3 else {})  # kuali kedua wajib dibeli sebelum Level 3
 			m.tutorial = false
 			var total: int = m.queue.size()
 			var served := [0]

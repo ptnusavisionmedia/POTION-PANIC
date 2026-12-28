@@ -395,6 +395,20 @@ Pemilik: kesabaran mepet, dan di awal pelanggan datang terlalu cepat padahal kua
 
 Hasil simulasi tanpa upgrade: pemain 1,8 dtk dapat bintang 2-3 di semua level; pemula 2,6 dtk lulus semua level. Keputusan 2026-12-26 "Bab 1 diperketat" digantikan. Alat: `tests/tune.gd`. Uji aturan 412 lulus, uji layar lulus. **Belum dicoba pemain sungguhan.**
 
+## Pembaruan 2026-12-28 (31): tutorial toko wajib dan antrean lebih ramai
+
+**Tutorial Bengkel** muncul kalau pemain sudah sampai Level 3 dan belum punya kuali tambahan (`shop_due()` di `main.gd`):
+1. Di peta hanya tombol Bengkel yang bisa diketuk.
+2. Di Bengkel hanya Kuali Tambahan (250 koin). Kalau koin kurang, toko menambah selisihnya.
+3. Di jendela konfirmasi hanya "Beli"; tombol kembali HP tidak membatalkan.
+4. Setelah terbeli: penjelasan, lalu ketuk panah kembali ke peta.
+
+Level 3 ke atas tidak bisa dibuka sebelum membeli. Pemain lama yang belum punya kuali tambahan juga diarahkan.
+
+**Antrean setelah punya kuali tambahan:** jeda datang x0,8 (dua tambahan x0,72), minimal 3 tempat antre, pelanggan kedua menyusul 5 detik setelah yang pertama (`RUSH`, `SECOND_AFTER` di `level_model.gd`).
+
+**Uji:** pemain otomatis kini memakai semua kuali; dari Level 3 simulasi memakai dua kuali. Pemain 1,8 dtk bintang 2-3, pemula 2,6 dtk lulus semua. 414 uji aturan, `tests/ui_shop.gd` (10 cek), uji layar, semua lulus.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

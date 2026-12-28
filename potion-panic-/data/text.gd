@@ -97,7 +97,7 @@ const EN := {
 	"Api Turbo": "Turbo Fire", "Kuali Anti Gosong": "No-Burn Pot", "Pisau Tajam": "Sharp Knife", "Kursi Empuk": "Soft Chairs",
 	"Kuali Tambahan": "Extra Cauldron", "Buku Resep Pintar": "Smart Book", "Meja Kasir Emas": "Golden Counter", "Sapu Ajaib": "Magic Broom",
 	"Merebus lebih cepat": "Brews faster", "Matang tahan lebih lama": "Stays ready longer", "Potong lebih sedikit ketukan": "Fewer chops",
-	"Pelanggan lebih sabar": "Patient customers", "Meracik bersamaan": "Brew in parallel", "Bahan pesanan berkedip": "Highlights ingredients",
+	"Pelanggan lebih sabar": "Patient customers", "Meracik bersamaan, antrean lebih ramai": "Brew together, busier queue", "Meracik bersamaan": "Brew in parallel", "Bahan pesanan berkedip": "Highlights ingredients",
 	"Tip lebih besar": "Bigger tips", "Lap dan padam lebih cepat": "Clean up faster",
 	"Kamu sudah bisa!": "You've got it!",
 	"Sekarang lanjutkan sendiri. Waktu dan kesabaran pelanggan mulai berjalan.": "Now carry on by yourself. The clock and your customers' patience start running.",
@@ -162,6 +162,15 @@ const EN := {
 	"%s butuh tulang potong. Tulang harus ke talenan dulu.": "%s needs chopped bone. The bone goes to the board first.",
 	"Ketuk %s": "Tap %s",
 	"Resep %s: %s. Masukkan bahannya ke kuali satu per satu.": "%s recipe: %s. Put the ingredients in the cauldron one at a time.",
+	"Buka Bengkel": "Open the Workshop",
+	"Mulai Level 3 pelanggan makin ramai. Di Bengkel kamu bisa membeli kuali kedua.": "From Level 3 the shop gets busier. In the Workshop you can buy a second cauldron.",
+	"Dengan dua kuali kamu meracik dua ramuan sekaligus. Harganya %d koin.": "With two cauldrons you can brew two potions at once. It costs %d coins.",
+	"Koinmu kurang, jadi toko menambah %d koin. Beli kuali kedua sekarang.": "You're short, so the shop adds %d coins. Buy the second cauldron now.",
+	"Beli Kuali Tambahan": "Buy the Extra Cauldron",
+	"Kuali kedua terpasang!": "Second cauldron installed!",
+	"Sekarang pelanggan datang lebih cepat dan antre lebih ramai. Ketuk panah untuk kembali.": "Customers now arrive faster and the queue gets busier. Tap the arrow to go back.",
+	"Ketuk Beli": "Tap Buy",
+	"Koinmu dipakai dan kuali kedua langsung terpasang.": "Your coins are spent and the second cauldron is installed right away.",
 }
 
 static var lang := "id"

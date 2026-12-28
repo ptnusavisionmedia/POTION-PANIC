@@ -90,6 +90,8 @@ var stage: Node3D
 var overlay: Control
 var ui := {}  # nama -> node di layar aktif
 var saved_result := false
+var shop_bought := false  # tutorial toko: kuali sudah dibeli, tinggal kembali ke peta
+var lesson := {}  # petunjuk yang sedang tampil di layar menu
 var guide = null  # tutorial terpandu yang sedang berjalan
 var spot_rect := Rect2()  # lubang terang di lapisan gelap tutorial
 var lessons_on := true  # dimatikan oleh uji yang tidak memeriksa pelajaran
@@ -170,12 +172,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func go_back() -> void:
+	if shop_due() and ui.get("screen_name", "") == "shop":
+		return
 	if overlay != null and overlay.has_meta("coach"):
 		_coach_next()
 	elif overlay != null:
 		close_overlay()
 	elif model != null:
 		pause()
+	elif shop_due() and ui.get("screen_name", "") in ["map", "shop"]:
+		return  # tutorial toko tidak bisa ditinggalkan
 	elif ui.get("screen_name", "") == "title":
 		get_tree().quit()
 	elif ui.get("screen_name", "") in ["brief", "shop", "result"]:
@@ -222,7 +228,9 @@ func _new_screen(screen_name: String, bg: String = "bg_title", track: String = "
 	stage.pop = ui.get("screen_name", "") != screen_name  # layar yang sama digambar ulang tanpa animasi
 	overlay = null
 	model = null
-	ui = {"screen_name": screen_name}
+	ui = {"screen_name": screen_name, "spot": null}
+	spot_rect = Rect2()
+	lesson = {}
 	stage.set_room(bg, screen_name != "play")
 	audio.play_music(track)
 	screen = Control.new()
@@ -353,7 +361,7 @@ func _counter(rect: Rect2, icon: String, value: String) -> Label:
 
 ## Kepala layar menu: tombol kembali dan pita judul.
 func _header(title: String, back: Callable) -> void:
-	_medal(screen, Vector2(64, 12), 90, "ico_back", "", WOOD, back, "back")
+	ui["back"] = _medal(screen, Vector2(64, 12), 90, "ico_back", "", WOOD, back, "back")
 	_ribbon(screen, Rect2(400, 10, 480, 88), title)
 
 
@@ -470,6 +478,7 @@ func _area(rect: Rect2) -> Control:
 
 
 func show_map() -> void:
+	shop_bought = false
 	_new_screen("map")
 	_header(T.t("Peta Level"), show_title)
 	ui["shop"] = _medal(screen, Vector2(178, 6), 78, "ico_hammer", T.t("Bengkel"), GOLD, show_shop)
@@ -491,6 +500,8 @@ func show_map() -> void:
 			if k > 0:
 				var done: bool = save.unlocked(chapter * 5 + k + 1)
 				_panel(screen, Rect2(278 + k * 186, top + 84, 22, 22), GOLD if done else Color("5E4C94"), "dot", 0.0)
+	if shop_due():
+		_teach(screen, ui.shop, T.t("Buka Bengkel"), T.t("Mulai Level 3 pelanggan makin ramai. Di Bengkel kamu bisa membeli kuali kedua."))
 
 
 func _level_tile(n: int, pos: Vector2) -> void:
@@ -511,6 +522,9 @@ func _level_tile(n: int, pos: Vector2) -> void:
 
 
 func show_brief(n: int) -> void:
+	if shop_due() and n >= Data.UPGRADE_INFO.cauldron.unlock:
+		show_map()
+		return
 	level_no = n
 	_new_screen("brief", "bg_shop_ch%d" % ((n - 1) / 5 + 1))
 	var probe = Level.new()
@@ -542,7 +556,16 @@ func show_brief(n: int) -> void:
 
 # ---------------------------------------------------------------- bengkel
 
+## Tutorial toko wajib: sudah sampai Level 3 tetapi belum punya kuali tambahan.
+func shop_due() -> bool:
+	return lessons_on and save.reached() >= Data.UPGRADE_INFO.cauldron.unlock and save.upgrades.get("cauldron", 0) == 0
+
+
 func show_shop() -> void:
+	var gift := 0
+	if shop_due():  # koin kurang: selisihnya ditanggung toko, supaya tidak pernah buntu
+		gift = maxi(0, save.price_of("cauldron") - save.coins)
+		save.coins += gift
 	_new_screen("shop")
 	_header(T.t("Bengkel"), show_map)
 	_counter(Rect2(1080, 28, 184, 56), "coin", str(save.coins))
@@ -568,6 +591,13 @@ func show_shop() -> void:
 		b.disabled = price < 0 or locked or save.coins < price
 		ui["buy_" + id] = b
 		k += 1
+	if shop_due():
+		var why: String = T.t("Dengan dua kuali kamu meracik dua ramuan sekaligus. Harganya %d koin.") % save.price_of("cauldron")
+		if gift > 0:
+			why = T.t("Koinmu kurang, jadi toko menambah %d koin. Beli kuali kedua sekarang.") % gift
+		_teach(screen, ui.buy_cauldron, T.t("Beli Kuali Tambahan"), why)
+	elif shop_bought:
+		_teach(screen, ui.back, T.t("Kuali kedua terpasang!"), T.t("Sekarang pelanggan datang lebih cepat dan antre lebih ramai. Ketuk panah untuk kembali."))
 
 
 func _confirm_buy(id: String) -> void:
@@ -578,10 +608,17 @@ func _confirm_buy(id: String) -> void:
 	_medal(page, Vector2(520, 438), 104, "ico_cross", T.t("Batal"), WOOD, close_overlay, "back", 22).set_meta("ink", true)
 	ui["confirm"] = _medal(page, Vector2(760, 438), 104, "ico_check", T.t("Beli"), GOLD, _buy.bind(id), "", 22)
 	ui.confirm.set_meta("ink", true)
+	if shop_due():
+		var over := Control.new()
+		over.mouse_filter = MOUSE_FILTER_IGNORE
+		over.position = Vector2(640, 360)
+		overlay.add_child(over)
+		_teach(over, ui.confirm, T.t("Ketuk Beli"), T.t("Koinmu dipakai dan kuali kedua langsung terpasang."), true)
 
 
 func _buy(id: String) -> void:
 	if save.buy(id):
+		shop_bought = shop_bought or (id == "cauldron" and lessons_on)
 		audio.play("buy")
 		save.save_file(save_path)
 	show_shop()
@@ -796,7 +833,7 @@ func start_level(n: int) -> void:
 	ui["hand_guide"] = null
 	if guide != null:
 		ui.guide = _marker(screen)
-		_build_tip()
+		_build_tip(screen)
 		ui.hand_guide = _image(_layer(screen, 0.75), Rect2(0, 0, 150, 163), "")
 		ui.hand_guide.set_meta("sway", 0.0)
 	_refresh()
@@ -856,14 +893,43 @@ func _layer(parent: Control, front: float) -> Control:
 	return layer
 
 
+## Petunjuk wajib di layar menu: hanya "target" yang bisa diketuk. "dialog": di atas jendela konfirmasi.
+func _teach(parent: Control, target: BaseButton, title: String, why: String, dialog := false) -> void:
+	for b: BaseButton in screen.find_children("*", "BaseButton", true, false):
+		b.disabled = b != target
+	target.disabled = false
+	var rect: Rect2 = screen.get_global_transform().affine_inverse() * target.get_global_transform() * Rect2(Vector2.ZERO, target.size)
+	if not dialog:
+		_spot(rect)
+	var marker := _marker(parent)
+	var hand := _image(_layer(parent, 0.75), Rect2(0, 0, 150, 163), "ico_hand")
+	hand.set_meta("sway", 0.0)
+	_build_tip(parent)
+	ui.tip_title.text = title
+	ui.tip_why.text = why
+	var low: bool = rect.get_center().y < 390.0
+	ui.tip.position = Vector2(210, 30 if dialog else (504 if low else 104))
+	ui.tag.visible = not dialog
+	ui.tag.position = Vector2(clampf(rect.get_center().x - 135.0, 10.0, 1000.0), rect.get_center().y + 165.0 if low else rect.position.y - 144.0)  # di bawah tangan
+	lesson = {"marker": marker, "hand": hand, "rect": rect, "dialog": dialog}
+	_animate_lesson()
+
+
+func _animate_lesson() -> void:
+	_place_marker(lesson.marker, lesson.rect)
+	if lesson.dialog:
+		lesson.marker.arrow.visible = false
+	_bob(lesson.hand, lesson.rect.get_center())
+
+
 ## Kartu petunjuk langkah (apa yang diketuk dan kenapa) dan label "KETUK DI SINI".
-func _build_tip() -> void:
-	var tip := _layer(screen, 0.5)
+func _build_tip(parent: Control) -> void:
+	var tip := _layer(parent, 0.5)
 	ui["tip"] = tip
 	_panel(tip, Rect2(0, 0, 860, 164), CREAM, "paper")
 	ui["tip_title"] = _ink(tip, Rect2(30, 8, 800, 62), "", 42)
 	ui["tip_why"] = _ink(tip, Rect2(30, 70, 800, 86), "", 29)
-	var tag := _layer(screen, 0.6)
+	var tag := _layer(parent, 0.6)
 	ui["tag"] = tag
 	_panel(tag, Rect2(0, 0, 270, 48), Color("17863A"), "pill")
 	_label(tag, Rect2(8, 0, 254, 48), T.t("KETUK DI SINI"), 28)
@@ -1132,6 +1198,9 @@ func _tap_smoke() -> void:
 
 
 func _process(delta: float) -> void:
+	if not lesson.is_empty():
+		clock += delta
+		_animate_lesson()
 	if overlay != null and overlay.has_meta("coach"):
 		for pair: Array in ui.get("coach_marks", []):
 			_place_marker(pair[0], pair[1])

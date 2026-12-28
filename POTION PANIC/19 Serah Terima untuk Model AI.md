@@ -63,6 +63,8 @@ Aset Blender ada di `blender/tiga_d/` (`ikon3d.py` ikon, botol, logo, tangan tut
 - Kalimat baru harus menjelaskan *apa* dan *kenapa*, dan punya terjemahan Inggris.
 - **Menambah level atau mekanik baru:** isi `LESSONS` di `main.gd`, tahapnya di `guide.gd`, teks Inggris di `text.gd`, lalu jalankan `run_tests.gd` (memainkan tiap tutorial sampai tamat).
 
+**Tutorial Bengkel** (`shop_due`, `_teach` di `main.gd`): wajib membeli Kuali Tambahan sebelum Level 3; lihat catatan 18, pembaruan 31. Akibatnya keseimbangan Level 3+ dihitung dengan dua kuali.
+
 ## 7. Menjalankan dan menguji
 Jalankan dari folder `potion-panic-` (PowerShell):
 ```powershell
@@ -70,9 +72,10 @@ $godot = "C:\Users\User\Documents\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_
 ```
 | Uji | Perintah | Hasil terakhir |
 |---|---|---|
-| Aturan | `& $godot --headless --path . -s tests/run_tests.gd` | 412 lulus, 0 gagal |
+| Aturan | `& $godot --headless --path . -s tests/run_tests.gd` | 414 lulus, 0 gagal |
 | Layar lewat tombol | `& $godot --path . -s tests/ui_smoke.gd -- <folder_gambar> a` lalu `... b` | 0 gagal |
 | Ketukan sungguhan | `& $godot --path . -s tests/ui_tap.gd` | 0 gagal |
+| Tutorial Bengkel | `& $godot --path . -s tests/ui_shop.gd -- <folder_gambar>` | 0 gagal |
 | Kinerja | `tests/fps3d.gd` | - |
 
 - Bagian `a` dan `b` boleh jalan bersamaan; bersama-sama makan sekitar 5 menit.

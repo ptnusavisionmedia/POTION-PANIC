@@ -1,4 +1,4 @@
-## Pemain otomatis sederhana: satu kuali, jeda antar ketukan seperti manusia.
+## Pemain otomatis sederhana: memakai semua kuali, jeda antar ketukan seperti manusia.
 const Data = preload("res://data/game_data.gd")
 const Cauldron = preload("res://logic/cauldron_model.gd")
 
@@ -18,23 +18,49 @@ static func play(m, gap: float = TAP_GAP) -> void:
 
 
 static func _act(m) -> bool:
-	var c = m.cauldrons[0]
 	if m.held != "":
 		for slot in m.waiting():
 			if m.slots[slot].recipe == m.held:
 				return m.tap_customer(slot) in ["served", "revealed"]
 		m.discard()
 		return true
-	if c.on_fire > 0.0 or c.state == Cauldron.DIRTY or c.state == Cauldron.READY:
-		m.tap_cauldron(0)
-		return true
-	if c.state == Cauldron.BREWING:
-		return false
+	for i in m.cauldrons.size():
+		var c = m.cauldrons[i]
+		if c.on_fire > 0.0 or c.state == Cauldron.DIRTY:
+			m.tap_cauldron(i)
+			return true
+		if c.state == Cauldron.READY:
+			for slot in m.waiting():
+				if m.slots[slot].recipe == c.result:
+					return m.tap_customer(slot) in ["served", "revealed"]
+			m.tap_cauldron(i)  # tidak ada yang memesan: bebaskan kualinya
+			return true
 	var waiting: Array = m.waiting()
 	if waiting.is_empty():
 		return false
 	waiting.sort_custom(func(a, b): return m.slots[a].left < m.slots[b].left)
-	var r: Dictionary = Data.RECIPES[m.slots[waiting[0]].recipe]
+	# pesanan yang belum dikerjakan kuali lain
+	var cooking: Array = m.cauldrons.filter(func(p): return p.state == Cauldron.BREWING).map(func(p): return p.result)
+	var wanted := ""
+	for slot in waiting:
+		var id: String = m.slots[slot].recipe
+		if id in cooking:
+			cooking.erase(id)
+		else:
+			wanted = id
+			break
+	if wanted == "":
+		return false
+	var pot := -1
+	for state in [Cauldron.FILLED, Cauldron.EMPTY]:
+		for i in m.cauldrons.size():
+			if pot < 0 and m.cauldrons[i].state == state:
+				pot = i
+	if pot < 0:
+		return false
+	m.selected = pot
+	var c = m.cauldrons[pot]
+	var r: Dictionary = Data.RECIPES[wanted]
 	if m.board != "":
 		m.tap_board()
 		return true

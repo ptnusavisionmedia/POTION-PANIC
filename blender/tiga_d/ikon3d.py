@@ -455,6 +455,51 @@ def up_broom():
     sparkle(V(0.34, -0.2, 0.34), 0.07)
 
 
+def ico_hand():
+    """Tangan penunjuk tutorial: punggung tangan kanan, telunjuk ke atas lalu dimiringkan ke kiri."""
+    pieces = [tube([V(0.05, 0, 0.10), V(0.04, 0, 0.30)], [0.135, 0.150], 24, 0.78, 6),
+              ell(V(0.03, 0.0, 0.37), (0.190, 0.105, 0.165), 4),
+              # telunjuk: tiga ruas, ada tonjolan di tiap buku
+              tube([V(-0.095, 0, 0.40), V(-0.112, -0.005, 0.66), V(-0.122, -0.008, 0.84), V(-0.126, -0.008, 0.99)],
+                   [0.080, 0.064, 0.060, 0.055], 20, 0.95, 8),
+              ell(V(-0.126, -0.008, 0.99), 0.055, 3), ell(V(-0.108, -0.004, 0.66), 0.069, 3), ell(V(-0.121, -0.008, 0.84), 0.063, 3),
+              # ibu jari terlipat di depan
+              tube([V(-0.07, -0.01, 0.20), V(-0.225, -0.04, 0.32), V(-0.235, -0.09, 0.45), V(-0.19, -0.11, 0.54)],
+                   [0.092, 0.072, 0.058, 0.052], 20, 0.95, 8),
+              ell(V(-0.19, -0.11, 0.54), 0.052, 3)]
+    for x, top, r in ((0.022, 0.575, 0.056), (0.127, 0.545, 0.053), (0.222, 0.500, 0.047)):  # tiga jari menekuk
+        path = [V(x * 0.8, 0, 0.34), V(x, -0.035, top), V(x, 0.075, top - 0.035), V(x * 0.95, 0.10, top - 0.16)]
+        pieces.append(tube(path, [r * 1.15, r, r * 0.92, r * 0.8], 18, 0.95, 8))
+        pieces.append(ell(V(x, -0.03, top - 0.005), r, 3))
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in pieces:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = pieces[0]
+    bpy.ops.object.join()
+    hand = bpy.context.view_layer.objects.active
+    for kind, key, value in (("REMESH", "voxel_size", 0.011), ("SMOOTH", "iterations", 4)):
+        m = hand.modifiers.new("m", kind)
+        if kind == "REMESH":
+            m.mode, m.use_smooth_shade = "VOXEL", True
+        else:
+            m.factor = 0.6
+        setattr(m, key, value)
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    add(hand, grad("F2AE80", "FFD9B8", 0.15, 0.80), PAINT, 0.28)
+    made = [hand]
+    made.append(add(ell(V(-0.126, -0.062, 0.975), (0.036, 0.012, 0.052), 3), "FFEDE6", PAINT, 0.8))  # kuku telunjuk
+    made.append(add(ell(V(-0.188, -0.158, 0.545), (0.030, 0.012, 0.038), 3), "FFEDE6", PAINT, 0.8))
+    # manset kemeja, gelang emas, lengan jubah ungu
+    made.append(add(tube([V(0.05, 0, 0.02), V(0.05, 0, 0.17)], [0.185, 0.165], 32, 0.80, 6), "FFF6E6", CLOTH, 0.2))
+    made.append(add(torus(V(0.05, 0, 0.165), 0.168, 0.026, None, 0.80, 48), GOLD, METAL, 0.95))
+    made.append(add(tube([V(0.055, 0, -0.22), V(0.05, 0, 0.05)], [0.235, 0.198], 32, 0.80, 6), grad("3A1C86", "7E55D6", -0.22, 0.05), CLOTH, 0.25))
+    made.append(add(torus(V(0.05, 0, 0.035), 0.200, 0.030, None, 0.80, 48), GOLD, METAL, 0.95))
+    made.append(add(ell(V(0.06, -0.175, -0.06), (0.040, 0.022, 0.040), 3), GOLD, METAL, 0.95))
+    tilt = Matrix.Translation(V(0, 0, 0.5)) @ Matrix.Rotation(math.radians(-32), 4, "Y") @ Matrix.Translation(V(0, 0, -0.5))
+    for o in made:
+        o.data.transform(tilt)
+
+
 def up_chair():
     wood = grad("5A2410", "B06A30", 0.0, 1.3)
     for s in (-1, 1):

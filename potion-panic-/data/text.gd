@@ -122,6 +122,8 @@ const EN := {
 	"Sekarang coba salah: ketuk Mint.": "Now try a mistake: tap Mint.",
 	"Ketuk Tulang. Tulang harus dipotong dulu.": "Tap Bone. Bones must be chopped first.",
 	"Ketuk %s untuk memasukkannya ke kuali.": "Tap %s to put it in the cauldron.",
+	"Ulang tutorial": "Replay tutorial",
+	"Tutorial": "Tutorial",
 }
 
 static var lang := "id"

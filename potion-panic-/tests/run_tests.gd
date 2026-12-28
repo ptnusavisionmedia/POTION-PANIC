@@ -34,6 +34,7 @@ func _init() -> void:
 	test_all_levels_winnable()
 	test_chapter1_difficulty()
 	test_guides()
+	test_replay_saved()
 	test_chaos()
 	test_quirks()
 	test_shop()
@@ -287,6 +288,15 @@ func test_guides() -> void:
 				_: check(m.add_ingredient(key), "L%d bahan %s diterima" % [n, key])
 		check(g.finished() and m.score > 0 and m.angry == 0, "L%d tutorial tamat (tahap %s)" % [n, g.stage()])
 		check(m.time_left == time, "L%d waktu berhenti selama tutorial" % n)
+
+
+func test_replay_saved() -> void:
+	var a = Save.new()
+	a.replay = [1, 2]
+	var b = Save.from_text(a.to_text())
+	check(b.replay == [1, 2], "permintaan ulang tutorial ikut tersimpan")
+	b.reset()
+	check(b.replay.is_empty(), "hapus progres juga membuang permintaan ulang")
 
 
 func brew_fail(m) -> void:

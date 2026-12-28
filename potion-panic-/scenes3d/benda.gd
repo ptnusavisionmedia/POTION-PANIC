@@ -486,19 +486,6 @@ func shop(root: Node3D) -> void:
 
 
 ## Meja kerja bahan: lebar dan dalam 1 satuan (diskalakan), permukaan atas di tinggi 0.
-## Jari penunjuk tutorial: telunjuk mengarah ke kiri atas.
-func hand_guide() -> void:
-	var lean := turn(0, -0.55, 0)
-	var parts := [  # [x, z, jari-jari x, y, z, warna]
-		[0.0, 0.30, 0.085, 0.09, 0.30, "cFFD9B5"], [0.0, 0.56, 0.082, 0.085, 0.09, "cFFD9B5"],
-		[0.07, -0.06, 0.24, 0.13, 0.22, "cFFD9B5"], [0.17, 0.10, 0.075, 0.11, 0.11, "cF7C79C"],
-		[0.28, 0.05, 0.070, 0.10, 0.10, "cF7C79C"], [-0.17, -0.02, 0.075, 0.09, 0.17, "cF7C79C"],
-		[0.08, -0.27, 0.21, 0.14, 0.09, "gold"], [0.09, -0.40, 0.19, 0.13, 0.11, "c6B3FA0"]]
-	for p in parts:
-		var at: Vector3 = lean * V(p[0], 0.0, p[1])
-		E(at.x, -at.z, at.y, [p[2], p[3], p[4]], p[5])
-
-
 func worktable(root: Node3D) -> void:
 	box([1.0, 1.0, 0.10], [0, 0, -0.05], "wood", 0.015)
 	for y in [-0.25, 0.0, 0.25]:  # sambungan papan

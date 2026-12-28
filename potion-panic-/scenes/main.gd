@@ -595,23 +595,35 @@ func show_settings() -> void:
 	_panel(screen, Rect2(200, 118, 880, 582), CREAM, "paper")
 	var rows := [["Musik", "music"], ["Efek", "sfx"]]
 	for i in rows.size():
-		var y := 154 + i * 102
+		var y := 134 + i * 92
 		var key: String = rows[i][1]
 		_ink(screen, Rect2(260, y, 260, 88), T.t(rows[i][0]), 30, false)
-		_medal(screen, Vector2(586, y), 88, "ico_minus", "", WOOD, _volume.bind(key, -0.2))
+		_medal(screen, Vector2(586, y), 78, "ico_minus", "", WOOD, _volume.bind(key, -0.2))
 		for k in 5:
 			_panel(screen, Rect2(658 + k * 46, y + 25, 36, 36), GOLD if k < roundi(save.settings[key] * 5) else Color("C9AE7C"), "dot", -0.02)
-		_medal(screen, Vector2(950, y), 88, "ico_plus", "", WOOD, _volume.bind(key, 0.2))
-	_ink(screen, Rect2(260, 358, 260, 88), T.t("Getar"), 30, false)
+		_medal(screen, Vector2(950, y), 78, "ico_plus", "", WOOD, _volume.bind(key, 0.2))
+	_ink(screen, Rect2(260, 318, 260, 88), T.t("Getar"), 30, false)
 	var on: bool = save.settings.vibrate
-	var toggle := _button(screen, Rect2(688, 366, 160, 72), "", Color("3E9A4C") if on else Color("6B5F86"), _toggle_vibrate, 30, "tap", "", "pill")
+	var toggle := _button(screen, Rect2(688, 324, 160, 72), "", Color("3E9A4C") if on else Color("6B5F86"), _toggle_vibrate, 30, "tap", "", "pill")
 	_panel(toggle, Rect2(84 if on else 0, -2, 76, 76), WOOD, "round", 0.03)
 	_icon(toggle, Vector2(122 if on else 38, 36), 34, "ico_check" if on else "ico_cross")
-	_ink(screen, Rect2(260, 450, 260, 88), T.t("Bahasa"), 30, false)
-	ui["lang"] = _button(screen, Rect2(598, 452, 340, 84), "Indonesia" if T.lang == "id" else "English", WOOD, _toggle_lang, 30, "tap", "ico_globe")
-	_ink(screen, Rect2(260, 564, 260, 88), T.t("Gambar"), 30, false)
-	ui["sharp"] = _button(screen, Rect2(598, 566, 340, 84), T.t("Jernih" if save.settings.sharp else "Mulus"), WOOD, _toggle_sharp, 30, "tap", "star")
+	_ink(screen, Rect2(260, 410, 260, 88), T.t("Bahasa"), 30, false)
+	ui["lang"] = _button(screen, Rect2(598, 414, 340, 80), "Indonesia" if T.lang == "id" else "English", WOOD, _toggle_lang, 30, "tap", "ico_globe")
+	_ink(screen, Rect2(260, 502, 260, 88), T.t("Gambar"), 30, false)
+	ui["sharp"] = _button(screen, Rect2(598, 506, 340, 80), T.t("Jernih" if save.settings.sharp else "Mulus"), WOOD, _toggle_sharp, 30, "tap", "star")
+	_ink(screen, Rect2(260, 594, 260, 88), T.t("Tutorial"), 30, false)
+	ui["replay"] = _button(screen, Rect2(598, 598, 340, 80), T.t("Ulang tutorial"), GOLD, _replay_tutorials, 30, "door", "ico_replay")
 	_medal(screen, Vector2(1196, 12), 74, "bin", T.t("Hapus progres"), RED, _confirm_reset, "tap", 18)
+
+
+## Semua tutorial muncul lagi tanpa menghapus progres; langsung mulai dari level 1.
+func _replay_tutorials() -> void:
+	save.replay = []
+	for n in range(1, 16):
+		if Guide.for_level(n) != null:
+			save.replay.append(n)
+	save.save_file(save_path)
+	start_level(1)
 
 
 func _volume(key: String, step: float) -> void:
@@ -662,7 +674,7 @@ func start_level(n: int) -> void:
 	saved_result = false
 	model = Level.new()
 	model.setup(n, save.upgrades)
-	guide = Guide.for_level(n) if lessons_on and save.stars.get(n, 0) == 0 else null
+	guide = Guide.for_level(n) if lessons_on and (save.stars.get(n, 0) == 0 or n in save.replay) else null
 	model.tutorial = false
 	if guide != null:
 		guide.prepare(model)
@@ -786,7 +798,7 @@ func start_level(n: int) -> void:
 		ui.guide = _frame(screen)
 		for side_bar in ui.guide:
 			side_bar.set_meta("front", 0.36)
-		ui.hand_guide = _image(screen, Rect2(0, 0, 96, 112), "")
+		ui.hand_guide = _image(screen, Rect2(0, 0, 118, 128), "")
 		ui.hand_guide.set_meta("front", 0.62)
 		ui.hand_guide.set_meta("sway", 0.0)
 	ui.hint_box.set_meta("front", 0.45)
@@ -929,6 +941,8 @@ func _coach_next() -> void:
 		guide.cards_done(model)
 		if guide.finished():
 			guide = null
+			save.replay.erase(level_no)
+			save.save_file(save_path)
 	_refresh()
 
 
@@ -1326,9 +1340,9 @@ func _point(rect: Rect2) -> void:
 	hand.visible = guide != null and rect.size != Vector2.ZERO
 	if not hand.visible:
 		return
-	_show(hand, "hand_guide")
+	_show(hand, "ico_hand")
 	var tap: float = absf(sin(clock * 4.0)) * 18.0
-	hand.position = rect.get_center() + Vector2(-14.0 + tap, 2.0 + tap)
+	hand.position = rect.get_center() + Vector2(-16.0 + tap, -6.0 + tap)  # ujung telunjuk di sudut kiri atas
 
 
 func _first_waiting() -> int:

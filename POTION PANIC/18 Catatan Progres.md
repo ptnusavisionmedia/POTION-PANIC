@@ -364,6 +364,13 @@ Permintaan: kiri-kanan di HP kosong, tampilan diperbesar; meja jangan terpotong 
 
 **Uji:** 366 uji aturan lulus (tiap tutorial dimainkan sampai tamat); uji layar menyelesaikan 11 tutorial lewat tombol; dipasang di A53.
 
+## Pembaruan 2026-12-28 (28): tangan petunjuk baru dan tombol Ulang tutorial
+
+- Jari penunjuk tutorial dimodelkan ulang di Blender (`ico_hand` di `ikon3d.py`): telunjuk beruas dan berkuku, ibu jari, tiga jari menekuk, manset dan lengan jubah ungu bergelang emas. Model lama di `benda.gd` dibuang.
+- Pengaturan punya tombol **Ulang tutorial**: semua tutorial muncul lagi (mulai Level 1) tanpa menghapus progres. Disimpan di `replay` pada file simpan; level hilang dari daftar setelah tutorialnya tamat.
+
+**Uji:** 368 uji aturan lulus, uji layar lulus, dipasang di A53.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

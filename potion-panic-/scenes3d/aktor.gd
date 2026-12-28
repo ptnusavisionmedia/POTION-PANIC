@@ -70,8 +70,12 @@ func _apply(blink: float) -> void:
 			0.0,
 			s * (0.02 * breath + 1.75 * happy + 0.28 * angry))
 		elbow.rotation = Vector3(-0.85 * angry + 0.55 * happy + shake * 0.05, 0.0, s * (1.0 * happy + wave - 0.2 * angry))
-		if lids[k]:
-			# sudut kelopak: terbuka -0.66, senyum -0.44, tertutup 0.80
+		if lids[k] and lids[k].get_blend_shape_count() > 0:
+			# Sudut mata tetap di tempat saat kelopak dan iris menutup.
+			var squint := 0.23 * happy + 0.17 * angry
+			lids[k].set_blend_shape_value(0, lerpf(squint, 1.0, blink))
+		elif lids[k]:
+			# Naga dan robot memakai poros kelopak mekanis.
 			var open := -0.66 + 0.22 * happy + 0.18 * angry
 			lids[k].rotation.x = lerpf(open, 0.80, blink)
 		if brows[k]:

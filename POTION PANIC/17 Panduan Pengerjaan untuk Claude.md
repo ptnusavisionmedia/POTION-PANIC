@@ -2,6 +2,8 @@
 Kembali: [[00 Beranda]]
 
 ## MULAI DI SINI
+Sesi 28 Desember berhenti pada sepuluh model pelanggan baru. Lanjutkan dari [[19 Serah Terima untuk Model AI#6b. Pelanggan (karakter)]] dan pembaruan 33 di [[18 Catatan Progres]]. Gunakan `blender/tiga_d/Pelanggan.blend`.
+
 **Baca [[19 Serah Terima untuk Model AI]] lebih dulu.** Isinya keadaan terbaru (2026-12-28), peta kode, cara uji, cara pasang ke HP, kebiasaan pemilik, dan sisa pekerjaan. Riwayat per perubahan ada di [[18 Catatan Progres]].
 
 Catatan ini berisi aturan kerja dan keputusan lama. Bagian tentang sprite 2D hanya riwayat.
@@ -97,6 +99,7 @@ Suara: berkas CC0 di `assets/audio/` (sumber di `LISENSI.md`). Untuk mengganti: 
 Uji pemain di tiap akhir bab. Kalau Bab 1 belum seru, perbaiki desain sebelum membuat aset lebih banyak.
 
 ## Status
+- [ ] Model baru dari nol untuk sepuluh pelanggan tersedia di Blender dan Godot. Tiga ekspresi dan dua tampilan toko sudah dilihat di PC. Masih perlu perbaikan, uji perangkat dan tinjauan pemilik.
 - [x] Desain ditulis
 - [x] Gaya dan tingkat detail disetujui (kuali, jamur, botol)
 - [x] Tahap 0-1: proyek, logika inti; uji otomatis lulus (368)
@@ -109,6 +112,7 @@ Uji pemain di tiap akhir bab. Kalau Bab 1 belum seru, perbaiki desain sebelum me
 
 ## Keputusan
 (tanggal — keputusan — alasan)
+- 2026-12-28 — Pemilik meminta model baru dari nol di Blender, lebih realistis dan detail dengan anatomi wajah yang berbeda. Untuk pelanggan, arahan ini menggantikan aturan bentuk lama pada catatan 13.
 - 2026-12-26 — Single player, mobile Android, Godot 4 — permintaan pemilik.
 - 2026-12-26 — Gaya stylized toon detail — permintaan pemilik.
 - 2026-12-26 — Kuali, jamur, botol di `contoh_toon_v2.png` jadi patokan — disetujui pemilik.

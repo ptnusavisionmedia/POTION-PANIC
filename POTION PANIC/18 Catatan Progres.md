@@ -451,6 +451,52 @@ Level 3 ke atas tidak bisa dibuka sebelum membeli. Pemain lama yang belum punya 
 4. Belum dipasang ke HP; kelancaran dengan model baru (sekitar 33.000 sampai 75.000 titik per pelanggan) belum diukur.
 5. Topi tinggi masih sebagian tertutup balon pesanan.
 
+## Pembaruan 2026-12-28 (33) — Sepuluh model pelanggan baru di Blender
+
+**Titik berhenti atas permintaan pemilik.** Simpan progres, commit dan push ke `gaya-stylized-pelanggan-baru`. Lanjutkan besok, 29 Desember 2026. Bentuk dan hasil akhir belum disetujui.
+
+**Arahan terbaru pemilik** menggantikan pendekatan pada pembaruan 32. Buat model baru dari nol dengan wajah berbeda, lebih realistis, detail dan akurat. Pertahankan identitas di [[12 Pelanggan]] dan sambungan animasi Godot. Bentuk lama dari commit `7511003` hanya riwayat. Model manusia dibuat dari pinggul ke atas untuk penempatan di balik meja. Arah visual saat ini fantasi semi-realistis.
+
+![[pelanggan_33_diam.png]]
+
+### Isi berkas dan cara kerja
+
+- Buka `blender/tiga_d/Pelanggan.blend` di Blender 4.5.10. Satu koleksi per ID, nama objek berawalan ID. Kamera Jajaran, material Pigmen, tata cahaya dan tiga bentuk mulut tersedia. Mulut senang dan marah disembunyikan saat diam.
+- `blender/tiga_d/pelanggan3d.py` merakit dan mengekspor. `pahat.py` berisi alat geometri dasar dan pewarnaan yang dipakai bersama. `galeri.py` menyusun studio Blender. Perintah ada di [[19 Serah Terima untuk Model AI]] bagian 6b. Perubahan manual di .blend tidak otomatis masuk ke skrip. Simpan salinan sebelum membangun ulang.
+- `wajah.py` mengatur penampang tengkorak, profil dagu, pipi dan rongga mata, hidung yang menyatu dengan wajah, warna kulit, telinga, iris, garis kelopak, alis dan bibir. Ubah parameter tiap tokoh di `STUDY`. Di `atelier.py` ada rambut, penutup kepala, perhiasan dan Hantu. Di `busana.py` ada tujuh pola badan, lengan, tangan lima jari, pakaian dan aksesori.
+- `naga.py` dan `automaton.py` membangun Naga dan Robot terpisah. Keduanya punya kepala, badan dan anggota gerak sendiri.
+- Sepuluh GLB di `potion-panic-/assets/pelanggan/`. Setiap pelanggan punya 13 objek gerak. `scenes3d/aktor.gd` menjalankan bentuk kedip untuk delapan wajah organik serta rotasi kelopak untuk Naga dan Robot. `scenes3d/pelanggan.gd` membersihkan pemilik node sebelum memindahkan badan dari hasil impor. Tidak ada perubahan aturan permainan.
+
+### Desain dan jumlah titik per model di Blender
+
+| ID | Profil dan ciri utama | Titik |
+|---|---|---:|
+| farmer | Petani dewasa, wajah lebar berbintik, hidung pendek, kumis, topi jerami dengan gandum, celemek hijau | 76.793 |
+| knight | Rahang persegi, dagu maju, alis rendah, helm baja berjambul merah dan zirah berlapis | 75.058 |
+| witch | Wajah panjang tirus, pangkal hidung tinggi, mata naik, rambut perak, topi bengkok dan jubah ungu | 87.405 |
+| goblin | Pipi tinggi, telinga meruncing, hidung miring, dua taring, rambut diikat dan selempang botol | 74.752 |
+| granny | Pipi berisi, mata turun, keriput, sanggul, kacamata bulat, syal hijau dan bros bunga | 67.380 |
+| dragon | Naga giok duduk, rahang bertaring, sisik, tanduk, pupil vertikal, cakar, sayap terlipat dan ekor melingkar | 47.553 |
+| pirate | Hidung bengkok, bekas luka, penutup mata, kumis dan janggut, topi tiga sudut, mantel dan beo | 90.011 |
+| robot | Badan mesin kuningan berpatina, lensa, panel ekspresi, manometer dan jari mekanis | 23.773 |
+| ghost | Dagu kecil, mata besar turun, tudung biru pucat, cahaya di antara tangan dan ekor kain melayang | 59.176 |
+| princess | Wajah oval, bibir penuh, rambut gelap bergelombang, tiara bulan sabit dan gaun perak biru | 92.389 |
+
+### Yang sudah dilihat
+
+- Blender Cycles menampilkan kedelapan wajah dasar, dua kelompok kostum dan karakter, serta tampak dekat Naga dan Robot. Ekspor sepuluh GLB dan impor Godot 4.8 berhasil. Saat impor headless ada pesan akses penyimpanan sertifikat sistem. Semua aset berhasil dimuat oleh pengujian visual lokal.
+- `tests/jajaran.gd` menghasilkan gambar diam, senang dan marah. Rata-rata 71.453 titik per model yang dibaca Godot, waktu membuat jajaran 351 ms pada satu percobaan PC. Angka ini bukan pengukuran FPS.
+- `tests/shot_pelanggan.gd` menghasilkan dua tampilan toko, keduanya sudah dilihat. Gambar kedua memperlihatkan petunjuk Hantu. Balon pesanan memotong bagian atas kepala, terutama hiasan tinggi.
+
+[[pelanggan_33_senang.png|Ekspresi senang]] · [[pelanggan_33_marah.png|Ekspresi marah]] · [[pelanggan_33_toko_a.png|Toko A]] · [[pelanggan_33_toko_b.png|Toko B]]
+
+### Lanjutkan dari sini besok
+
+1. Perbaiki rambut perak yang menembus tepi topi Penyihir. Cek rambut dan mahkota topi Petani dari atas saat marah. Periksa sambungan rambut, tudung Hantu dan ikatan Goblin dari samping.
+2. Periksa lebar ayunan lengan saat senang. Pada gambar jajaran, tangan karakter yang bersebelahan bertumpuk. Cek beo Bajak Laut dan bahu Ksatria saat gerakan penuh. Periksa juga ekspresi dekat saat berkedip.
+3. Atur posisi balon pesanan terhadap topi dan mahkota di toko tanpa mengganggu tombol. Ulangi `jajaran.gd` dan `shot_pelanggan.gd`. Tinjau kemiripan anatomi dan siluet bersama pemilik sebelum menganggap desain final.
+4. Ulangi `run_tests`, `ui_tap`, `ui_shop`, `ui_smoke` a dan b. Belum ada hasil rangkaian ini untuk model pembaruan 33. Ukur kinerja antrean penuh, terutama Putri dan Bajak Laut. Belum membuat APK atau memasang versi ini ke A53.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

@@ -66,7 +66,9 @@ func run() -> void:
 	await check_screen("bengkel")
 	main.show_settings()
 	await check_screen("pengaturan")
+	main.lessons_on = true
 	main.start_level(1)
+	main.lessons_on = false
 	Engine.time_scale = 4.0
 	while main.overlay == null:
 		await process_frame

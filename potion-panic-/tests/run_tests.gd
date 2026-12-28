@@ -3,6 +3,7 @@ extends SceneTree
 ## godot --headless --path . -s tests/run_tests.gd
 
 const Data = preload("res://data/game_data.gd")
+const Guide = preload("res://logic/guide.gd")
 const Level = preload("res://logic/level_model.gd")
 const Cauldron = preload("res://logic/cauldron_model.gd")
 const Economy = preload("res://logic/economy.gd")
@@ -32,6 +33,7 @@ func _init() -> void:
 	test_save()
 	test_all_levels_winnable()
 	test_chapter1_difficulty()
+	test_guides()
 	test_chaos()
 	test_quirks()
 	test_shop()
@@ -245,6 +247,46 @@ func put(m, who: String, recipe: String) -> int:
 	for i in 8:
 		m.tick(0.1)
 	return m.waiting()[0]
+
+
+## Tiap tutorial bisa diikuti sampai tamat hanya dengan ketukan yang ditunjuk.
+func test_guides() -> void:
+	for n in range(1, 16):
+		var g = Guide.for_level(n)
+		var fresh := n in [1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14]
+		check((g != null) == fresh, "L%d punya tutorial kalau ada hal baru" % n)
+		if g == null:
+			continue
+		var m := Level.new()
+		m.setup(n, {})
+		g.prepare(m)
+		var time: float = m.time_left
+		var wait := 0.0
+		var guard := 0
+		while not g.finished() and guard < 4000:
+			guard += 1
+			g.keep(m)
+			m.tick(0.1)
+			wait -= 0.1
+			if wait > 0.0:
+				continue
+			var key: String = g.target(m)
+			wait = 0.7
+			match key:
+				"cards": g.cards_done(m)
+				"wait": wait = 0.0
+				"customer": m.tap_customer(m.waiting()[0])
+				"cauldron": m.tap_cauldron(0)
+				"stir": m.stir()
+				"empty": m.empty_cauldron()
+				"bin": m.discard()
+				"heat": m.toggle_heat()
+				"board": m.tap_board()
+				"smoke": m.tap_smoke()
+				"": pass
+				_: check(m.add_ingredient(key), "L%d bahan %s diterima" % [n, key])
+		check(g.finished() and m.score > 0 and m.angry == 0, "L%d tutorial tamat (tahap %s)" % [n, g.stage()])
+		check(m.time_left == time, "L%d waktu berhenti selama tutorial" % n)
 
 
 func brew_fail(m) -> void:

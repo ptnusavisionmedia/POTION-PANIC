@@ -58,7 +58,8 @@ func finish_level() -> void:
 	var guard := 0
 	while main.model != null and guard < 1500:
 		guard += 1
-		main.tutorial_on = false
+		if main.guide != null:
+			main._skip_tutorial()
 		bot._act(main.model)
 		await wait(0.7)
 	Engine.time_scale = 1.0
@@ -74,9 +75,10 @@ func run() -> void:
 	for f in ["", ".bak"]:
 		DirAccess.remove_absolute(main.save_path + f)
 	root.add_child(main)
-	main.lessons_on = false
+	main.lessons_on = part != "b"
 	if part != "b":
 		await part_a()
+		main.lessons_on = false
 	if part != "a":
 		await part_b()
 		await lessons()
@@ -92,9 +94,10 @@ func lessons() -> void:
 	main.lessons_on = true
 	main.save.stars = {}
 	Engine.time_scale = 4.0
-	for n in [2, 4, 6, 11]:
+	for n in [2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14]:
 		main.start_level(n)
 		await coach("12_pelajaran_%02d_%%d.png" % n, main.LESSONS[n].size(), "level %d" % n)
+		await follow(n)
 	main.start_level(5)
 	await until(func(): return main.model.waiting().size() > 0)
 	await wait(0.5)
@@ -106,6 +109,29 @@ func lessons() -> void:
 	check(main.overlay == null, "level yang sudah dimenangkan tidak mengulang pelajaran")
 	Engine.time_scale = 1.0
 	main.lessons_on = false
+
+
+## Ikuti tutorial dengan menekan tombol yang disorot, sampai selesai.
+func follow(n: int) -> void:
+	var guard := 0
+	var shots := {}
+	while main.guide != null and guard < 900:
+		guard += 1
+		if main.overlay != null:
+			press(main.ui.coach_next)
+		else:
+			var key: String = main._tutorial_target()
+			if not key in ["", "wait", "cards"]:
+				if not shots.has(key) and n in [2, 4, 6]:
+					shots[key] = true
+					await wait(0.6)
+					await shot("13_panduan_%02d_%s.png" % [n, key])
+				var node: Control = main.ui.customers[main._first_waiting()].button if key == "customer" \
+					else main.ui.cauldrons[0].button if key == "cauldron" \
+					else main.ui.ingredients[key] if main.ui.ingredients.has(key) else main.ui[key]
+				press(node)
+		await wait(0.35)
+	check(main.guide == null and not main.model.tutorial, "tutorial level %d bisa diselesaikan" % n)
 
 
 ## Baca semua kartu tutorial satu per satu; waktu harus berhenti selama itu.
@@ -135,19 +161,11 @@ func part_a() -> void:
 	await coach("03a_tutorial_%d.png", 6, "pengenalan")
 	await wait(1.5)
 	await shot("03a_panduan.png")
-	main.ui.ingredients.mint.pressed.emit()
+	main.ui.stir.pressed.emit()
+	main.ui.ingredients.mushroom.pressed.emit()
 	check(main.model.cauldrons[0].items.is_empty(), "tutorial menolak ketukan yang tidak ditunjuk")
-	var slot: int = main.model.waiting()[0]
-	press(main.ui.customers[slot].button)
-	press(main.ui.ingredients.mushroom)
-	press(main.ui.ingredients.mint)
-	press(main.ui.stir)
-	await until(func(): return main.model.cauldrons[0].state == Cauldron.READY)
-	await shot("03_level1.png")
-	press(main.ui.customers[slot].button)
-	check(main.model.score > 0 and main.model.held == "" and main.model.cauldrons[0].items.is_empty() and main.pin_slot < 0, "ketuk pelanggan: ramuan matang diambil dan dibayar")
-	await coach("03a_penutup_%d.png", 4, "penutup")
-	check(not main.tutorial_on, "tutorial selesai")
+	await follow(1)
+	check(main.model.score > 0 and main.model.held == "", "ramuan pertama terjual lewat tutorial")
 	main.pause()
 	var before: float = main.model.time_left
 	await wait(2.0)

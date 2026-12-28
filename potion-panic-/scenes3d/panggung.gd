@@ -425,6 +425,7 @@ func _part() -> MeshInstance3D:
 # ---------------------------------------------------------------- kembaran Control
 
 func _twin(ctl: Control, mode: String, bump: float) -> Twin:
+	bump += float(ctl.get_meta("front", 0.0))  # lapisan tutorial berada di depan tombol lain
 	var twin := Twin.new()
 	twin.ctl = ctl
 	twin.stage = self
@@ -644,7 +645,7 @@ func bar(ctl: ProgressBar) -> void:
 func dim(ctl: ColorRect) -> void:
 	var twin := _twin(ctl, "ui", -0.2)
 	twin.unit = maxf(1.0, ctl.size.y)
-	var quad := _quad(Color(0.1, 0.06, 0.15, 0.92))
+	var quad := _quad(ctl.get_meta("tint", Color(0.1, 0.06, 0.15, 0.92)))
 	quad.scale = Vector3(ctl.size.x, ctl.size.y, 1)
 	twin.add_child(quad)
 	twin.place()

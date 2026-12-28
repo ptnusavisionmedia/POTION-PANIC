@@ -3,6 +3,7 @@ extends Control
 const Data = preload("res://data/game_data.gd")
 const T = preload("res://data/text.gd")
 const Level = preload("res://logic/level_model.gd")
+const Guide = preload("res://logic/guide.gd")
 const Cauldron = preload("res://logic/cauldron_model.gd")
 const Save = preload("res://logic/save_data.gd")
 const Audio = preload("res://scenes/audio.gd")
@@ -89,8 +90,8 @@ var stage: Node3D
 var overlay: Control
 var ui := {}  # nama -> node di layar aktif
 var saved_result := false
-var tutorial_on := false
-var coach_part := 0  # 0 = belum, 1 = pengenalan sudah, 2 = penutup sudah, 3 = pelajaran level sudah
+var guide = null  # tutorial terpandu yang sedang berjalan
+var spot_rect := Rect2()  # lubang terang di lapisan gelap tutorial
 var lessons_on := true  # dimatikan oleh uji yang tidak memeriksa pelajaran
 var coach_pages: Array = []
 var coach_at := 0
@@ -661,8 +662,11 @@ func start_level(n: int) -> void:
 	saved_result = false
 	model = Level.new()
 	model.setup(n, save.upgrades)
-	tutorial_on = model.tutorial
-	coach_part = 0
+	guide = Guide.for_level(n) if lessons_on and save.stars.get(n, 0) == 0 else null
+	model.tutorial = false
+	if guide != null:
+		guide.prepare(model)
+	spot_rect = Rect2()
 	coach_pages = []
 	last_second = -1
 	last_stars = 0
@@ -718,8 +722,8 @@ func start_level(n: int) -> void:
 	_icon(screen, Vector2(1036, top + 25), 38, "ico_hourglass")
 	ui["time"] = _label(screen, Rect2(1056, top + 2, 86, 46), "", 28)
 	ui["pause"] = _medal(screen, Vector2(1218, top + 4), 82, "ico_pause", "", WOOD, pause, "")  # bunyinya dari jendela jeda
-	ui["hint_box"] = _panel(screen, Rect2(270, 292, 600, 36), PINK, "pill", 0.05)
-	ui["hint"] = _label(screen, Rect2(290, 292, 560, 36), "", 21)
+	ui["hint_box"] = _panel(screen, Rect2(230, 288, 700, 52), PINK, "pill", 0.05)
+	ui["hint"] = _label(screen, Rect2(256, 288, 648, 52), "", 22)
 
 	stage.table(_area(Rect2(44, 394, 674, 250)))
 	# pajangan di atas meja layan supaya toko terasa padat
@@ -749,7 +753,7 @@ func start_level(n: int) -> void:
 
 	ui["cauldrons"] = []
 	var middle := maxf(900.0, 724.0 + model.cauldrons.size() * 77.0)  # kuali di sebelah kanan meja
-	var side := maxf(1222.0, middle + 290.0)  # kolom tombol menempel di sebelah kuali
+	var side := minf(maxf(1222.0, middle + 290.0), 570.0 + size.x / screen.scale.x / 2.0)  # tetap di dalam layar
 	for i in model.cauldrons.size():
 		var b := _button(screen, Rect2(middle - model.cauldrons.size() * 77.0 + i * 154.0 + 2.0, 384, 150, 156), "", Color(0, 0, 0, 0), _tap_cauldron.bind(i), 20, "")
 		_clear_style(b)
@@ -775,8 +779,18 @@ func start_level(n: int) -> void:
 		cloud.visible = false
 		ui.smoke_fx.append(cloud)
 	ui["smoke"] = _medal(screen, Vector2(side, 200), 82, "up_broom", " ", RED, _tap_smoke, "")
-	ui["skip"] = _medal(screen, Vector2(middle - 150.0, 550), 82, "ico_skip", T.t("Lewati"), WOOD, _skip_tutorial)
-	ui["guide"] = _frame(screen) if tutorial_on else []
+	ui["spot"] = null
+	ui["guide"] = []
+	ui["hand_guide"] = null
+	if guide != null:
+		ui.guide = _frame(screen)
+		for side_bar in ui.guide:
+			side_bar.set_meta("front", 0.36)
+		ui.hand_guide = _image(screen, Rect2(0, 0, 96, 112), "")
+		ui.hand_guide.set_meta("front", 0.62)
+		ui.hand_guide.set_meta("sway", 0.0)
+	ui.hint_box.set_meta("front", 0.45)
+	ui.hint.set_meta("front", 0.46)
 	_refresh()
 
 
@@ -784,9 +798,12 @@ func _shelf_pos(k: int) -> Vector2:
 	return Vector2(50 + (k % 5) * 108, 400 + (k / 5) * 122)
 
 
+## Hanya dipakai uji otomatis; di layar tidak ada tombol lewati.
 func _skip_tutorial() -> void:
-	tutorial_on = false
+	guide = null
 	model.tutorial = false
+	model.can_burn = false
+	model.smoke = 0.0
 	if overlay != null and overlay.has_meta("coach"):
 		close_overlay()
 	_refresh()
@@ -817,34 +834,31 @@ func _place_frame(sides: Array, rect: Rect2) -> void:
 func _guide_rect(target: String) -> Rect2:
 	var node: Control = null
 	if target == "customer":
-		node = ui.customers[maxi(0, _first_waiting())].button
+		var slot := _first_waiting()
+		node = ui.customers[slot].button if slot >= 0 else null
 	elif target == "cauldron":
 		node = ui.cauldrons[0].button
 	elif ui.ingredients.has(target):
 		node = ui.ingredients[target]
-	elif target in ["stir", "empty", "bin"]:
+	elif target in ["stir", "empty", "bin", "heat", "board", "smoke"]:
 		node = ui[target]
 	return Rect2() if node == null else Rect2(node.position, node.size)
 
 
-## Buka kartu penjelasan pada saat yang tepat. Level 1: sebelum ketukan pertama dan setelah
-## pelanggan pertama dilayani. Level lain: saat pelanggan pertama datang, selama level itu belum dimenangkan.
+## Buka kartu penjelasan saat tahap tutorialnya tiba.
 func _coach_check() -> void:
-	if model == null or overlay != null or model.finished:
+	if guide == null or model == null or overlay != null or model.finished:
 		return
-	if model.number != 1:
-		if coach_part == 0 and lessons_on and LESSONS.has(model.number) and save.stars.get(model.number, 0) == 0 and not model.waiting().is_empty():
-			coach_part = 3
-			_coach(_lesson_pages(model.number))
+	var target := _tutorial_target()
+	if guide == null or target != "cards":
 		return
-	if not tutorial_on:
+	# penjelasan awal menyorot pesanan, jadi tunggu pelanggan pertama duduk
+	if guide.stage() != "done" and model.waiting().is_empty():
 		return
-	if coach_part == 0 and model.tutorial and model.focus_slot < 0 and not model.waiting().is_empty():
-		coach_part = 1
-		_coach(_intro_pages())
-	elif coach_part == 1 and not model.tutorial:
-		coach_part = 2
-		_coach(_outro_pages())
+	match guide.stage():
+		"intro": _coach(_intro_pages())
+		"lesson": _coach(_lesson_pages(model.number))
+		"done": _coach(_outro_pages() if model.number == 1 else [{"title": "Kamu sudah bisa!", "text": "Sekarang lanjutkan sendiri. Waktu dan kesabaran pelanggan mulai berjalan."}])
 
 
 func _lesson_pages(n: int) -> Array:
@@ -891,10 +905,11 @@ func _intro_pages() -> Array:
 
 func _outro_pages() -> Array:
 	return [
-		{"title": "Hebat!", "text": "Ramuan pertamamu terjual. Sekarang waktu dan kesabaran pelanggan mulai berjalan."},
+		{"title": "Hebat!", "text": "Ramuan pertamamu terjual. Kamu dapat koin, dan makin cepat melayani makin banyak koinnya."},
 		{"title": "Lupa resep?", "text": "Ketuk tombol Resep, atau ketuk pelanggan saat tanganmu kosong.", "marks": [_rect_of(ui.book)]},
-		{"title": "Salah bahan?", "text": "Kosongkan membuang isi kuali. Tong membuang botol yang salah. Menyerahkan ramuan yang salah membuat pelanggan kurang sabar.", "marks": [_rect_of(ui.empty), _rect_of(ui.bin)]},
-		{"title": "Selamat berjualan!", "text": "Tombol jeda menghentikan permainan kapan saja.", "marks": [_rect_of(ui.pause)]},
+		{"title": "Botol salah?", "text": "Ketuk Tong untuk membuang botol yang salah. Menyerahkan ramuan yang salah membuat pelanggan kurang sabar.", "marks": [_rect_of(ui.bin)]},
+		{"title": "Jeda", "text": "Tombol jeda menghentikan permainan kapan saja.", "marks": [_rect_of(ui.pause)]},
+		{"title": "Selamat berjualan!", "text": "Sekarang waktu dan kesabaran pelanggan mulai berjalan."},
 	]
 
 
@@ -910,8 +925,10 @@ func _coach_next() -> void:
 		_coach_show()
 		return
 	close_overlay()
-	if coach_part == 2:
-		tutorial_on = false
+	if guide != null:
+		guide.cards_done(model)
+		if guide.finished():
+			guide = null
 	_refresh()
 
 
@@ -930,7 +947,9 @@ func _coach_show() -> void:
 	page.position = Vector2(640, 360)
 	overlay.add_child(page)
 	_place_frame(ui.guide, Rect2())
-	ui.skip.visible = false
+	_spot(Rect2())
+	if ui.hand_guide != null:
+		ui.hand_guide.visible = false
 	ui.hint_box.visible = false
 	ui.hint.visible = false
 	var marks: Array = info.get("marks", [])
@@ -946,32 +965,19 @@ func _coach_show() -> void:
 	_ink(page, Rect2(300, top + 8, 680, 42), T.t(info.title), 32)
 	_ink(page, Rect2(320, top + 50, 640, 84), T.t(info.text), 22)
 	_ink(page, Rect2(590, top + 148, 100, 40), "%d/%d" % [coach_at + 1, coach_pages.size()], 20)
-	ui["coach_skip"] = _button(page, Rect2(304, top + 140, 190, 54), T.t("Lewati"), WOOD, _skip_tutorial, 22, "back")
 	var last: bool = coach_at == coach_pages.size() - 1
 	ui["coach_next"] = _button(page, Rect2(766, top + 140, 210, 54), T.t("Mulai" if last else "Lanjut"), GOLD, _coach_next, 26, "tap")
 
 
 ## Selama tutorial hanya ketukan yang ditunjuk yang diterima.
 func _tutorial_target() -> String:
-	if not tutorial_on or model.number != 1 or not model.tutorial:
+	if guide == null:
 		return ""
-	if model.waiting().is_empty():
-		return "wait"
-	var c = model.cauldrons[0]
-	if model.held == "r01":
-		return "customer"
-	if model.held != "":
-		return "bin"
-	if c.state == Cauldron.BREWING:
-		return "wait"
-	if c.state == Cauldron.READY:
-		return "customer"  # ramuan matang langsung diserahkan dari kuali
-	if model.focus_slot < 0 and c.items.is_empty():
-		return "customer"
-	for need in ["mushroom", "mint"]:
-		if not need in c.items:
-			return need
-	return "stir" if c.items.size() == 2 else "empty"
+	var target: String = guide.target(model)
+	if guide.finished():
+		guide = null
+		return ""
+	return target
 
 
 func _allowed(key: String) -> bool:
@@ -987,7 +993,7 @@ func _heard(before: int) -> void:
 
 
 func _tap_customer(i: int) -> void:
-	if _allowed("customer"):
+	if _allowed("customer") and (guide == null or i == _first_waiting()):
 		var before: int = model.events.size()
 		var score: int = model.score
 		var at: Vector2 = ui.customers[i].button.position + Vector2(122, 90)
@@ -1035,7 +1041,7 @@ func _tap_board() -> void:
 
 
 func _tap_cauldron(i: int) -> void:
-	if _allowed("cauldron"):
+	if _allowed("cauldron") and (guide == null or i == 0):
 		var before: int = model.events.size()
 		model.tap_cauldron(i)
 		_heard(before)
@@ -1048,7 +1054,7 @@ func _call_model(method: String, key: String) -> void:
 
 
 func _tap_smoke() -> void:
-	if model and overlay == null:
+	if model and _allowed("smoke"):
 		model.tap_smoke()
 		_refresh()
 
@@ -1059,6 +1065,8 @@ func _process(delta: float) -> void:
 		audio.ambience("loop_fire", 0.0)
 		return
 	clock += delta
+	if guide != null:
+		guide.keep(model)
 	model.tick(delta)
 	var second := ceili(model.time_left)
 	if second != last_second and second <= 10 and second > 0:
@@ -1252,17 +1260,75 @@ func _refresh_side() -> void:
 	for cloud in ui.smoke_fx:
 		cloud.visible = smoking
 	var target := _tutorial_target()
-	ui.skip.visible = target != ""
-	var buttons := {"stir": ui.stir, "empty": ui.empty}
-	var blink := 0.6 + 0.4 * absf(sin(clock * 6.0))
-	for key in ["stir", "empty"]:
+	if target == "cards":
+		target = "wait"
+	var buttons := {"stir": ui.stir, "empty": ui.empty, "bin": ui.bin, "heat": ui.heat}
+	var blink := 0.75 + 0.25 * absf(sin(clock * 6.0))
+	for key in buttons:
 		buttons[key].modulate = Color(blink, blink, blink) if key == target else Color.WHITE
 	ui.cauldrons[0].button.modulate = Color(blink, blink, blink) if target == "cauldron" else Color.WHITE
-	ui.customers[maxi(0, _first_waiting())].pic.modulate = Color(blink, blink, blink) if target == "customer" else Color.WHITE
-	_place_frame(ui.guide, _guide_rect(target))
+	for w in ui.customers:
+		w.pic.modulate = Color.WHITE
+	var rect := _guide_rect(target)
+	if overlay == null:
+		_place_frame(ui.guide, rect)
+		_spot(rect if guide != null else Rect2(), guide != null and target == "wait")
+		_point(rect)
 	ui.hint.text = _hint(target)
 	ui.hint.visible = true
 	ui.hint_box.visible = ui.hint.text != ""
+	# petunjuk tidak boleh menutupi yang harus diketuk
+	var y: float = 402.0 if target == "customer" else 288.0
+	ui.hint_box.position.y = y
+	ui.hint.position.y = y
+
+
+## Gelapkan semua kecuali kotak "hole". "plain": tidak ada sasaran, layar tetap terang.
+func _spot(hole: Rect2, plain := false) -> void:
+	var want := Rect2() if plain or hole.size == Vector2.ZERO else Rect2(hole.position.round(), hole.size.round()).grow(8)
+	if want == spot_rect and (ui.spot != null or want == Rect2()):
+		return
+	spot_rect = want
+	if ui.spot != null:
+		ui.spot.queue_free()
+		ui.spot = null
+	if want == Rect2():
+		return
+	var spot := Control.new()
+	spot.mouse_filter = MOUSE_FILTER_IGNORE
+	screen.add_child(spot)
+	ui.spot = spot
+	var from := Vector2(-200, -100)
+	var to := SIZE + Vector2(200, 100)
+	var popping: bool = stage.pop
+	stage.pop = false
+	for part: Rect2 in [Rect2(from.x, from.y, to.x - from.x, want.position.y - from.y),
+			Rect2(from.x, want.end.y, to.x - from.x, to.y - want.end.y),
+			Rect2(from.x, want.position.y, want.position.x - from.x, want.size.y),
+			Rect2(want.end.x, want.position.y, to.x - want.end.x, want.size.y)]:
+		var dark := ColorRect.new()
+		dark.color = Color(0, 0, 0, 0)
+		dark.mouse_filter = MOUSE_FILTER_IGNORE
+		dark.position = part.position
+		dark.size = part.size
+		dark.set_meta("tint", Color(0.04, 0.02, 0.09, 0.62))
+		dark.set_meta("front", 0.3)
+		spot.add_child(dark)
+		stage.dim(dark)
+	stage.pop = popping
+
+
+## Jari penunjuk yang mengetuk-ngetuk sasaran.
+func _point(rect: Rect2) -> void:
+	var hand: Control = ui.hand_guide
+	if hand == null:
+		return
+	hand.visible = guide != null and rect.size != Vector2.ZERO
+	if not hand.visible:
+		return
+	_show(hand, "hand_guide")
+	var tap: float = absf(sin(clock * 4.0)) * 18.0
+	hand.position = rect.get_center() + Vector2(-14.0 + tap, 2.0 + tap)
 
 
 func _first_waiting() -> int:
@@ -1271,20 +1337,50 @@ func _first_waiting() -> int:
 
 
 func _hint(target: String) -> String:
-	var lines := {
-		"wait": "Tunggu pelanggan datang..." if model.waiting().is_empty() else "Tunggu sampai matang...",
-		"mushroom": "Ketuk Jamur.", "mint": "Ketuk Mint.", "stir": "Ketuk ADUK.",
-		"cauldron": "Ketuk kuali untuk membotolkan.", "bin": "Tong", "empty": "Kosongkan",
-		"customer": "Ketuk pelanggan untuk menyerahkan ramuan." if model.held != "" or model.cauldrons[0].state == Cauldron.READY else "Ketuk pelanggan itu.",
-	}
 	if target != "":
-		return T.t(lines[target])
+		return _step_text(target)
 	if model.frog > 0.0:
 		return T.t("Kamu jadi kodok!")
 	for s in model.slots:
 		if s != null and not s.revealed and s.state == "waiting":
 			return T.t("Ketuk pesanan hantu")
 	return ""
+
+
+## Kalimat yang menjelaskan ketukan berikutnya.
+func _step_text(target: String) -> String:
+	var pot = model.cauldrons[0]
+	var burning: bool = guide != null and guide.stage() == "burn"
+	match target:
+		"wait":
+			if burning and pot.state != Cauldron.EMPTY:
+				return T.t("Jangan diambil. Lihat: kalau dibiarkan, ramuan jadi gosong.")
+			return T.t("Tunggu pelanggan datang..." if model.waiting().is_empty() else "Tunggu sampai ramuannya matang...")
+		"customer":
+			var slot := _first_waiting()
+			if slot >= 0 and not model.slots[slot].revealed:
+				return T.t("Ketuk hantu ini untuk membuka pesanannya.")
+			if model.held != "" or pot.state == Cauldron.READY:
+				return T.t("Ramuan matang! Ketuk pelanggan untuk menyerahkannya.")
+			return T.t("Ketuk pelanggan ini untuk melihat pesanannya.")
+		"cauldron":
+			if pot.state == Cauldron.DIRTY or pot.on_fire > 0.0:
+				return T.t("Kuali kotor! Ketuk kuali sampai bersih.")
+			return T.t("Ketuk kuali untuk membotolkan.")
+		"stir": return T.t("Semua bahan sudah masuk. Ketuk ADUK.")
+		"empty": return T.t("Salah bahan? Ketuk Kosongkan untuk membuangnya.")
+		"bin": return T.t("Ketuk Tong untuk membuang botol yang salah.")
+		"heat": return T.t("Ramuan ini butuh api besar. Ketuk tombol api." if pot.heat == "low" else "Ramuan ini butuh api kecil. Ketuk tombol api.")
+		"board":
+			if model.board == "bone":
+				return T.t("Ketuk talenan untuk memotong (%d× lagi).") % maxi(1, model.chops_needed() - model.chops)
+			return T.t("Ketuk talenan untuk memasukkan potongan tulang.")
+		"smoke": return T.t("Salah racik bisa jadi asap! Ketuk tombol sapu sampai bersih.")
+	if guide != null and guide.stage() == "wrong":
+		return T.t("Sekarang coba salah: ketuk Mint.")
+	if target == "bone":
+		return T.t("Ketuk Tulang. Tulang harus dipotong dulu.")
+	return T.t("Ketuk %s untuk memasukkannya ke kuali.") % _item_name(target)
 
 
 # ---------------------------------------------------------------- jeda, buku, hasil

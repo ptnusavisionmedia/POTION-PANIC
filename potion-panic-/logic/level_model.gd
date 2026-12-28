@@ -32,6 +32,7 @@ var base_total := 0
 var angry := 0
 var finished := false
 var tutorial := false
+var can_burn := false  # tutorial gosong: kuali boleh hangus walau waktu berhenti
 var base_patience := 0.0
 var focus_slot := -1
 var events: Array = []
@@ -86,12 +87,13 @@ func _tick_cauldrons(delta: float) -> void:
 	for c in cauldrons:
 		c.on_fire = maxf(0.0, c.on_fire - delta)
 		var warned: bool = c.state == Cauldron.READY and c.time_left <= 3.0
-		var event: String = c.tick(delta, number, upgrades)
+		var level: int = 1 if tutorial and not can_burn else number  # level 1: kuali tidak gosong
+		var event: String = c.tick(delta, level, upgrades)
 		if event != "":
 			events.append(event)
 			if event == "ready" and c.result == Cauldron.FAIL:
 				_backfire()
-		elif not warned and number >= 2 and c.state == Cauldron.READY and c.time_left <= 3.0:
+		elif not warned and level >= 2 and c.state == Cauldron.READY and c.time_left <= 3.0:
 			events.append("warning")
 
 

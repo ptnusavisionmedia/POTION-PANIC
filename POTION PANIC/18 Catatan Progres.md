@@ -350,6 +350,20 @@ Permintaan: kiri-kanan di HP kosong, tampilan diperbesar; meja jangan terpotong 
 - Diperbaiki galat di belakang layar saat kartu resep tampil di level 1-3 (tanpa keterangan api).
 - Uji aturan 294 lulus, uji tombol dan layar tanpa gagal; dipasang di A53.
 
+## Pembaruan 2026-12-28 (27): tutorial terpandu yang wajib diikuti
+
+**Kapan muncul:** level yang membawa hal baru (1-4, 6-9, 11-14), selama level itu belum dimenangkan. Level 5, 10, 15 tanpa tutorial.
+
+**Bentuknya**
+- Layar digelapkan, sasaran disorot dan dibingkai, jari penunjuk mengetuk-ngetuk, kalimat petunjuk untuk tiap ketukan.
+- Hanya tombol yang ditunjuk yang diterima (jeda tetap bisa). Waktu dan kesabaran berhenti; tidak ada tombol Lewati.
+- Pelanggan pertama memesan ramuan baru, lalu pemain memasaknya sampai terjual.
+- Latihan tambahan: L1 salah bahan lalu Kosongkan; L2 kuali gosong lalu dibersihkan; L6 asap diusir dengan sapu.
+
+**Berkas:** `logic/guide.gd` (tahap dan sasaran), tampilan di `scenes/main.gd` (`_spot`, `_point`, `_step_text`), jari 3D `hand_guide` di `benda.gd`.
+
+**Uji:** 366 uji aturan lulus (tiap tutorial dimainkan sampai tamat); uji layar menyelesaikan 11 tutorial lewat tombol; dipasang di A53.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

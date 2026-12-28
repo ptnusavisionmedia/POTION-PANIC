@@ -41,23 +41,23 @@ const CUSTOMERS := {
 	"princess": {"name": "Putri", "patience": 0.8, "likes": ["r09", "r11", "r12"], "color": "C9D6E3", "bonus": 10, "bonus_min": 0.0},
 }
 
-# jumlah pesanan, durasi, jeda datang (catatan 04)
+# jumlah pesanan, durasi, jeda datang. Jeda tidak lebih pendek dari lama meracik satu pesanan dengan satu kuali.
 const LEVELS := [
-	[{"r01": 4}, 70, 13],
-	[{"r01": 3, "r02": 2}, 90, 13],
-	[{"r01": 2, "r02": 2, "r03": 2}, 110, 13],
-	[{"r01": 2, "r02": 2, "r03": 2, "r04": 1}, 130, 13],
-	[{"r01": 2, "r02": 2, "r03": 2, "r04": 3}, 170, 14],
-	[{"r05": 3, "r01": 2, "r02": 2, "r04": 1}, 150, 14],
-	[{"r05": 3, "r06": 2, "r03": 2, "r04": 2}, 180, 15],
-	[{"r05": 2, "r06": 3, "r07": 2, "r02": 2}, 180, 15],
-	[{"r06": 2, "r07": 3, "r08": 2, "r05": 2, "r01": 1}, 210, 15],
-	[{"r07": 3, "r08": 3, "r06": 3, "r05": 2}, 250, 17],
-	[{"r09": 3, "r07": 3, "r06": 2, "r04": 2}, 210, 15],
-	[{"r09": 3, "r10": 3, "r08": 2, "r05": 2}, 230, 17],
-	[{"r10": 3, "r11": 3, "r09": 2, "r07": 2}, 230, 17],
-	[{"r11": 3, "r12": 2, "r10": 3, "r08": 2, "r06": 1}, 270, 18],
-	[{"r12": 4, "r11": 3, "r10": 3, "r09": 2}, 280, 17],
+	[{"r01": 4}, 110, 18],
+	[{"r01": 3, "r02": 2}, 130, 18],
+	[{"r01": 2, "r02": 2, "r03": 2}, 160, 19],
+	[{"r01": 2, "r02": 2, "r03": 2, "r04": 1}, 180, 20],
+	[{"r01": 2, "r02": 2, "r03": 2, "r04": 3}, 220, 20],
+	[{"r05": 3, "r01": 2, "r02": 2, "r04": 1}, 210, 20],
+	[{"r05": 3, "r06": 2, "r03": 2, "r04": 2}, 240, 21],
+	[{"r05": 2, "r06": 3, "r07": 2, "r02": 2}, 240, 22],
+	[{"r06": 2, "r07": 3, "r08": 2, "r05": 2, "r01": 1}, 270, 22],
+	[{"r07": 3, "r08": 3, "r06": 3, "r05": 2}, 300, 23],
+	[{"r09": 3, "r07": 3, "r06": 2, "r04": 2}, 280, 23],
+	[{"r09": 3, "r10": 3, "r08": 2, "r05": 2}, 300, 25],
+	[{"r10": 3, "r11": 3, "r09": 2, "r07": 2}, 290, 24],
+	[{"r11": 3, "r12": 2, "r10": 3, "r08": 2, "r06": 1}, 320, 25],
+	[{"r12": 4, "r11": 3, "r10": 3, "r09": 2}, 340, 24],
 ]
 
 const POOL_ORDER := ["farmer", "knight", "witch", "goblin", "granny", "dragon", "pirate", "robot", "ghost", "princess"]
@@ -80,10 +80,10 @@ const UPGRADE_INFO := {
 	"broom": {"name": "Sapu Ajaib", "desc": "Lap dan padam lebih cepat", "prices": [90, 220], "unlock": 6},
 }
 
-const BASE_PATIENCE := [32.0, 40.0, 44.0]
+const BASE_PATIENCE := [52.0, 58.0, 62.0]
 # persen nilai dasar untuk bintang 1, 2, 3 per bab
-const TARGET_PCT := [[80, 115, 140], [70, 100, 125], [70, 100, 125]]
-const READY_WINDOW := 8.0
+const TARGET_PCT := [[75, 115, 142], [75, 115, 140], [70, 110, 138]]
+const READY_WINDOW := 12.0
 const CHOP_TAPS := 3
 const WIPE_TAPS := 3
 const MAX_ITEMS := 3
@@ -93,9 +93,9 @@ const MAX_ANGRY := 3
 static func level(n: int) -> Dictionary:
 	var row: Array = LEVELS[n - 1]
 	return {
-		"orders": row[0], "duration": float(row[1]), "interval": float(row[2]) * (1.0 - 0.01 * (n - 1)),  # makin tinggi level, antrean makin padat
+		"orders": row[0], "duration": float(row[1]), "interval": float(row[2]),  # disetel dengan tests/tune.gd
 
-		"slots": 2 if n <= 1 else (3 if n <= 5 else 4),
+		"slots": 2 if n <= 3 else (3 if n <= 8 else 4),
 		"pool": POOL_ORDER.slice(0, POOL_SIZE[n - 1]),
 		"must": MUST.get(n, []),
 		"chapter": (n - 1) / 5,

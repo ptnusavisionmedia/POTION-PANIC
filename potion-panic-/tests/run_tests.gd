@@ -32,7 +32,7 @@ func _init() -> void:
 	test_level_rules()
 	test_save()
 	test_all_levels_winnable()
-	test_chapter1_difficulty()
+	test_balance()
 	test_guides()
 	test_replay_saved()
 	test_chaos()
@@ -69,7 +69,7 @@ func test_cauldron() -> void:
 	check(c.state == Cauldron.BREWING, "belum matang di 5,9 dtk")
 	c.tick(0.2, 2)
 	check(c.state == Cauldron.READY and c.result == "r01", "matang jadi R01")
-	check(c.tick(8.1, 2) == "burned" and c.state == Cauldron.DIRTY, "gosong setelah 8 dtk")
+	check(c.tick(Data.READY_WINDOW + 0.1, 2) == "burned" and c.state == Cauldron.DIRTY, "gosong setelah jendela matang habis")
 	check(not c.add("mint"), "kuali kotor menolak bahan")
 	c.wipe(3)
 	c.wipe(3)
@@ -91,9 +91,11 @@ func test_money() -> void:
 	check(Economy.sale(10, 0.30, 0, 0) == 12, "tepat 30% memberi 120%")
 	check(Economy.sale(10, 0.29, 0, 0) == 10, "di bawah 30% tanpa tip")
 	check(Economy.sale(10, 0.5, 20, 5) == 19, "bonus kasir dan pelanggan")
-	check(Economy.stars(31, 40, 0) == 0 and Economy.stars(32, 40, 0) == 1, "Bab 1: bintang 1 = 80%")
-	check(Economy.stars(46, 40, 0) == 2 and Economy.stars(56, 40, 0) == 3, "Bab 1: 115% dan 140%")
-	check(Economy.stars(28, 40, 1) == 1 and Economy.stars(50, 40, 1) == 3, "Bab 2 tidak berubah")
+	for chapter in 3:
+		for star in [1, 2, 3]:
+			var need: int = Economy.target(200, star, chapter)
+			check(need == 200 * Data.TARGET_PCT[chapter][star - 1] / 100 and Economy.stars(need, 200, chapter) == star
+				and Economy.stars(need - 1, 200, chapter) == star - 1, "Bab %d bintang %d pada %d" % [chapter + 1, star, need])
 
 
 func test_schedule() -> void:
@@ -201,7 +203,7 @@ func test_level_rules() -> void:
 	var up := Level.new()
 	up.setup(3, {"cauldron": 2, "chair": 1, "fire": 1})
 	check(up.cauldrons.size() == 3, "upgrade kuali")
-	check(is_equal_approx(up.patience_for("farmer"), 32.0 * 1.2 * 1.1), "upgrade kursi")
+	check(is_equal_approx(up.patience_for("farmer"), Data.BASE_PATIENCE[0] * 1.2 * 1.1), "upgrade kursi")
 
 
 func test_save() -> void:
@@ -227,19 +229,31 @@ func test_all_levels_winnable() -> void:
 		print("  L%-2d skor %d  target %d/%d/%d  bintang %d  marah %d" % [n, m.score, m.target(1), m.target(2), m.target(3), m.star_count(), m.angry])
 
 
-func test_chapter1_difficulty() -> void:
-	# pemain sedang (1,5 dtk per ketuk) lulus semua, tapi tidak bintang 3 di level akhir
-	for n in range(1, 6):
-		var m := Level.new()
-		m.setup(n, {})
-		Bot.play(m, 1.5)
-		check(m.won(), "L%d pemain sedang lulus" % n)
-		if n >= 4:
-			check(m.star_count() < 3, "L%d pemain sedang tidak dapat bintang 3" % n)
+## Janji keseimbangan tanpa upgrade: pemain biasa (1,8 dtk per ketuk) minimal bintang 2,
+## pemula (2,6 dtk) tetap bisa lulus, dan antrean tidak lebih cepat dari satu kuali.
+func test_balance() -> void:
+	for n in range(1, 16):
+		var normal := Level.new()
+		normal.setup(n, {})
+		normal.tutorial = false
+		Bot.play(normal, 1.8)
+		check(normal.won() and normal.star_count() >= 2, "L%d pemain biasa minimal bintang 2 (%d, marah %d)" % [n, normal.star_count(), normal.angry])
+		var new_player := Level.new()
+		new_player.setup(n, {})
+		new_player.tutorial = false
+		Bot.play(new_player, 2.6)
+		check(new_player.won(), "L%d pemula bisa lulus (marah %d)" % [n, new_player.angry])
+		var cook := 0.0
+		var orders: Dictionary = Data.level(n).orders
+		var count := 0
+		for id in orders:
+			cook += orders[id] * (Data.RECIPES[id].brew + (Data.RECIPES[id].items.size() + 2) * 1.5)
+			count += orders[id]
+		check(Data.level(n).interval >= cook / count, "L%d jeda datang %d dtk cukup untuk meracik %.1f dtk" % [n, Data.level(n).interval, cook / count])
 	var slow := Level.new()
 	slow.setup(5, {})
-	Bot.play(slow, 2.5)
-	check(not slow.won(), "L5 pemain lambat belum lulus")
+	Bot.play(slow, 2.6)
+	check(slow.star_count() < 3, "L5 bintang 3 tetap perlu gesit")
 
 
 func put(m, who: String, recipe: String) -> int:

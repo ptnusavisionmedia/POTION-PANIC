@@ -380,6 +380,21 @@ Permintaan: kiri-kanan di HP kosong, tampilan diperbesar; meja jangan terpotong 
 
 **Uji:** 368 uji aturan dan uji layar lulus; kartu dan langkah "ketuk Mint" dilihat di A53.
 
+## Pembaruan 2026-12-28 (30): keseimbangan pelanggan dan waktu meracik
+
+Pemilik: kesabaran mepet, dan di awal pelanggan datang terlalu cepat padahal kuali cuma satu. Simulasi membenarkan: pemain 1,8 dtk per ketukan gagal di L5, L11, L12, L14, L15.
+
+| Hal | Lama | Baru |
+|---|---|---|
+| Sabar dasar Bab 1/2/3 | 32 / 40 / 44 dtk | 52 / 58 / 62 dtk |
+| Jeda datang | 13-18 dtk, makin rapat per level | 18-25 dtk, tidak lebih pendek dari lama meracik |
+| Slot pelanggan | L1: 2, L2-5: 3, L6+: 4 | L1-3: 2, L4-8: 3, L9+: 4 |
+| Ramuan matang sebelum gosong | 8 dtk | 12 dtk |
+| Target bintang | Bab 1 80/115/140%, lainnya 70/100/125% | Bab 1 75/115/142%, Bab 2 75/115/140%, Bab 3 70/110/138% |
+| Durasi level | tetap | jeda x jumlah pesanan + cadangan |
+
+Hasil simulasi tanpa upgrade: pemain 1,8 dtk dapat bintang 2-3 di semua level; pemula 2,6 dtk lulus semua level. Keputusan 2026-12-26 "Bab 1 diperketat" digantikan. Alat: `tests/tune.gd`. Uji aturan 412 lulus, uji layar lulus. **Belum dicoba pemain sungguhan.**
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

@@ -70,7 +70,7 @@ $godot = "C:\Users\User\Documents\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_
 ```
 | Uji | Perintah | Hasil terakhir |
 |---|---|---|
-| Aturan | `& $godot --headless --path . -s tests/run_tests.gd` | 368 lulus, 0 gagal |
+| Aturan | `& $godot --headless --path . -s tests/run_tests.gd` | 412 lulus, 0 gagal |
 | Layar lewat tombol | `& $godot --path . -s tests/ui_smoke.gd -- <folder_gambar> a` lalu `... b` | 0 gagal |
 | Ketukan sungguhan | `& $godot --path . -s tests/ui_tap.gd` | 0 gagal |
 | Kinerja | `tests/fps3d.gd` | - |
@@ -100,7 +100,7 @@ HP uji: Samsung Galaxy A53, 2400x1080 (kanvas sekitar 1600x720, ada poni di kiri
 
 **Sisa pekerjaan:**
 - [ ] Pemilik menilai tutorial, tampilan, suara, dan kesulitan.
-- [ ] Simulasi kesulitan sudah usang (antrean diubah sesudahnya); ukur ulang dengan `tests/tune.gd`.
+- [ ] Keseimbangan disetel ulang dengan simulasi (catatan 18, pembaruan 30); perlu dicoba pemain sungguhan. Setiap mengubah angka waktu, jalankan `tests/tune.gd` dan `test_balance` di `run_tests.gd`.
 - [ ] Buka tautan di `assets/audio/LISENSI.md` untuk memastikan masih CC0 sebelum rilis.
 - [ ] Coba di HP kelas bawah.
 - [ ] Hadiah bab: latar kayu dan potret topi penyihir.

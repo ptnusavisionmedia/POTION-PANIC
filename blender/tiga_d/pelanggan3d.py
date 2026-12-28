@@ -222,8 +222,16 @@ def gem(group, c, r, color, rim="FFC93C", rot=None):
 
 
 # ---------------------------------------------------------------- kepala
-R = Vector((0.60, 0.53, 0.57))
-EX, EZ = 0.225, -0.035
+BASE_R = Vector((0.52, 0.52, 0.59))
+R = BASE_R.copy()
+EX, EZ = 0.190, 0.000
+
+# Bentuk wajah dasar; tiap pelanggan menimpa yang membedakannya.
+WAJAH = {"jaw": 0.24, "chin": 0.045, "chin_w": 0.0, "chin_out": 0.020, "cheek": 0.03, "bone": 0.03, "hollow": 0.0,
+         "ridge": 0.025, "socket": 0.060, "forehead": 0.0, "nose": 0.085, "nose_z": -0.190, "nose_w": 0.034, "tip": 0.052,
+         "alae": 0.058, "hook": 0.0, "eye_r": 0.088, "ex": 0.190, "eye_tilt": 0.0, "lid_low": 0.60, "mouth_z": -0.335,
+         "mouth_w": 0.135, "lip_up": 0.026, "lip_low": 0.038, "smile": 0.016, "brow_w": 0.022, "brow_h": 0.135,
+         "arch": 0.030, "ears": 1.0, "wrinkle": 0.0, "stubble": 0.0, "snout": 0.0, "r": (0.52, 0.52, 0.59)}
 
 
 class Face:
@@ -233,24 +241,27 @@ class Face:
     def shape(self, d):
         s = self.s
         p = Vector((d.x * R.x, d.y * R.y, d.z * R.z))
-        low = max(0.0, -d.z - 0.25) / 0.75
-        p.x *= 1.0 + s.get("cheek", 0.07) * g(d.z, -0.36, 0.30) - s.get("jaw", 0.20) * low ** 1.5
+        low = max(0.0, -d.z - 0.10) / 0.90
+        p.x *= (1.0 - s["jaw"] * low ** 1.4) * (1.0 + s["bone"] * g(d.z, -0.10, 0.17) + s["cheek"] * g(d.z, -0.42, 0.22)
+                                                - s["hollow"] * g(d.z, -0.42, 0.15) + s["chin_w"] * g(d.z, -0.80, 0.17))
         front = max(0.0, -d.y)
         if d.y < 0:
-            p.y *= 1.0 - 0.07 * front ** 3
-            p.z -= s.get("chin", 0.02) * g(d.z, -0.85, 0.22) * front
+            near = min(1.0, front * 2.2)
+            p.y *= 1.0 - 0.10 * front ** 3 + s["forehead"] * g(d.z, 0.55, 0.25) * front
+            p.z -= s["chin"] * g(d.z, -0.90, 0.22) * front
+            p.y -= s["chin_out"] * g(p.x, 0, 0.13) * g(d.z, -0.80, 0.12) * near
+            p.y -= s["ridge"] * g(p.z, EZ + 0.125, 0.055) * math.exp(-(p.x / 0.33) ** 4) * near
             for sx in (-EX, EX):
-                p.y += 0.055 * math.exp(-(((p.x - sx) / 0.13) ** 4 + ((p.z - EZ) / 0.14) ** 4)) * min(1.0, front * 2)
-            nz = s.get("nose_z", -0.165)
-            p.y -= s.get("nose", 0.055) * math.exp(-((p.x / 0.060) ** 2 + ((p.z - nz) / 0.050) ** 2)) * front
-            if s.get("snout"):
-                p.y -= s["snout"] * math.exp(-((p.x / 0.27) ** 4 + ((p.z + 0.25) / 0.17) ** 4)) * min(1.0, front * 2)
+                p.y += s["socket"] * math.exp(-(((p.x - sx) / 0.115) ** 4 + ((p.z - EZ) / 0.088) ** 4)) * near
+            p.y -= 0.022 * g(p.x, 0, 0.17) * g(p.z, s["mouth_z"], 0.085) * near
+            if s["snout"]:
+                p.y -= s["snout"] * math.exp(-((p.x / 0.27) ** 4 + ((p.z + 0.25) / 0.17) ** 4)) * near
         return p
 
     def at(self, x, z, out=0.0):
         """Titik di permukaan wajah (koordinat dunia)."""
         dx, dz = x / R.x, z / R.z
-        for _ in range(9):
+        for _ in range(12):
             dy = -math.sqrt(max(0.02, 1.0 - dx * dx - dz * dz))
             p = self.shape(Vector((dx, dy, dz)).normalized())
             dx += (x - p.x) / R.x * 0.8
@@ -258,48 +269,120 @@ class Face:
         return HEAD + Vector((x, p.y - out, z))
 
 
+def nose_parts(s, face):
+    """Batang hidung, ujung, dan cuping; dilebur ke kepala."""
+    nz, n, w, t = s["nose_z"], s["nose"], s["nose_w"], s["tip"]
+    top = face.at(0.0, EZ + 0.045, -0.015)
+    mid = face.at(0.0, (EZ + nz) * 0.5 + 0.01, n * 0.42 + s["hook"])
+    tip = face.at(0.0, nz + 0.005 - s["hook"] * 0.6, n - t * 0.35)
+    parts = [tube([top, mid, tip], [w * 0.70, w, t * 0.80], 16), ell(tip, (t, t * 0.95, t * 0.90), 3)]
+    for side in (-1, 1):
+        parts.append(ell(face.at(side * s["alae"], nz - 0.012, n * 0.30), (t * 0.74, t * 0.72, t * 0.62), 3))
+    return parts, tip
+
+
+def ear_parts(s):
+    parts = []
+    k = s["ears"]
+    for side in (-1, 1):
+        c = HEAD + Vector((side * (R.x + 0.012), 0.05, -0.04))
+        rot = RZ(side * 0.45)
+        rim = [c + rot @ Vector((side * 0.014 * math.cos(a), math.cos(a) * 0.062 * k + 0.006, math.sin(a) * 0.115 * k)) for a in [math.tau * i / 20 for i in range(21)]]
+        parts.append(tube(rim, 0.026 * k, 10, 1.0, 2))
+        parts.append(ell(c + Vector((-side * 0.014, 0.0, 0.0)), (0.028, 0.062 * k, 0.108 * k), 3, rot))
+        parts.append(ell(c + Vector((0, -0.012, -0.108 * k)), 0.036 * k, 3))
+    return parts
+
+
 def make_head(spec):
+    global R, EX
+    for key, value in WAJAH.items():
+        spec.setdefault(key, value)
+    R = Vector(spec["r"])
+    EX = spec["ex"]
     face = Face(spec)
     skin = rgb(spec["skin"])
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=6, radius=1)
     for v in bm.verts:
         v.co = HEAD + face.shape(v.co.normalized())
-    head = make(bm)
+    parts = [make(bm)]
+    tip = None
+    if spec["nose"]:
+        noses, tip = nose_parts(spec, face)
+        parts += noses
+    if spec["ears"]:
+        parts += ear_parts(spec)
+    head = fuse(parts, 0.0125, 3, 17000)
+    blush = rgb(spec.get("blush", "F0707A"))
+    nz, mz, mw = spec["nose_z"], spec["mouth_z"], spec["mouth_w"]
 
     def tone(co):
         p = co - HEAD
-        c = skin
-        if p.y < 0:
-            for sx in (-0.34, 0.34):
-                c = mix(c, rgb(spec.get("blush", "FF6F7D")), 0.55 * math.exp(-(((p.x - sx) / 0.11) ** 2 + ((p.z + 0.21) / 0.075) ** 2)))
-            c = mix(c, rgb(spec.get("blush", "FF6F7D")), 0.30 * math.exp(-((p.x / 0.05) ** 2 + ((p.z + 0.15) / 0.035) ** 2)))
-            if spec.get("freckles"):
-                if noise.noise(p * 38.0) > 0.42 and abs(p.z + 0.17) < 0.09 and abs(p.x) < 0.36:
-                    c = mix(c, rgb("B8673F"), 0.6)
+        c = skin * (1.0 + 0.045 * noise.noise(p * 11.0))
+        front_side = p.y < -0.1
+        if front_side:
+            for sx in (-1, 1):
+                c = mix(c, blush, 0.34 * math.exp(-(((p.x - sx * 0.27) / 0.12) ** 2 + ((p.z + 0.17) / 0.085) ** 2)))
+                # bayang lekuk mata
+                c = mix(c, c * Vector((0.80, 0.70, 0.74)), 0.55 * math.exp(-(((p.x - sx * EX) / 0.125) ** 4 + ((p.z - EZ - 0.01) / 0.092) ** 4)))
+            if tip is not None:
+                c = mix(c, blush, 0.30 * math.exp(-((co - tip).length / 0.055) ** 2))
+                for sx in (-1, 1):  # lubang hidung
+                    hole = tip + Vector((sx * spec["tip"] * 0.62, -0.005, -spec["tip"] * 0.72))
+                    c = mix(c, c * 0.42, math.exp(-((co - hole).length / 0.022) ** 4))
+                c = mix(c, c * 0.82, g(p.x, 0, 0.05) * g(p.z, nz - 0.085, 0.022))  # bayang bawah hidung
+        if spec.get("freckles") and front_side:
+            if noise.noise(p * 40.0) > 0.40 and abs(p.z + 0.14) < 0.085 and abs(p.x) < 0.34:
+                c = mix(c, rgb("A8603A"), 0.55)
+        if spec["stubble"] and p.y < 0.05:
+            area = math.exp(-((p.z - mz + 0.07) / 0.14) ** 4) * (1.0 - 0.9 * g(p.x, 0, mw) * g(p.z, mz, 0.05))
+            c = mix(c, c * Vector((0.62, 0.62, 0.70)), spec["stubble"] * area * (0.75 + 0.25 * noise.noise(p * 70.0)))
+        if spec["wrinkle"] and front_side:
+            line = 0.0
+            for zz in (0.265, 0.330):  # kening
+                line = max(line, g(p.z, zz + 0.012 * math.cos(p.x * 9), 0.009) * math.exp(-(p.x / 0.22) ** 4))
+            for sx in (-1, 1):
+                t = max(0.0, min(1.0, (nz - p.z) / max(0.05, nz - mz + 0.02)))  # garis senyum
+                xx = sx * (spec["alae"] + 0.035 + (mw + 0.02 - spec["alae"] - 0.035) * t)
+                if mz - 0.02 < p.z < nz + 0.02:
+                    line = max(line, g(p.x, xx, 0.011))
+                for k in (-1, 0, 1):  # sudut mata
+                    ax = sx * (EX + spec["eye_r"] * 1.55)
+                    if 0 < (p.x - ax) * sx < 0.075:
+                        line = max(line, g(p.z, EZ + k * (0.014 + (p.x - ax) * sx * 0.45), 0.007))
+                line = max(line, g(p.z, EZ - spec["eye_r"] * 1.35 - 0.6 * (abs(p.x) - EX) ** 2, 0.008) * g(p.x, sx * EX, 0.07))
+            c = mix(c, c * Vector((0.72, 0.58, 0.60)), spec["wrinkle"] * line)
+        if spec.get("scar"):
+            a, b = Vector((-0.30, 0, 0.10)), Vector((-0.20, 0, -0.24))
+            q = Vector((p.x, 0, p.z))
+            t = max(0.0, min(1.0, (q - a).dot(b - a) / (b - a).length_squared))
+            if front_side and (q - a.lerp(b, t)).length < 0.013:
+                c = mix(c, rgb("C4655A"), 0.8)
         if spec.get("scales"):
-            a = noise.voronoi(p * 9.0)[0]
-            c = mix(c, c * 0.72, max(0.0, 1.0 - (a[1] - a[0]) * 7.0) * (1.0 if p.y > -0.2 or p.z > 0.2 else 0.25))
+            a = noise.voronoi(p * 10.0)[0]
+            c = mix(c, c * 0.68, max(0.0, 1.0 - (a[1] - a[0]) * 7.0) * (1.0 if p.y > -0.2 or p.z > 0.2 else 0.3))
             if p.y < -0.3:  # moncong lebih terang
                 c = mix(c, rgb("8DF0D2"), g(p.x, 0, 0.30) * g(p.z, -0.30, 0.14))
         return c
-    put("head", paint(head, tone, SKIN if not spec.get("scales") else PAINT, 0.18, spec.get("glow", 0.0), 0.08))
-    put("head", paint(tube([(0, 0.03, 1.88), (0, 0.02, NECK + 0.14)], [0.17, 0.19], 20), skin * 0.9, SKIN, 0.1, spec.get("glow", 0.0)))
+    put("head", paint(head, tone, SKIN if not spec.get("scales") else PAINT, 0.16, spec.get("glow", 0.0), 0.06))
+    put("head", paint(tube([(0, 0.06, 1.62), (0, 0.04, NECK), (0, 0.02, NECK + 0.22)], [0.21, 0.17, 0.19], 24), skin * 0.90, SKIN, 0.1, spec.get("glow", 0.0)))
     return face
 
 
 def eyes(spec, face):
     iris = rgb(spec["iris"])
-    r = spec.get("eye_r", 0.128)
+    r = spec["eye_r"]
     skin = rgb(spec["skin"])
-    lash = rgb(spec.get("lash", "3A2036"))
+    lash = rgb(spec.get("lash", "2E1C28"))
+    glow = spec.get("glow", 0.0)
     for s, tag in ((-1.0, "L"), (1.0, "R")):
         surf = face.at(s * EX, EZ)
-        c = Vector((s * EX, surf.y + r * 0.66, surf.z))
-        put("head", paint(ell(c, r, 4), rgb(spec.get("sclera", "FFFFFF")), GLASS, 0.75, 0.30, 0.25))
+        c = Vector((s * EX, surf.y + r * 0.52, surf.z))
+        put("head", paint(ell(c, r, 4), rgb(spec.get("sclera", "EFE7E4")), GLASS, 0.7, 0.18, 0.3))
 
-        def cap(rad, ang, c=c, s=s, up=0.0):
-            axis = Vector((-s * 0.07, -1.0, up)).normalized()
+        def cap(rad, ang, c=c, s=s):
+            axis = Vector((-s * 0.05, -1.0, -0.03)).normalized()
             a1 = axis.orthogonal().normalized()
             a2 = axis.cross(a1)
 
@@ -310,66 +393,112 @@ def eyes(spec, face):
             return grid(9, 36, f, wrap=True)
 
         def iris_tone(co, c=c):
-            h = (co.z - c.z) / (r * 0.6)
-            d = math.hypot(co.x - c.x, co.z - c.z) / (r * 0.6)
-            col = mix(iris.lerp(rgb("FFFFFF"), 0.45), iris * 0.55, h * 0.75 + 0.5)
-            return col * 0.45 if d > 0.84 else col
-        put("head", paint(cap(r * 1.008, 0.70), iris_tone, GLASS, 0.9, 0.35, 0.0))
+            h = (co.z - c.z) / (r * 0.5)
+            d = math.hypot(co.x - c.x, co.z - c.z) / (r * math.sin(0.56))
+            col = mix(iris.lerp(rgb("FFFFFF"), 0.30), iris * 0.55, h * 0.7 + 0.55)
+            col *= 1.0 + 0.18 * math.sin(math.atan2(co.z - c.z, co.x - c.x) * 23)
+            return col * 0.40 if d > 0.82 else col
+        put("head", paint(cap(r * 1.008, 0.56), iris_tone, GLASS, 0.9, 0.22, 0.0))
         if spec.get("slit"):
-            put("head", paint(ell(c + Vector((-s * 0.07 * r, -r * 0.985, 0)), (r * 0.10, r * 0.06, r * 0.42), 3), rgb("1A0E20"), GLASS, 0.9))
+            put("head", paint(ell(c + Vector((0, -r * 0.99, 0)), (r * 0.09, r * 0.05, r * 0.40), 3), rgb("140A18"), GLASS, 0.9))
         else:
-            put("head", paint(cap(r * 1.016, 0.34), rgb("1A0E20"), GLASS, 0.9, 0.0, 0.0))
-        for dx, dz, k in ((0.24, 0.30, 0.17), (-0.20, -0.20, 0.085)):
-            d = Vector((dx - s * 0.07, -1.0, dz)).normalized()
+            put("head", paint(cap(r * 1.016, 0.24), rgb("140A18"), GLASS, 0.9, 0.0, 0.0))
+        for dx, dz, k in ((0.20, 0.24, 0.11), (-0.16, -0.16, 0.05)):
+            d = Vector((dx - s * 0.05, -1.0, dz)).normalized()
             put("head", paint(ell(c + d * r * 1.02, (r * k, r * k * 0.5, r * k), 2), rgb("FFFFFF"), PAINT, 0.9, 0.9))
-        # kelopak: setengah bola yang diputar aktor.gd
-        lr = r * 1.10
+        tilt = spec["eye_tilt"]
+
+        def edge(a, rad, up, c=c, s=s, tilt=tilt):  # a: -1 sudut kiri .. 1 sudut kanan
+            x = a * rad * 0.98
+            z = up * r * (1.0 - a * a) + tilt * s * a * r
+            y = -math.sqrt(max(0.0, rad * rad - x * x - z * z))
+            return c + Vector((x, y, z))
+        # kelopak atas: setengah bola yang diputar aktor.gd
+        lr = r * 1.11
         lid = grid(13, 40, lambda u, v: c + Vector((math.cos(v * math.tau) * math.cos(u * math.pi / 2) * lr,
                                                    math.sin(v * math.tau) * math.cos(u * math.pi / 2) * lr,
                                                    math.sin(u * math.pi / 2) * lr)), wrap=True)
-        put("lid" + tag, paint(lid, skin * 0.93, SKIN, 0.15, spec.get("glow", 0.0), 0.05))
-        rim = [c + Vector((math.cos(a) * lr * 1.01, math.sin(a) * lr * 1.01, 0.004)) for a in [math.pi * (1.02 + 0.96 * k / 12) for k in range(13)]]
-        thick = 0.017 if spec.get("girl") else 0.012
-        put("lid" + tag, paint(tube(rim, [0.004] + [thick] * 11 + [0.004], 8, 1.0, 3), lash, PAINT, 0.3))
+        put("lid" + tag, paint(lid, skin * 0.94, SKIN, 0.14, glow, 0.05))
+        rim = [c + Vector((math.cos(a) * lr * 1.01, math.sin(a) * lr * 1.01, 0.002)) for a in [math.pi * (1.04 + 0.92 * k / 12) for k in range(13)]]
+        thick = 0.010 if spec.get("girl") else 0.007
+        put("lid" + tag, paint(tube(rim, [0.002] + [thick] * 11 + [0.002], 8, 1.0, 3), lash, PAINT, 0.3))
         if spec.get("girl"):
-            for k, a in enumerate((0.30, 0.55, 0.80)):
-                ang = math.pi * (1.5 + s * (0.20 + 0.11 * k))
+            for k in range(4):
+                ang = math.pi * (1.5 + s * (0.16 + 0.085 * k))
                 base = c + Vector((math.cos(ang) * lr, math.sin(ang) * lr, 0.0))
                 out = Vector((math.cos(ang), math.sin(ang), 0))
-                put("lid" + tag, paint(tube([base, base + out * 0.035 + Vector((s * 0.012, 0, 0.012)), base + out * 0.045 + Vector((s * 0.035, 0, 0.038))], [0.012, 0.008, 0.001], 6, 1.0, 3), lash))
+                put("lid" + tag, paint(tube([base, base + out * 0.020 + Vector((s * 0.008, 0, 0.008)), base + out * 0.024 + Vector((s * 0.022, 0, 0.026))], [0.0065, 0.004, 0.0008], 6, 1.0, 3), lash))
         groups_origin["lid" + tag] = c
-        # alis
-        bc = face.at(s * 0.235, 0.165, 0.028)
-        pts = [face.at(s * x, z, 0.022) for x, z in ((0.110, 0.140), (0.180, 0.178), (0.265, 0.190), (0.345, 0.162))]
-        w = spec.get("brow_w", 0.030)
-        put("brow" + tag, paint(tube(pts, [w * 0.8, w, w * 0.8, w * 0.25], 10, 0.7, 5), rgb(spec["brow"]), HAIR, 0.2))
-        groups_origin["brow" + tag] = bc
+        # kelopak bawah dan garis lipatan: membentuk mata almond
+        low = [edge(a, r * 1.075, -spec["lid_low"]) for a in (-1, -0.66, -0.33, 0, 0.33, 0.66, 1)]
+        put("head", paint(tube(low, [0.008, 0.015, 0.018, 0.019, 0.018, 0.015, 0.008], 10, 0.8, 4), skin * 0.95, SKIN, 0.12, glow, 0.04))
+        line = [p + Vector((0, -0.012, -0.002)) for p in low]
+        put("head", paint(tube(line, [0.001, 0.003, 0.0038, 0.004, 0.0038, 0.003, 0.001], 6, 1.0, 4), mix(skin, lash, 0.55), PAINT, 0.2, glow))
+        crease = [edge(a, r * 1.20, 0.98) + Vector((0, -0.004, 0.004)) for a in (-0.95, -0.6, -0.2, 0.2, 0.6, 0.95)]
+        put("head", paint(tube(crease, [0.002, 0.009, 0.011, 0.011, 0.009, 0.002], 8, 0.7, 4), skin * 0.86, SKIN, 0.1, glow, 0.02))
+        # alis: mengikuti tonjolan tulang, lalu helai rambut halus
+        bz, arch, w = EZ + spec["brow_h"], spec["arch"], spec["brow_w"]
+        shape = ((-0.105, -0.018), (-0.045, arch * 0.55), (0.040, arch), (0.110, -0.004 + arch * 0.3))
+        pts = [face.at(s * (EX + x), bz + z + tilt * x * 0.3, 0.014) for x, z in shape]
+        put("brow" + tag, paint(tube(pts, [w * 0.95, w, w * 0.72, w * 0.18], 10, 0.55, 6), rgb(spec["brow"]), HAIR, 0.2))
+        path = smooth_path(pts, 5)
+        for i in range(1, len(path) - 1 if spec.get("hairs", True) else 1):
+            base = path[i] + Vector((0, -w * 0.45, -w * 0.35))
+            put("brow" + tag, paint(tube([base, base + Vector((s * 0.030, -0.004, w * 0.95))], [w * 0.20, 0.0008], 5, 1.0, 2), rgb(spec["brow"]) * (0.85 + 0.3 * (i % 3) / 2), HAIR, 0.25))
+        groups_origin["brow" + tag] = face.at(s * EX, bz, 0.02)
 
 
 def surface_strip(face, x0, x1, top, bottom, out, cols=24, rows=9):
     return grid(rows, cols, lambda u, v: face.at(x0 + (x1 - x0) * v, top(x0 + (x1 - x0) * v) * (1 - u) + bottom(x0 + (x1 - x0) * v) * u, out))
 
 
+def lip(face, w, top, bottom, bulge, color):
+    """Bibir bervolume antara garis atas dan bawah."""
+    def f(u, v):
+        x = -w + 2 * w * v
+        return face.at(x, top(x) * (1 - u) + bottom(x) * u, 0.004 + bulge * math.sin(math.pi * u) * max(0.0, 1 - (x / w) ** 2) ** 0.5)
+    return paint(grid(9, 33, f), color, SKIN, 0.45, 0.0, 0.10)
+
+
 def mouths(spec, face):
-    z = spec.get("mouth_z", -0.285)
-    w = spec.get("mouth_w", 0.115)
-    lip = rgb(spec.get("lip", "C4525E"))
-    dark = rgb("5A1230")
-    smile = [face.at(x * w, z + 0.040 * x * x, 0.008) for x in (-1, -0.6, -0.2, 0.2, 0.6, 1)]
-    put("mouth_idle", paint(tube(smile, [0.004, 0.011, 0.013, 0.013, 0.011, 0.004], 10, 0.8, 5), lip * 0.8, PAINT, 0.35))
-    bot = lambda x: z + 0.030 * (x / w) ** 2 - 0.110 * max(0.0, 1 - (x / w) ** 2)
-    top = lambda x: z + 0.030 * (x / w) ** 2
-    put("mouth_happy", paint(surface_strip(face, -w, w, top, bot, 0.006), dark, PAINT, 0.1))
-    put("mouth_happy", paint(surface_strip(face, -w * 0.8, w * 0.8, lambda x: top(x) - 0.004, lambda x: top(x) - 0.028 * max(0.15, 1 - (x / w) ** 2), 0.011), rgb("FFF8EC"), GLASS, 0.6, 0.25))
-    put("mouth_happy", paint(surface_strip(face, -w * 0.55, w * 0.55, lambda x: bot(x) + 0.045 * max(0.0, 1 - (x / (w * 0.55)) ** 2), lambda x: bot(x) + 0.006, 0.011), rgb("FF6F86"), PAINT, 0.4))
-    rim = [face.at(-w + 2 * w * k / 16, top(-w + 2 * w * k / 16), 0.012) for k in range(17)]
-    rim += [face.at(w - 2 * w * k / 16, bot(w - 2 * w * k / 16), 0.012) for k in range(1, 17)]
-    put("mouth_happy", paint(tube(rim, 0.009, 8, 1.0, 2), lip * 0.85, PAINT, 0.35))
-    frown = [face.at(x * w * 0.95, z - 0.045 * x * x, 0.010) for x in (-1, -0.6, -0.2, 0.2, 0.6, 1)]
-    put("mouth_angry", paint(tube(frown, [0.006, 0.014, 0.017, 0.017, 0.014, 0.006], 10, 0.8, 5), dark, PAINT, 0.3))
+    z, w, up, low, smile = spec["mouth_z"], spec["mouth_w"], spec["lip_up"], spec["lip_low"], spec["smile"]
+    color = rgb(spec.get("lip", "C4606A"))
+    dark = rgb("4A1028")
+    env = lambda x, k: max(0.0, 1.0 - (x / k) ** 2)
+    bow = lambda x: 1.0 - 0.34 * g(x, 0, w * 0.16) + 0.14 * g(abs(x), w * 0.30, w * 0.18)
+
+    def lips(group, mid_up, mid_low, k):
+        put(group, lip(face, w * k, lambda x: mid_up(x) + up * env(x, w * k) ** 0.75 * bow(x), mid_up, 0.018, color * 0.86))
+        put(group, lip(face, w * k, mid_low, lambda x: mid_low(x) - low * env(x, w * k) ** 0.65, 0.024, color))
+
+    def line(group, curve, k, thick, col):
+        pts = [face.at(x * w * k, curve(x * w * k), 0.016 if abs(x) < 0.95 else 0.006) for x in (-1, -0.75, -0.45, -0.15, 0.15, 0.45, 0.75, 1)]
+        put(group, paint(tube(pts, [thick * 0.35] + [thick] * 6 + [thick * 0.35], 8, 0.8, 4), col, PAINT, 0.25))
+
+    rest = lambda x: z + smile * (x / w) ** 2
+    lips("mouth_idle", rest, rest, 1.0)
+    line("mouth_idle", rest, 1.02, 0.0055, dark)
+
+    top = lambda x: z + 0.008 + 0.036 * (x / w) ** 2
+    bot = lambda x: top(x) - 0.092 * env(x, w) ** 0.8
+    put("mouth_happy", paint(surface_strip(face, -w, w, top, bot, 0.008), dark, PAINT, 0.1))
+    put("mouth_happy", paint(surface_strip(face, -w * 0.82, w * 0.82, lambda x: top(x) - 0.002, lambda x: top(x) - 0.030 * env(x, w * 0.82) ** 0.4, 0.015), rgb("FFF6E8"), GLASS, 0.6, 0.2))
+    put("mouth_happy", paint(surface_strip(face, -w * 0.58, w * 0.58, lambda x: bot(x) + 0.036 * env(x, w * 0.58), lambda x: bot(x) + 0.004, 0.015), rgb("E86078"), PAINT, 0.4))
+    lips("mouth_happy", top, bot, 1.02)
+
+    grim = lambda x: z - 0.004 - 0.040 * (x / w) ** 2
+    lips("mouth_angry", grim, lambda x: grim(x) - 0.026 * env(x, w * 0.9) ** 0.8, 0.95)
+    put("mouth_angry", paint(surface_strip(face, -w * 0.9, w * 0.9, grim, lambda x: grim(x) - 0.026 * env(x, w * 0.9) ** 0.8, 0.008), dark, PAINT, 0.1))
+    put("mouth_angry", paint(surface_strip(face, -w * 0.62, w * 0.62, lambda x: grim(x) - 0.002, lambda x: grim(x) - 0.015 * env(x, w * 0.62) ** 0.3, 0.014), rgb("FFF0DC"), GLASS, 0.6, 0.15))
 
 
 # ---------------------------------------------------------------- rambut
+def strands(co, color):
+    """Alur helai rambut: variasi terang-gelap memanjang ke bawah."""
+    k = 1.0 + 0.15 * noise.noise(Vector((co.x * 34.0, co.y * 34.0, co.z * 4.5))) + 0.07 * noise.noise(Vector((co.x * 80.0, co.y * 80.0, co.z * 9.0)))
+    return Vector((color.x * k, color.y * k, color.z * k))
+
+
 def hair_cap(face, color, edge, puff=1.05, group="head"):
     """Lapisan rambut di kepala; edge(a) = batas bawah (z lokal) pada sudut a (0 = depan)."""
     def f(u, v):
@@ -377,8 +506,9 @@ def hair_cap(face, color, edge, puff=1.05, group="head"):
         zl = max(-0.95, min(0.95, edge(a) / R.z))
         el = math.asin(zl) + (math.pi / 2 - math.asin(zl)) * u
         d = Vector((math.sin(a) * math.cos(el), -math.cos(a) * math.cos(el), math.sin(el)))
-        return HEAD + face.shape(d) * (puff + 0.008 * math.sin(a * 19 + el * 7))
-    put(group, paint(grid(24, 72, f, wrap=True, thick=0.02), color, HAIR, 0.35, 0.0, 0.25))
+        return HEAD + face.shape(d) * (puff + 0.009 * math.sin(a * 31 + el * 5) * (1.0 - u) + 0.006 * math.sin(a * 67) * (1.0 - u))
+    tone = color if callable(color) else (lambda co: strands(co, color))
+    put(group, paint(grid(26, 104, f, wrap=True, thick=0.02), tone, HAIR, 0.35, 0.0, 0.25))
 
 
 def lock(points, width, color, group="head", flat=0.55):
@@ -388,7 +518,7 @@ def lock(points, width, color, group="head", flat=0.55):
     base = color
     tip = mix(color, rgb("FFFFFF"), 0.22)
     z0, z1 = points[0][2], points[-1][2]
-    put(group, paint(tube(points, radii, 10, flat, 6), lambda co: mix(base * 0.88, tip, (z0 - co.z) / max(0.05, z0 - z1)), HAIR, 0.45, 0.0, 0.2))
+    put(group, paint(tube(points, radii, 12, flat, 7), lambda co: strands(co, mix(base * 0.88, tip, (z0 - co.z) / max(0.05, z0 - z1))), HAIR, 0.45, 0.0, 0.2))
 
 
 def on_head(face, a, el, puff=1.08):
@@ -478,7 +608,7 @@ def arms(spec, sleeve, cuff=None, glove=None, puff=False, wide=1.0, kind=CLOTH):
         groups_origin["arm" + tag] = sh
         groups_origin["elbow" + tag] = el
         col = rgb(sleeve)
-        up = fuse([ell(sh + Vector((-s * 0.04, 0, -0.02)), 0.175 if not puff else 0.23, 3), tube([sh, sh.lerp(el, 0.55), el], [0.145, 0.125, 0.12], 16)], faces=2600)
+        up = fuse([ell(sh + Vector((-s * 0.05, 0, -0.035)), 0.150 if not puff else 0.21, 3), tube([sh, sh.lerp(el, 0.55), el], [0.145, 0.125, 0.12], 16)], faces=2600)
         put("arm" + tag, paint(up, col, kind, 0.1 if kind != METAL else 0.8, glow, 0.3))
         fore = tube([el, el.lerp(wr, 0.55), wr], [0.122, 0.125, 0.095], 18)
         put("elbow" + tag, paint(fore, col, kind, 0.1 if kind != METAL else 0.8, glow, 0.3))
@@ -522,7 +652,10 @@ def leaf_shape(c, length, width, rot, color, group="head"):
 # ---------------------------------------------------------------- pelanggan
 def farmer():
     """Peri kebun: topi jerami berdaun, rambut jahe, terusan kebun, labu mini."""
-    s = {"skin": "F5B98A", "iris": "3FA84A", "brow": "9A4518", "freckles": True, "jaw": 0.14, "nose": 0.06, "brow_w": 0.032}
+    s = {"skin": "F2B088", "iris": "3C8A44", "brow": "9A4518", "lip": "C25E58", "freckles": True,
+         # petani muda: wajah hati, pipi penuh, hidung pendek mencuat, mata bulat lebar
+         "r": (0.53, 0.51, 0.57), "jaw": 0.30, "cheek": 0.07, "chin": 0.030, "nose": 0.066, "nose_z": -0.175, "tip": 0.050,
+         "nose_w": 0.030, "eye_r": 0.094, "ex": 0.200, "mouth_w": 0.140, "smile": 0.026, "arch": 0.034}
     f = make_head(s)
     eyes(s, f)
     mouths(s, f)
@@ -569,7 +702,11 @@ def farmer():
 
 def knight():
     """Paladin matahari: helm bersayap berjambul, zirah perak biru, batu permata."""
-    s = {"skin": "F2BC94", "iris": "2F74D0", "brow": "B8761E", "jaw": 0.12, "nose": 0.05, "brow_w": 0.034}
+    s = {"skin": "E8AE84", "iris": "2F6CB8", "brow": "9A6418", "lip": "B8655A",
+         # paladin: rahang persegi, dagu kuat, hidung lurus, alis tebal rendah
+         "r": (0.53, 0.52, 0.61), "jaw": 0.06, "chin_w": 0.12, "chin": 0.070, "chin_out": 0.040, "bone": 0.06, "hollow": 0.045,
+         "ridge": 0.055, "nose": 0.105, "nose_w": 0.040, "tip": 0.052, "nose_z": -0.200, "eye_r": 0.079, "brow_w": 0.030,
+         "brow_h": 0.118, "arch": 0.012, "mouth_w": 0.145, "lip_up": 0.018, "lip_low": 0.028, "smile": 0.008, "stubble": 0.38}
     f = make_head(s)
     eyes(s, f)
     mouths(s, f)
@@ -578,7 +715,7 @@ def knight():
     bangs(f, hair, -1.0, 5, 0.58)
     silver = rgb("C9D8F2")
     blue = rgb("2F5FD0")
-    hair_cap(f, lambda co: silver, lambda a: 0.335 if math.cos(a) > 0.45 else -0.05 if math.cos(a) > 0.1 else -0.34, 1.19)
+    hair_cap(f, lambda co: silver.copy(), lambda a: 0.335 if math.cos(a) > 0.45 else -0.05 if math.cos(a) > 0.1 else -0.34, 1.19)
     groups["head"][-1].data.color_attributes.active_color.data
     for d in groups["head"][-1].data.uv_layers.active.data:
         d.uv = (METAL, 1.0)
@@ -620,7 +757,12 @@ def knight():
 
 def witch():
     """Penyihir bintang: topi lebar melengkung berbulan, rambut ungu ikal."""
-    s = {"skin": "FFD2B8", "iris": "9B3FE0", "brow": "7A2E9E", "girl": True, "jaw": 0.30, "nose": 0.04, "lip": "D63B7A", "brow_w": 0.022, "eye_r": 0.135}
+    s = {"skin": "F4C8B8", "iris": "8A34C8", "brow": "5A2070", "girl": True, "lip": "A8285E",
+         # penyihir: wajah panjang tirus, tulang pipi tinggi, hidung tipis bengkok, mata sipit naik
+         "r": (0.49, 0.51, 0.62), "jaw": 0.40, "bone": 0.09, "hollow": 0.11, "chin": 0.105, "chin_out": 0.055,
+         "nose": 0.125, "nose_w": 0.026, "tip": 0.038, "alae": 0.042, "hook": 0.038, "nose_z": -0.205, "eye_r": 0.084,
+         "eye_tilt": 0.24, "lid_low": 0.48, "brow_w": 0.015, "arch": 0.050, "brow_h": 0.150, "mouth_w": 0.125,
+         "lip_up": 0.022, "lip_low": 0.032, "smile": 0.006}
     f = make_head(s)
     eyes(s, f)
     mouths(s, f)
@@ -657,17 +799,24 @@ def witch():
 
 def goblin():
     """Saudagar goblin: telinga besar, kacamata tempur, ransel penuh ramuan."""
-    s = {"skin": "8FD448", "iris": "FFB000", "brow": "3E7A28", "jaw": 0.26, "nose": 0.13, "blush": "F08A4A", "mouth_w": 0.15, "lip": "4E8A30", "brow_w": 0.036, "eye_r": 0.132}
+    s = {"skin": "84C440", "iris": "F0A000", "brow": "2E5E20", "blush": "D07A3A", "lip": "4A7A2E",
+         # saudagar goblin: kepala lebar pendek, hidung panjang berkutil, mulut selebar pipi, dagu lancip
+         "r": (0.57, 0.52, 0.53), "jaw": 0.36, "chin": 0.085, "chin_out": 0.070, "bone": 0.11, "hollow": 0.08, "ridge": 0.070,
+         "nose": 0.205, "nose_w": 0.050, "tip": 0.072, "alae": 0.075, "hook": 0.030, "nose_z": -0.185, "eye_r": 0.092,
+         "ex": 0.205, "eye_tilt": 0.18, "brow_w": 0.032, "brow_h": 0.122, "arch": 0.010, "mouth_w": 0.215, "mouth_z": -0.340,
+         "lip_up": 0.016, "lip_low": 0.026, "smile": 0.050, "ears": 0.0, "wrinkle": 0.45}
     f = make_head(s)
     eyes(s, f)
     mouths(s, f)
     skin = rgb(s["skin"])
+    for x, z, k in ((0.055, -0.135, 0.022), (-0.31, -0.20, 0.018), (0.22, -0.43, 0.014)):
+        put("head", paint(ell(f.at(x, z, 0.012 if abs(x) > 0.1 else 0.11), k, 3), skin * 0.72, SKIN, 0.1))
     for side in (-1, 1):
         pts = [HEAD + Vector((side * 0.54, 0.02, -0.02)), HEAD + Vector((side * 0.84, 0.04, 0.10)), HEAD + Vector((side * 1.10, 0.08, 0.26))]
         put("head", paint(tube(pts, [0.19, 0.14, 0.005], 20, 0.35), skin, SKIN, 0.15))
         inner = [p + Vector((0, -0.055, 0.0)) for p in pts]
         put("head", paint(tube(inner, [0.09, 0.07, 0.003], 14, 0.25), rgb("FF9E8A"), SKIN, 0.15))
-        fang = f.at(side * 0.085, -0.325, 0.02)
+        fang = f.at(side * 0.105, -0.360, 0.022)
         put("head", paint(tube([fang, fang + Vector((side * 0.008, -0.015, 0.045)), fang + Vector((side * 0.018, -0.012, 0.085))], [0.026, 0.017, 0.001], 10), rgb("FFF4D8"), GLASS, 0.7, 0.2))
     put("head", paint(torus(HEAD + Vector((0.86, 0.02, -0.02)), 0.085, 0.020, RX(math.pi / 2)), rgb("FFC93C"), METAL, 0.95))
     for k in range(11):
@@ -704,7 +853,11 @@ def goblin():
 
 def granny():
     """Nenek peri: sanggul perak, topi jamur, sayap kupu-kupu, selendang rajut."""
-    s = {"skin": "FFC9AE", "iris": "B0641E", "brow": "B8AED0", "girl": True, "jaw": 0.08, "cheek": 0.12, "nose": 0.065, "lip": "E05A70", "brow_w": 0.022, "eye_r": 0.115, "lash": "6A4A6A"}
+    s = {"skin": "F2BCA4", "iris": "8A5020", "brow": "A89CC0", "girl": True, "lip": "B85C6C", "lash": "7A5A70",
+         # nenek: wajah bulat bergelambir, hidung bulat besar, mata kecil turun, keriput
+         "r": (0.55, 0.51, 0.56), "jaw": 0.08, "cheek": 0.15, "chin": 0.025, "nose": 0.092, "nose_w": 0.040, "tip": 0.074,
+         "alae": 0.066, "nose_z": -0.200, "eye_r": 0.072, "eye_tilt": -0.16, "lid_low": 0.45, "brow_w": 0.015,
+         "arch": 0.022, "mouth_w": 0.128, "lip_up": 0.014, "lip_low": 0.022, "smile": 0.022, "wrinkle": 1.0}
     f = make_head(s)
     eyes(s, f)
     mouths(s, f)
@@ -725,9 +878,9 @@ def granny():
         rr = 0.19 if h < 0.15 else 0.07
         put("head", paint(ell(cap_at + Vector((math.sin(a) * rr, -math.cos(a) * rr, h)), (r, r * 0.6, r), 3), rgb("FFFFFF"), PAINT, 0.3))
     for side in (-1, 1):  # kacamata bulat
-        c = f.at(side * EX, EZ - 0.03, 0.115)
-        put("head", paint(torus(c, 0.165, 0.014, RX(math.pi / 2)), rgb("FFC93C"), METAL, 0.95))
-    trim([f.at(-0.07, -0.06, 0.12), f.at(0.0, -0.035, 0.14), f.at(0.07, -0.06, 0.12)], "FFC93C", 0.012, "head")
+        c = f.at(side * EX, EZ - 0.02, 0.100)
+        put("head", paint(torus(c, 0.130, 0.010, RX(math.pi / 2)), rgb("FFC93C"), METAL, 0.95))
+    trim([f.at(-0.07, -0.01, 0.12), f.at(0.0, 0.015, 0.13), f.at(0.07, -0.01, 0.12)], "FFC93C", 0.009, "head")
     torso(s, rgb("E8649A"), 1.02, lambda co: rgb("FFF2DC") if co.y < -0.1 and abs(co.x) < 0.22 and co.z < 1.42 else rgb("E8649A"))
     for k in range(9):
         a = math.radians(-64 + 16 * k)
@@ -741,7 +894,10 @@ def granny():
 
 def dragon():
     """Naga muda: tanduk emas, sirip pipi, sayap membran, perut bersisik."""
-    s = {"skin": "20C9B0", "belly": "FFE7A6", "iris": "FF8A00", "brow": "0E7A72", "slit": True, "scales": True, "jaw": 0.06, "nose": 0.0, "snout": 0.19, "cheek": 0.10, "nose_z": -0.14, "mouth_z": -0.32, "mouth_w": 0.20, "lip": "0F8070", "blush": "20C9B0", "brow_w": 0.042, "eye_r": 0.135}
+    s = {"skin": "20C9B0", "belly": "FFE7A6", "iris": "FF8A00", "brow": "0E7A72", "slit": True, "scales": True, "hairs": False,
+         "r": (0.56, 0.54, 0.57), "jaw": 0.12, "nose": 0.0, "snout": 0.26, "cheek": 0.10, "mouth_z": -0.320, "mouth_w": 0.215,
+         "lip": "0F8070", "blush": "20C9B0", "brow_w": 0.036, "eye_r": 0.098, "ex": 0.230, "ridge": 0.070, "eye_tilt": 0.20,
+         "lip_up": 0.016, "lip_low": 0.022, "ears": 0.0}
     f = make_head(s)
     eyes(s, f)
     mouths(s, f)
@@ -752,7 +908,7 @@ def dragon():
         for k in range(3):
             base = HEAD + Vector((side * 0.52, 0.08, -0.04 - 0.12 * k))
             leaf_shape(base, 0.42 - 0.07 * k, 0.085, RY(side * (1.05 + 0.38 * k)) @ RX(-0.2), "FF6FA0")
-        put("head", paint(ell(f.at(side * 0.072, -0.150, 0.004), (0.028, 0.02, 0.020), 3), rgb("0A5A52"), PAINT, 0.3))
+        put("head", paint(ell(f.at(side * 0.075, -0.175, 0.004), (0.026, 0.02, 0.018), 3), rgb("0A5A52"), PAINT, 0.3))
         fang = f.at(side * 0.14, -0.325, 0.016)
         put("head", paint(tube([fang, fang + Vector((0, -0.01, -0.075))], [0.026, 0.001], 10), rgb("FFF8E0"), GLASS, 0.7, 0.25))
     for k in range(5):
@@ -781,7 +937,12 @@ def dragon():
 
 def pirate():
     """Kapten bajak laut langit: topi berbulu, janggut merah, burung beo."""
-    s = {"skin": "D99868", "iris": "1E8A9E", "brow": "8A2A12", "jaw": 0.08, "nose": 0.085, "brow_w": 0.040, "mouth_z": -0.27, "eye_r": 0.118}
+    s = {"skin": "C4825A", "iris": "1E7488", "brow": "7A2410", "lip": "A85048", "scar": True,
+         # kapten: muka lebar tegas, hidung besar patah, alis lebat, bekas luka
+         "r": (0.57, 0.53, 0.58), "jaw": 0.07, "chin_w": 0.08, "bone": 0.07, "ridge": 0.075, "nose": 0.135, "nose_w": 0.055,
+         "tip": 0.070, "alae": 0.078, "hook": 0.022, "nose_z": -0.190, "eye_r": 0.074, "lid_low": 0.45, "brow_w": 0.038,
+         "brow_h": 0.118, "arch": 0.008, "mouth_w": 0.150, "lip_up": 0.018, "lip_low": 0.030, "smile": 0.004,
+         "stubble": 0.55, "wrinkle": 0.55}
     f = make_head(s)
     eyes(s, f)
     mouths(s, f)
@@ -791,17 +952,17 @@ def pirate():
     for k in range(17):  # janggut
         x = -0.40 + 0.05 * k
         z = -0.34 - 0.05 * (1 - (x / 0.4) ** 2) if abs(x) < 0.16 else -0.25 - 0.02 * (k % 2)
-        a = f.at(x, z, 0.02)
+        a = f.at(x, z - 0.075, 0.02)
         length = 0.40 - 0.55 * x * x * 2.2
         lock([a, a + Vector((x * 0.10, -0.10, -length * 0.5)), a + Vector((-x * 0.18, -0.06, -length))], 0.085, hair, flat=0.8)
     for side in (-1, 1):  # kumis
-        lock([f.at(side * 0.01, -0.225, 0.05), f.at(side * 0.14, -0.250, 0.085), f.at(side * 0.27, -0.215, 0.07), f.at(side * 0.34, -0.150, 0.06)], 0.070, hair, flat=0.8)
+        lock([f.at(side * 0.01, -0.262, 0.10), f.at(side * 0.12, -0.285, 0.075), f.at(side * 0.23, -0.310, 0.05), f.at(side * 0.30, -0.270, 0.04)], 0.050, hair, flat=0.8)
     # penutup mata
-    c = f.at(EX, EZ, 0.125)
-    put("head", paint(ell(c, (0.145, 0.045, 0.135), 4), rgb("2A1A3A"), PAINT, 0.45))
+    c = f.at(EX, EZ, 0.080)
+    put("head", paint(ell(c, (0.118, 0.035, 0.105), 4), rgb("2A1A3A"), PAINT, 0.45))
     put("head", paint(star(c + Vector((0, -0.05, 0)), 0.055, 0.02), rgb("FFC93C"), METAL, 0.9))
-    trim([f.at(x, z, 0.035) for x, z in ((0.33, 0.04), (0.45, 0.13), (0.53, 0.17))], "2A1A3A", 0.016, "head", PAINT)
-    trim([f.at(x, z, 0.04) for x, z in ((0.12, 0.05), (-0.10, 0.22), (-0.40, 0.30))], "2A1A3A", 0.016, "head", PAINT)
+    trim([f.at(x, z, 0.035) for x, z in ((0.27, 0.07), (0.40, 0.17), (0.50, 0.23))], "2A1A3A", 0.016, "head", PAINT)
+    trim([f.at(x, z, 0.04) for x, z in ((0.10, 0.08), (-0.10, 0.27), (-0.38, 0.36))], "2A1A3A", 0.016, "head", PAINT)
     base = HEAD + Vector((0, 0.02, 0.40))
     crown = lathe([(0.55, -0.02), (0.54, 0.20), (0.40, 0.36), (0.02, 0.40)], 56, base)
     navy = rgb("273C9E")
@@ -847,7 +1008,10 @@ def pirate():
 
 def robot():
     """Golem jam kuningan: inti rune menyala, roda gigi, antena kristal."""
-    s = {"skin": "F0B45A", "iris": "20E8FF", "brow": "8A4A20", "jaw": 0.05, "cheek": 0.02, "nose": 0.0, "sclera": "1E2450", "lash": "8A4A20", "blush": "FF7A40", "lip": "7A3A1A", "eye_r": 0.14, "brow_w": 0.034}
+    s = {"skin": "E0A44C", "iris": "20E8FF", "brow": "7A3E18", "sclera": "1E2450", "hairs": False, "lash": "7A3E18", "blush": "E08A40",
+         "lip": "8A4820", "r": (0.53, 0.51, 0.58), "jaw": 0.04, "chin_w": 0.16, "bone": 0.0, "nose": 0.0, "ridge": 0.050,
+         "socket": 0.075, "eye_r": 0.100, "ex": 0.200, "brow_w": 0.028, "arch": 0.0, "mouth_w": 0.150, "lip_up": 0.014,
+         "lip_low": 0.018, "smile": 0.0, "ears": 0.0, "mouth_z": -0.320}
     f = make_head(s)
     for d in groups["head"]:
         for u in d.data.uv_layers.active.data:
@@ -857,6 +1021,15 @@ def robot():
     eyes(s, f)
     mouths(s, f)
     brass, copper = rgb("F0B45A"), rgb("C8622E")
+    put("head", paint(tube([f.at(0, 0.075, 0.012), f.at(0, -0.08, 0.050), f.at(0, -0.19, 0.085)], [0.022, 0.034, 0.052], 4, 0.8, 1), copper, METAL, 0.9))
+    for side in (-1, 1):
+        seam = [f.at(side * x, z, 0.008) for x, z in ((EX, -0.125), (EX + 0.035, -0.22), (0.20, -0.34), (0.11, -0.47))]
+        put("head", paint(tube(seam, 0.0085, 8), rgb("6A3414"), METAL, 0.6))
+        for x, z in ((0.33, -0.10), (0.30, -0.27), (0.17, 0.27)):
+            put("head", paint(ell(f.at(side * x, z, 0.012), 0.024, 2), rgb("FFE08A"), METAL, 0.95))
+        put("head", paint(tube([f.at(side * 0.03, 0.22, 0.008), f.at(side * 0.19, 0.23, 0.008), f.at(side * 0.38, 0.17, 0.008)], 0.007, 8), rgb("6A3414"), METAL, 0.6))
+    for k in range(-2, 3):  # kisi di dagu
+        put("head", paint(tube([f.at(k * 0.040, -0.425, 0.010), f.at(k * 0.040, -0.495, 0.010)], 0.008, 6), rgb("6A3414"), METAL, 0.6))
     for t in (0.62, -0.62):  # sambungan pelat
         trim([on_head(f, a, math.asin(t), 1.012) for a in [math.tau * k / 56 for k in range(57)]], "A85A24", 0.014, "head")
     for k in range(9):
@@ -906,7 +1079,11 @@ def robot():
 
 def ghost():
     """Hantu mungil bermahkota lilin biru, membawa api arwah."""
-    s = {"skin": "D4F2FF", "iris": "4A5AE8", "brow": "6A8AD0", "girl": True, "jaw": 0.06, "cheek": 0.12, "nose": 0.02, "blush": "FF9AD0", "lip": "6A7AD0", "lash": "3A3A80", "eye_r": 0.145, "glow": 0.42, "brow_w": 0.022}
+    s = {"skin": "D4F2FF", "iris": "3A48C8", "brow": "6A8AD0", "girl": True, "blush": "F09AD0", "lip": "6A78C0",
+         "lash": "33337A", "glow": 0.34, "r": (0.53, 0.50, 0.55), "jaw": 0.20, "cheek": 0.10, "chin": 0.020, "nose": 0.045,
+         "nose_w": 0.024, "tip": 0.036, "alae": 0.036, "nose_z": -0.170, "eye_r": 0.108, "ex": 0.195, "eye_tilt": -0.10,
+         "brow_w": 0.014, "arch": 0.040, "brow_h": 0.160, "mouth_w": 0.100, "mouth_z": -0.310, "lip_up": 0.018,
+         "lip_low": 0.028, "ears": 0.0, "ridge": 0.0, "socket": 0.045}
     f = make_head(s)
     eyes(s, f)
     mouths(s, f)
@@ -932,7 +1109,11 @@ def ghost():
 
 def princess():
     """Putri peri: rambut emas panjang, tiara kristal, gaun kelopak, sayap bening."""
-    s = {"skin": "FFD6C0", "iris": "1E9AE0", "brow": "D08A2A", "girl": True, "jaw": 0.28, "nose": 0.032, "lip": "F0507E", "brow_w": 0.019, "eye_r": 0.140}
+    s = {"skin": "FAC8AE", "iris": "1884C8", "brow": "B8781E", "girl": True, "lip": "D84A70",
+         # putri: wajah oval halus, hidung kecil lurus, mata besar, bibir penuh
+         "r": (0.50, 0.50, 0.59), "jaw": 0.32, "chin": 0.055, "bone": 0.05, "nose": 0.066, "nose_w": 0.024, "tip": 0.036,
+         "alae": 0.040, "nose_z": -0.180, "eye_r": 0.100, "ex": 0.188, "eye_tilt": 0.08, "brow_w": 0.015, "arch": 0.042,
+         "brow_h": 0.152, "mouth_w": 0.118, "lip_up": 0.032, "lip_low": 0.046, "smile": 0.022, "ridge": 0.010}
     f = make_head(s)
     eyes(s, f)
     mouths(s, f)
@@ -977,6 +1158,32 @@ for n in ("lidL", "lidR", "browL", "browR", "mouth_idle", "mouth_happy", "mouth_
 groups_origin = {}
 
 
+HEAD_K = 0.93  # besar kepala terhadap rancangan awal
+NECK_UP = Vector((0.0, 0.0, 2.27))  # poros kepala setelah badan dipanjangkan
+
+
+def shape_body(p):
+    """Pinggang dirampingkan, dada dan bahu dilebarkan, bagian atas badan dipanjangkan."""
+    x = p.x * (1.0 - 0.13 * g(p.z, 1.08, 0.28) + 0.09 * g(p.z, 1.78, 0.30))
+    z = p.z if p.z < 1.0 else 1.0 + (p.z - 1.0) * 1.12
+    return Vector((x, p.y, z))
+
+
+def shape_head(p):
+    return NECK_UP + (p - Vector((0.0, 0.0, NECK))) * HEAD_K
+
+
+def reshape(objs):
+    for name, o in objs.items():
+        move = shape_body if name == "body" or name.startswith(("arm", "elbow")) else shape_head
+        for v in o.data.vertices:
+            v.co = move(v.co)
+    for name in list(groups_origin):
+        move = shape_body if name == "body" or name.startswith(("arm", "elbow")) else shape_head
+        groups_origin[name] = move(groups_origin[name])
+    groups_origin["body"] = Vector((0, 0, 0))
+
+
 def build(who, out):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     groups.clear()
@@ -1000,6 +1207,7 @@ def build(who, out):
         o.name = name
         o.data.name = name
         objs[name] = o
+    reshape(objs)
     total = 0
     for name, o in objs.items():
         origin = groups_origin.get(name, groups_origin["head"])

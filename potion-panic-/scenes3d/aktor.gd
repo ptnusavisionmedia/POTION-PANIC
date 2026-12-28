@@ -71,13 +71,13 @@ func _apply(blink: float) -> void:
 			s * (0.02 * breath + 1.75 * happy + 0.28 * angry))
 		elbow.rotation = Vector3(-0.85 * angry + 0.55 * happy + shake * 0.05, 0.0, s * (1.0 * happy + wave - 0.2 * angry))
 		if lids[k]:
-			# sudut kelopak: terbuka -0.82, senyum -0.50, tertutup 0.80
-			var open := -0.82 + 0.32 * happy + 0.22 * angry
+			# sudut kelopak: terbuka -0.66, senyum -0.44, tertutup 0.80
+			var open := -0.66 + 0.22 * happy + 0.18 * angry
 			lids[k].rotation.x = lerpf(open, 0.80, blink)
 		if brows[k]:
 			var brow: Node3D = brows[k]
 			brow.rotation.z = s * (0.40 * angry - 0.06 * happy) + sin(time * 0.7) * 0.02 * s
-			brow.position.y = brow.get_meta("y") + 0.030 * happy - 0.028 * angry
+			brow.position.y = brow.get_meta("y") + 0.022 * happy - 0.020 * angry
 	var face := "happy" if happy > 0.5 else ("angry" if angry > 0.5 else "idle")
 	for m in mouths:
 		if mouths[m]:

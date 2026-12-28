@@ -35,6 +35,9 @@ vec3 toon(vec3 base, vec3 n, vec3 v, float gloss, float shine, int kind) {
 	// bayangan digeser ke ungu kebiruan supaya tetap berwarna
 	vec3 shadow = base * mix(vec3(0.56, 0.42, 0.76), vec3(0.78, 0.46, 0.56), kind == 1 ? 1.0 : 0.0);
 	vec3 col = mix(shadow, base * vec3(1.0, 0.98, 0.95), lit);
+	if (kind == 1) {  // kulit: peralihan terang-gelap bertahap supaya bentuk wajah terbaca
+		col = mix(base * vec3(0.66, 0.46, 0.50), base * vec3(1.0, 0.97, 0.94), smoothstep(-0.55, 0.90, ndl));
+	}
 	col += base * top * vec3(0.07, 0.05, 0.02);
 	col *= 0.93 + 0.11 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
 	if (kind == 1) {
@@ -50,7 +53,7 @@ vec3 toon(vec3 base, vec3 n, vec3 v, float gloss, float shine, int kind) {
 	}
 	// cahaya tepi berwarna: biru kehijauan di kanan, merah jambu di kiri
 	float rim = smoothstep(0.55, 0.92, 1.0 - clamp(dot(n, v), 0.0, 1.0));
-	col += mix(vec3(1.0, 0.42, 0.72), vec3(0.25, 0.85, 1.0), smoothstep(-0.3, 0.3, n.x)) * rim * 0.18;
+	col += mix(vec3(1.0, 0.42, 0.72), vec3(0.25, 0.85, 1.0), smoothstep(-0.3, 0.3, n.x)) * rim * (kind == 1 ? 0.09 : 0.18);
 	// sorotan dilandaikan: bagian paling terang tidak pernah putih menyilaukan
 	float peak = max(col.r, max(col.g, col.b));
 	col *= peak > 0.68 ? (0.68 + (peak - 0.68) * 0.74) / peak : 1.0;

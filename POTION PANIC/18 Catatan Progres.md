@@ -409,6 +409,48 @@ Level 3 ke atas tidak bisa dibuka sebelum membeli. Pemain lama yang belum punya 
 
 **Uji:** pemain otomatis kini memakai semua kuali; dari Level 3 simulasi memakai dua kuali. Pemain 1,8 dtk bintang 2-3, pemula 2,6 dtk lulus semua. 414 uji aturan, `tests/ui_shop.gd` (10 cek), uji layar, semua lulus.
 
+## Pembaruan 2026-12-28 (32): pelanggan didesain ulang, wajah realis dan berbeda-beda
+
+**Permintaan pemilik:** semua karakter lebih realis, bentuk wajah tidak sama, bagus dan profesional, dikerjakan di Blender.
+
+**Sebelumnya:** 10 pelanggan memakai kepala bulat, mata besar, dan hidung yang sama.
+
+**Sekarang** (`blender/tiga_d/pelanggan3d.py`):
+- Kepala dibentuk dari parameter `WAJAH`; tiap pelanggan menimpa yang membedakannya lewat `spec(...)` di fungsinya (rahang, dagu, tulang pipi, pipi cekung, tonjolan alis, hidung, mata, bibir, telinga, keriput, janggut tipis, bekas luka).
+- Hidung dan telinga sungguhan, dilebur ke kepala (voxel remesh 0,0125, sekitar 17.000 sisi).
+- Mata lebih kecil: lekuk mata, kelopak atas (bergerak), kelopak bawah, garis lipatan, iris bercorak.
+- Bibir atas dan bawah bervolume; ekspresi diam, senang (gigi, lidah), marah.
+- Alis mengikuti tulang alis, dengan helai halus (robot dan naga tanpa helai).
+- Rambut diberi alur helai (`strands`).
+- Robot: pelat hidung, sambungan, baut, kisi dagu.
+- Proporsi: badan berpinggang dan lebih panjang, leher terlihat, kepala `HEAD_K = 0.93`, poros `NECK_UP` z = 2.27, badan atas x1,12 (`shape_body`, `shape_head`).
+- Kulit di `karakter.gdshader`: terang-gelap bertahap dan cahaya tepi lebih lembut.
+- `aktor.gd`: sudut kelopak terbuka -0,66 (dulu -0,82), gerak alis dikecilkan.
+
+| Pelanggan | Ciri wajah |
+|---|---|
+| Petani | wajah hati, pipi penuh, hidung pendek, bintik |
+| Ksatria | rahang persegi, dagu kuat, hidung lurus, alis tebal |
+| Penyihir | panjang tirus, tulang pipi tinggi, hidung bengkok tipis, mata naik |
+| Goblin | kepala lebar, hidung panjang berkutil, mulut lebar, dagu lancip |
+| Nenek | bulat bergelambir, hidung besar, mata turun, keriput |
+| Naga | moncong, sisik, mata celah |
+| Bajak laut | lebar, hidung besar, alis lebat, bekas luka, janggut |
+| Robot | rahang kotak, pelat dan baut logam |
+| Hantu | halus, mata besar, hidung kecil |
+| Putri | oval halus, hidung kecil, bibir penuh |
+
+**Ukuran di dalam toko** (`main.gd`, `start_level`): argumen terakhir `_image` adalah satuan model per tinggi kotak, jadi **lebih kecil = lebih besar**. Pelanggan depan: `Rect2(22, 124, 200, 320)`, 4,5. Barisan belakang: `Rect2(x - 75, 178, 150, 240)`, 4,3. Balon pesanan naik ke `top + 40`.
+
+**Sudah diuji:** 414 uji aturan lulus, `ui_tap` 0 gagal. `ui_shop` 0 gagal (dijalankan sebelum posisi pelanggan diubah).
+
+**Belum diuji (dihentikan atas permintaan pemilik):**
+1. `ui_smoke` bagian a dan b belum selesai.
+2. `ui_shop` belum diulang setelah posisi pelanggan berubah.
+3. Posisi terakhir barisan belakang belum dilihat gambarnya.
+4. Belum dipasang ke HP; kelancaran dengan model baru (sekitar 33.000 sampai 75.000 titik per pelanggan) belum diukur.
+5. Topi tinggi masih sebagian tertutup balon pesanan.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

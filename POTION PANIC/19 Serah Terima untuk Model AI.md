@@ -65,6 +65,35 @@ Aset Blender ada di `blender/tiga_d/` (`ikon3d.py` ikon, botol, logo, tangan tut
 
 **Tutorial Bengkel** (`shop_due`, `_teach` di `main.gd`): wajib membeli Kuali Tambahan sebelum Level 3; lihat catatan 18, pembaruan 31. Akibatnya keseimbangan Level 3+ dihitung dengan dua kuali.
 
+## 6b. Pelanggan (karakter)
+
+Sumber satu-satunya: `blender/tiga_d/pelanggan3d.py` (jangan edit `.glb` langsung). Detail desain di catatan 18, pembaruan 32.
+
+**Membangun ulang** (dari akar proyek, PowerShell). Ekspor ke folder sementara lalu salin: menulis langsung ke `assets/pelanggan` pernah gagal (`Errno 22`) saat file terkunci, misalnya editor Godot sedang terbuka.
+
+```powershell
+$tmp = Join-Path $env:TEMP "pelanggan"; New-Item -ItemType Directory -Force $tmp | Out-Null
+```
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" --background --factory-startup --python blender/tiga_d/pelanggan3d.py -- "$tmp"
+```
+
+```powershell
+Copy-Item "$tmp\*.glb" potion-panic-\assets\pelanggan\
+```
+
+Nama pelanggan boleh ditulis setelah folder untuk membangun sebagian. Sesudahnya: `& $godot --headless --path potion-panic- --import`.
+
+**Memeriksa bentuk:**
+- `& $godot --path potion-panic- -s tests/jajaran.gd -- <folder>`: 10 pelanggan, diam, senang, marah.
+- Tambah `knight,witch` di belakang folder untuk tampilan dekat (dua nama paling pas).
+- `-s tests/shot_pelanggan.gd -- <folder>`: di dalam toko.
+
+**Jangan diubah tanpa menyesuaikan `aktor.gd`:** nama objek `body, head, armL/R, elbowL/R, lidL/R, browL/R, mouth_idle/happy/angry`; poros kelopak di pusat bola mata.
+
+**Langkah berikutnya untuk pelanggan:** jalankan `ui_shop` dan `ui_smoke`, lihat `shot_pelanggan`, pasang ke HP dan periksa kelancaran, lalu minta pendapat pemilik soal wajahnya.
+
 ## 7. Menjalankan dan menguji
 Jalankan dari folder `potion-panic-` (PowerShell):
 ```powershell
@@ -97,11 +126,12 @@ $godot = "C:\Users\User\Documents\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_
 HP uji: Samsung Galaxy A53, 2400x1080 (kanvas sekitar 1600x720, ada poni di kiri). Aplikasi tidak bisa di-debug, jadi file simpannya tidak bisa dibaca dari komputer. Bahasa game di HP: Inggris. Terukur: level 12, 3 kuali, antrean penuh sekitar 95 FPS.
 
 ## 9. Keadaan sekarang
-**Selesai:** seluruh game 3D; 15 level; bengkel; simpan; suara dan musik CC0; meja bahan dan kuali tambahan; antrean yang makin ramai; kartu resep cepat; layar persiapan level; tutorial terpandu dengan tangan baru; tombol Ulang tutorial. Versi ini terpasang di A53.
+**Selesai:** seluruh game 3D; 15 level; bengkel; simpan; suara dan musik CC0; meja bahan dan kuali tambahan; antrean yang makin ramai; kartu resep cepat; layar persiapan level; tutorial terpandu dengan tangan baru; tombol Ulang tutorial. Versi sampai tutorial Bengkel terpasang di A53. **Desain ulang pelanggan (catatan 18, pembaruan 32) sudah di-commit tetapi belum dipasang ke HP dan uji layarnya belum selesai.**
 
 **Belum diperiksa:** di HP, tutorial baru terlihat di satu langkah Level 1 ("ketuk Mint"). Tutorial level lain baru diuji di komputer.
 
 **Sisa pekerjaan:**
+- [ ] Selesaikan pemeriksaan pelanggan baru: `ui_shop`, `ui_smoke` a dan b, `shot_pelanggan`, pasang ke HP, periksa kelancaran (bagian 6b).
 - [ ] Pemilik menilai tutorial, tampilan, suara, dan kesulitan.
 - [ ] Keseimbangan disetel ulang dengan simulasi (catatan 18, pembaruan 30); perlu dicoba pemain sungguhan. Setiap mengubah angka waktu, jalankan `tests/tune.gd` dan `test_balance` di `run_tests.gd`.
 - [ ] Buka tautan di `assets/audio/LISENSI.md` untuk memastikan masih CC0 sebelum rilis.

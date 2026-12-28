@@ -729,7 +729,7 @@ func start_level(n: int) -> void:
 	ui["line_queue"] = model.queue.size()
 	var half: float = model.slots.size() * 130.0
 	for x in [640.0 - half - 30.0, 640.0 + half + 30.0, 640.0, 640.0 - half + 260.0, 640.0 + half - 260.0]:
-		var spot := _image(screen, Rect2(x - 75, 130, 150, 240), "", "z", -4.6, 5.2)
+		var spot := _image(screen, Rect2(x - 75, 178, 150, 240), "", "z", -4.6, 4.3)
 		spot.set_meta("home", spot.position.x)
 		ui.line.append(spot)
 	var top := _edge()
@@ -740,12 +740,12 @@ func start_level(n: int) -> void:
 		var root := _button(screen, Rect2(x + 8, 70, 244, 320), "", Color(0, 0, 0, 0), _tap_customer.bind(i), 22, "")
 		for state in ["normal", "hover", "focus", "pressed"]:
 			root.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		var pic := _image(root, Rect2(22, -40, 200, 320), "", "z", -2.9, 5.7)
+		var pic := _image(root, Rect2(22, 124, 200, 320), "", "z", -2.9, 4.5)
 		ui.customers.append({"button": root, "pic": pic})
 	for i in count:
 		var w: Dictionary = ui.customers[i]
 		var x: float = w.button.position.x
-		var bubble := _panel(screen, Rect2(x + 2, top + 52, 240, 58), CREAM, "bubble", 0.0)
+		var bubble := _panel(screen, Rect2(x + 2, top + 40, 240, 58), CREAM, "bubble", 0.0)
 		w["bubble"] = bubble
 		w["icon"] = _image(bubble, Rect2(18, 6, 42, 48))
 		w.icon.set_meta("sway", 0.0)

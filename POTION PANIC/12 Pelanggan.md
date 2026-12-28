@@ -17,6 +17,29 @@ Kembali: [[00 Beranda]] · Aturan tip dan antrean: [[03 Pelanggan dan Kekacauan]
 | 9 | ghost | Hantu Kecil | L11 | ×1,0 | pesanan tersembunyi sampai diketuk |
 | 10 | princess | Putri Bulan | L12 | ×0,8 | bonus +10 koin setiap dilayani |
 
+## Cara kerja sekarang (dicocokkan dengan kode, 2026-12-28)
+Sabar = sabar dasar bab (52 / 58 / 62 dtk) x pengali di atas, tanpa upgrade Kursi Empuk.
+
+| Nama | Sabar saat pertama muncul | Cara menghadapinya |
+|---|---|---|
+| Petani | 62 dtk | cocok untuk belajar |
+| Ksatria | 52 dtk | biasa |
+| Penyihir | 57 dtk | L11+: setelah datang, lihat lagi letak bahan di rak |
+| Goblin | 42 dtk | dahulukan |
+| Nenek | 73 dtk | bisa belakangan |
+| Naga | 52 dtk | saat sabar tinggal setengah, bersin ke satu kuali yang kosong atau berisi bahan (bukan yang merebus); ketuk kuali untuk memadamkan |
+| Bajak Laut | 52 dtk | layani selagi sabar di atas 60% untuk bonus 5 koin |
+| Robot | 58 dtk | sabar baru berkurang setelah 10 detik |
+| Hantu | 62 dtk | ketuk sekali untuk membuka pesanan, lalu racik |
+| Putri | 50 dtk | dahulukan; bonus 10 koin |
+
+**Aturan umum**
+- Tip: sabar di atas 60% dibayar 150%, 30-60% dibayar 120%, di bawah 30% harga biasa.
+- Salah ramuan: sabar berkurang 5 detik, botol tetap di tangan.
+- Ramuan gagal: ditolak; buang ke Tong.
+- 3 pelanggan marah: toko tutup.
+- "Biasanya membeli" di bawah berarti sering, bukan selalu.
+
 ## Profil
 | Nama | Penampilan | Sifat | Kalimat datang | Senang | Marah |
 |---|---|---|---|---|---|

@@ -500,6 +500,23 @@ def ico_hand():
         o.data.transform(tilt)
 
 
+ARROW = [(-0.19, 0.98), (0.19, 0.98), (0.19, 0.56), (0.45, 0.56), (0.0, 0.02), (-0.45, 0.56), (-0.19, 0.56)]
+
+
+def ico_arrow_down():
+    """Panah penunjuk tutorial: hijau terang berbingkai putih, terbaca di latar gelap."""
+    emblem([ARROW], "17B83E", "7CFF6A", rim="FFFFFF", glow=0.35, border=0.06, back=0.11)
+
+
+def ico_arrow_up():
+    emblem([[(x, 1.0 - z) for x, z in ARROW][::-1]], "17B83E", "7CFF6A", rim="FFFFFF", glow=0.35, border=0.06, back=0.11)
+
+
+def ico_ring():
+    """Cincin ketuk yang berdenyut mengelilingi sasaran."""
+    emblem([circle(0.47, n=64), circle(0.39, n=64)], "2BD94E", "8CFF74", rim="FFFFFF", glow=0.5, border=0.022, back=0.042)
+
+
 def up_chair():
     wood = grad("5A2410", "B06A30", 0.0, 1.3)
     for s in (-1, 1):

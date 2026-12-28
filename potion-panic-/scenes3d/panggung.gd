@@ -434,6 +434,7 @@ func _twin(ctl: Control, mode: String, bump: float) -> Twin:
 	var over := false
 	var up := ctl.get_parent()
 	while up is Control and up != main:
+		bump += float(up.get_meta("front", 0.0))
 		level += 1
 		if up == main.overlay:
 			over = true

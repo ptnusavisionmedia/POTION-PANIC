@@ -371,6 +371,15 @@ Permintaan: kiri-kanan di HP kosong, tampilan diperbesar; meja jangan terpotong 
 
 **Uji:** 368 uji aturan lulus, uji layar lulus, dipasang di A53.
 
+## Pembaruan 2026-12-28 (29): petunjuk tutorial jelas dan beralasan
+
+- Tiap ketukan punya kartu krem besar: **apa** yang diketuk (judul) dan **kenapa** (penjelasan), ID dan EN.
+- Bingkai kotak kuning diganti **cincin hijau berdenyut**, **panah besar** (`ico_ring`, `ico_arrow_down/up` di `ikon3d.py`), label "KETUK DI SINI", dan tangan.
+- Perbaikan: tulisan petunjuk tertutup lapisan gelap. Penyebabnya meta `front` dipasang setelah model 3D dibuat; sekarang dipasang di wadah (`_layer`) sebelum isinya.
+- Kartu penjelasan diperbesar, sasarannya ditunjuk cincin dan panah.
+
+**Uji:** 368 uji aturan dan uji layar lulus; kartu dan langkah "ketuk Mint" dilihat di A53.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

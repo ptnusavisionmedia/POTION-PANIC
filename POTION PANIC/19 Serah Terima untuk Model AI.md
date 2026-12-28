@@ -1,7 +1,7 @@
 # Serah Terima untuk Model AI
 Kembali: [[00 Beranda]] · Aturan kerja: [[17 Panduan Pengerjaan untuk Claude]] · Riwayat: [[18 Catatan Progres]]
 
-Keadaan per **2026-12-28**, commit kode terakhir `ef729e9`. Catatan ini cukup untuk melanjutkan tanpa membaca riwayat obrolan. Kalau isinya berbeda dengan kode, **kode yang benar**; perbaiki catatan ini.
+Keadaan per **2026-12-28**, perubahan terakhir: petunjuk tutorial (catatan 18, pembaruan 29). Catatan ini cukup untuk melanjutkan tanpa membaca riwayat obrolan. Kalau isinya berbeda dengan kode, **kode yang benar**; perbaiki catatan ini.
 
 ## 1. Proyek dalam satu paragraf
 Potion Panic: game HP Android landscape, single player, orisinal. Pemain menjaga toko ramuan: pelanggan datang memesan, pemain memasukkan bahan ke kuali, mengaduk, lalu mengetuk pelanggan untuk menyerahkan. 15 level dalam 3 bab, koin, bintang, bengkel 8 upgrade, 10 pelanggan, 12 resep, bahasa Indonesia dan Inggris. Godot 4.8, renderer Compatibility, **semua tampilan 3D**, aset dibuat dengan Blender 4.5. Sudah bisa dimainkan penuh di HP; belum dirilis.
@@ -58,7 +58,9 @@ Aset Blender ada di `blender/tiga_d/` (`ikon3d.py` ikon, botol, logo, tangan tut
 - Tombol **Pengaturan → Ulang tutorial** mengisi `replay` dan memulai Level 1; nomor level dihapus dari daftar setelah tutorialnya tamat.
 - Tahap di `guide.gd`: `intro`/`lesson` (kartu) → latihan (`wrong` L1, `burn` L2, `smoke` L6) → `cook` (memasak resep baru sampai terjual) → `done` (L1).
 - `guide.target(model)` menentukan ketukan berikutnya; `main._allowed()` menolak ketukan lain (jeda tetap bisa). Waktu dan sabar berhenti (`model.tutorial`). Tidak ada tombol lewati.
-- Tampilan: `_spot` (gelapkan selain sasaran), `_point` (tangan `ico_hand`, ujung telunjuk di kiri atas), `_step_text` (kalimat per langkah).
+- Tampilan: `_spot` (gelapkan selain sasaran), `_marker`/`_place_marker` (cincin dan panah), `_point` (tangan `ico_hand`, ujung telunjuk di kiri atas), `_refresh_tip` (kartu dan label), `_step` (judul dan alasan tiap ketukan).
+- **Lapisan:** meta `front` hanya berlaku kalau dipasang sebelum model dibuat. Buat wadah dengan `_layer(parent, front)`, baru isi.
+- Kalimat baru harus menjelaskan *apa* dan *kenapa*, dan punya terjemahan Inggris.
 - **Menambah level atau mekanik baru:** isi `LESSONS` di `main.gd`, tahapnya di `guide.gd`, teks Inggris di `text.gd`, lalu jalankan `run_tests.gd` (memainkan tiap tutorial sampai tamat).
 
 ## 7. Menjalankan dan menguji

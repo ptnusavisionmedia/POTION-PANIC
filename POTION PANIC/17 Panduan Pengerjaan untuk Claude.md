@@ -2,25 +2,9 @@
 Kembali: [[00 Beranda]]
 
 ## MULAI DI SINI
-**Proyek:** Potion Panic, game HP (Android, landscape) single player. Godot 4.8. Sejak 2026-12-27 semua aset dibuat dari kode Godot (`scenes3d/benda.gd`, `pelanggan.gd`) dengan gaya stylized berwarna; pelanggan dan bahan dimodelkan di Blender (`blender/tiga_d/pelanggan3d.py` → `assets/pelanggan`, `bahan3d.py` → `assets/bahan`, `ikon3d.py` → `assets/ikon` untuk ikon, botol, dan logo; animasi dan VFX bahan di `scenes3d/hidup.gd`). Batang dan kapsul digambar `scenes3d/batang.gdshader`; resep dalam game ada di `scenes/main.gd`. Keadaan terbaru: [[18 Catatan Progres]]. Catatan lama di bawah tentang toon hanya riwayat.
+**Baca [[19 Serah Terima untuk Model AI]] lebih dulu.** Isinya keadaan terbaru (2026-12-28), peta kode, cara uji, cara pasang ke HP, kebiasaan pemilik, dan sisa pekerjaan. Riwayat per perubahan ada di [[18 Catatan Progres]].
 
-**Keadaan sekarang:** seluruh game **3D**, semua uji lulus, sudah dimainkan di HP Samsung A53. Rincian lengkap di [[18 Catatan Progres]]. APK terbaru di `build/PotionPanic.apk`, **belum dipastikan terpasang di HP**.
-
-**Langkah berikutnya, berurutan:**
-1. Pasang APK terbaru (`adb install -r`), cek petunjuk, ukuran pelanggan, batas 60 FPS.
-2. Ukur FPS level ramai di HP.
-3. Matikan `debug/settings/stdout/print_fps` sebelum rilis.
-4. Pemilik meninjau tampilan, suara, kesulitan.
-
-**Yang belum ada:** hadiah bab berupa latar kayu dan potret topi penyihir (koin bonus bab sudah ada).
-**Kode:** folder `potion-panic-/`. `logic/` aturan tanpa node, `data/game_data.gd` angka, `data/text.gd` terjemahan, `scenes/main.gd` layar, `scenes/audio.gd` suara, `scenes/fx.gd` efek, `tests/` uji.
-
-**Menjalankan uji** (dari folder `potion-panic-`):
-```
-& "C:\Users\User\Documents\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe" --headless --path . -s tests/run_tests.gd
-```
-Uji layar: `... --path . -s tests/ui_smoke.gd -- <folder_untuk_gambar>` (tanpa `--headless`).
-Setelah gambar baru ditambahkan: `... --headless --path . --import`.
+Catatan ini berisi aturan kerja dan keputusan lama. Bagian tentang sprite 2D hanya riwayat.
 
 ## Tampilan 3D
 - `scenes3d/panggung.gd`: kamera, ruang toko, meja, dan "kembaran" 3D untuk tiap Control. Control di `scenes/main.gd` hanya area sentuh tak terlihat.
@@ -62,7 +46,7 @@ Setelah gambar baru ditambahkan: `... --headless --path . --import`.
 
 **Kalau bertentangan**, yang lebih atas menang: 16 → 12, 13, 14, 15 → 11 → 00–10. Urutan tahap di catatan ini menggantikan [[09 Roadmap]].
 
-## Aset yang sudah ada
+## Aset yang sudah ada (riwayat versi 2D, tidak dipakai lagi)
 Semua gambar game ada di `potion-panic-/assets/sprites/` (170 file): pelanggan, bahan, botol, kuali, perabot, latar, ikon upgrade, efek, ikon aplikasi.
 
 | Skrip di `blender/` | Membuat | Keadaan |
@@ -82,7 +66,7 @@ Titik lemah yang dilaporkan: selendang Nenek, hidung Penyihir terlalu dekat mulu
 ```
 (`-` berarti folder sprite bawaan; setelahnya awalan nama. `pelanggan.py` memakai `-- <folder_hasil> [id ...]`.)
 
-Suara: berkas CC0 di `assets/audio/` (sumber di `LISENSI.md` di folder itu). Untuk mengganti: timpa `assets/audio/<nama>.ogg`, atau ubah resepnya di `blender/suara/rakit_suara.py`. Suara baru: tambah namanya ke `IDS` di `scenes/audio.gd`.
+Suara: berkas CC0 di `assets/audio/` (sumber di `LISENSI.md`). Untuk mengganti: timpa `assets/audio/<nama>.ogg`, atau ubah resep di `blender/suara/rakit_suara.py`. Suara baru: tambah namanya ke `IDS` di `scenes/audio.gd`.
 
 ## Lingkungan
 | Hal | Keadaan per 2026-12-26 |
@@ -115,12 +99,12 @@ Uji pemain di tiap akhir bab. Kalau Bab 1 belum seru, perbaiki desain sebelum me
 ## Status
 - [x] Desain ditulis
 - [x] Gaya dan tingkat detail disetujui (kuali, jamur, botol)
-- [x] Tahap 0-1: proyek, logika inti; uji otomatis lulus (282)
+- [x] Tahap 0-1: proyek, logika inti; uji otomatis lulus (368)
 - [x] Tahap 2: jalan di PC dan di HP (Samsung A53)
 - [x] Tahap 3, 6, 7, 8: 15 level, progres, bengkel, kekacauan; uji layar lulus
-- [x] Tahap 4-5: aset dibuat dan terpasang (menunggu tinjauan pemilik)
-- [ ] Tahap 9: suara CC0 terpasang, **belum didengar pemilik**
-- [ ] Tahap 10: menu, bahasa, tutorial, pengaturan, safe area ada; di HP level 1 sekitar 120 FPS, level ramai belum diukur
+- [x] Tahap 4-5: aset 3D dibuat dan terpasang
+- [ ] Tahap 9: suara CC0 terpasang, penilaian akhir pemilik belum ada
+- [ ] Tahap 10: menu, bahasa, tutorial terpandu, pengaturan, safe area ada; menunggu tinjauan pemilik
 - [ ] Tahap 11: rilis
 
 ## Keputusan

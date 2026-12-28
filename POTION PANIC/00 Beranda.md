@@ -57,3 +57,5 @@ Pilihan A adalah usulan penyusun dokumen; bisa diganti.
 Komposisi warna detail, bentuk akhir model, pemilihan font dan efek suara (lisensi bebas), serta angka yang perlu disetel setelah uji main.
 
 - [[18 Catatan Progres]]
+
+**Melanjutkan pengerjaan?** Mulai dari [[19 Serah Terima untuk Model AI]].

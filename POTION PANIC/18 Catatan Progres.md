@@ -1,7 +1,7 @@
 # Catatan Progres
 Kembali: [[00 Beranda]] · Cara kerja: [[17 Panduan Pengerjaan untuk Claude]]
 
-Keadaan per 2026-12-26.
+Bagian awal di bawah ditulis 2026-12-26; perubahan sesudahnya ada di bagian "Pembaruan". Keadaan terbaru yang ringkas: [[19 Serah Terima untuk Model AI]].
 
 ## Ringkasan
 Potion Panic sudah bisa dimainkan penuh dalam 3D: 15 level, bengkel 8 upgrade, 10 pelanggan, 12 resep, tutorial, pengaturan, bahasa ID/EN. APK sudah pernah dipasang dan dimainkan di HP Samsung Galaxy A53. Belum siap rilis.

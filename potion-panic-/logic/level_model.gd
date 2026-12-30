@@ -303,7 +303,8 @@ func wipes_needed() -> int:
 func tap_board() -> bool:
 	if finished or board == "":
 		return _deny()
-	if board == "bone":
+	var fresh := board == "bone"
+	if fresh:
 		chops += 1
 		events.append("chop")
 		if chops < chops_needed():
@@ -313,7 +314,8 @@ func tap_board() -> bool:
 	if cauldrons[selected].add(board):
 		board = ""
 		events.append("add")
-	return true
+		return true
+	return fresh or _deny()  # kuali penuh atau sibuk: potongan menunggu di talenan
 
 
 ## Tong: buang botol; kalau tangan kosong, buang isi talenan.
@@ -378,20 +380,24 @@ func _pick_free() -> void:
 
 
 func stir() -> bool:
-	if cauldrons[selected].state != Cauldron.FILLED:
+	if finished:
+		return _deny()
+	if cauldrons[selected].state != Cauldron.FILLED or cauldrons[selected].on_fire > 0.0:
 		for i in cauldrons.size():  # aduk kuali lain yang sudah berisi
 			if cauldrons[i].state == Cauldron.FILLED and cauldrons[i].on_fire <= 0.0:
 				selected = i
 				break
-	if finished or not cauldrons[selected].stir(number, upgrades):
+	if not cauldrons[selected].stir(number, upgrades):
 		return _deny()
 	events.append("stir")
 	return true
 
 
 func toggle_heat() -> bool:
+	if finished or number < 4:
+		return _deny()
 	_pick_free()
-	if finished or number < 4 or not cauldrons[selected].toggle_heat():
+	if not cauldrons[selected].toggle_heat():
 		return _deny()
 	events.append("heat")
 	return true

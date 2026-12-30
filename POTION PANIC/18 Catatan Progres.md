@@ -547,6 +547,46 @@ Uji antarmuka memakai langkah waktu tetap untuk mempercepat pemeriksaan. Uji FPS
 - Galaxy A53 tidak muncul di daftar ADB. Belum ada pemasangan atau pengukuran versi ini di HP. Saat perangkat tersedia, uji antrean penuh dengan pengaturan Jernih dan Mulus, tampilan bahasa Inggris, area dekat poni dan tutorial. Jangan hapus progres pemain.
 - Minta penilaian pemilik atas bentuk wajah dan siluet menggunakan galeri dan gambar toko di atas. Cabang utama tetap terpisah sampai pemilik memutuskan penggabungan.
 
+## Pembaruan 2026-12-30 (35): tutorial dirapikan, pelanggan diringankan, bug permainan
+
+Permintaan pemilik: tutorial lebih rapi dan profesional, model pelanggan tidak berat, permainan tanpa bug.
+
+![[tutorial_35_hp.png]]
+
+### Tutorial
+- Semua langkah (kartu penjelasan, ketukan terpandu, tutorial Bengkel) memakai satu bentuk kartu: judul, alasan, dan tanda kemajuan. Tahapnya Pesanan, Bahan, Aduk, Tunggu, Sajikan.
+- Sasaran disorot lubang terang bergaris hijau di lapisan gelap (`scenes3d/sorot.gdshader`, sampai 4 lubang), ditambah panah, label "KETUK DI SINI" dan tangan. Kartu pindah ke atas atau bawah supaya tidak menutupi sasaran.
+- Di jendela beli hanya ada garis hijau dan tangan, supaya harga tetap terbaca. Label tidak lagi keluar dari tepi layar 16:9.
+- Level 3 mendapat kartu "Dua kuali" kalau pemain punya kuali kedua.
+
+### Pelanggan lebih ringan
+![[pelanggan_35_ringan.png]]
+- `lighten()` di `pelanggan3d.py` mengurangi titik tiap bagian menurut ukurannya. Rata-rata di game: 68.713 → 30.123 titik.
+- Penyebab lambat yang utama ternyata kelopak mata: bentuk kedip dihitung ulang tiap bingkai. Sekarang hanya saat nilainya berubah (`aktor.gd`). Lapisan 2D yang tidak terlihat juga dimatikan (`panggung.gd`).
+
+| Ukuran | Sebelum | Sesudah |
+|---|---:|---:|
+| PC, antrean penuh, MSAA 4× | 20 FPS | 56-60 FPS |
+| PC, antrean penuh, tanpa MSAA | 28 FPS | 80 FPS |
+| APK | 107,7 MB | 85,3 MB |
+
+Di Galaxy A53, tutorial Level 2 (satu pelanggan) berjalan 60 FPS tanpa bingkai terlambat. **Level 12 dengan antrean penuh belum diukur di HP** karena progres di HP baru sampai Level 2.
+
+`blender/tiga_d/Pelanggan.blend` masih versi detail penuh dan belum dibangun ulang; GLB di game sudah versi ringan.
+
+### Bug permainan yang diperbaiki
+1. ADUK ditolak kalau kuali terpilih terbakar, padahal kuali lain siap diaduk.
+2. Talenan diam saja saat kuali penuh; sekarang memberi tanda ditolak dan potongan menunggu.
+3. Potongan tulang tidak terlihat terbang ke kuali setelah cincangan terakhir, atau menuju kuali yang salah.
+4. Kartu resep tetap terbuka saat pelanggannya sudah pergi.
+5. Sisa tutorial terbawa ke layar lain setelah keluar dari level.
+6. Keterangan Kuali Tambahan di Bengkel menimpa titik tingkat.
+7. Kotak petunjuk menutupi pelanggan dan kartu resep. Kotaknya dikecilkan, dan pesanan hantu kini bertuliskan "??? Ketuk!".
+
+### Uji
+- `run_tests.gd` 419 lulus (5 baru), `ui_smoke` a dan b, `ui_shop`, `ui_tap`: 0 gagal. Semuanya diulang pada kode akhir.
+- Uji baru `tests/acak.gd`: menekan tombol acak di semua 15 level (termasuk jeda, keluar, mengulang), lalu memastikan level bisa diselesaikan. 0 pelanggaran aturan.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

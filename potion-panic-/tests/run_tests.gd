@@ -34,6 +34,7 @@ func _init() -> void:
 	test_all_levels_winnable()
 	test_balance()
 	test_rush()
+	test_pots()
 	test_guides()
 	test_replay_saved()
 	test_chaos()
@@ -264,6 +265,30 @@ func put(m, who: String, recipe: String) -> int:
 	for i in 8:
 		m.tick(0.1)
 	return m.waiting()[0]
+
+
+## Dengan beberapa kuali, tombol harus memilih kuali yang masuk akal dan tidak pernah diam saja.
+func test_pots() -> void:
+	var m := Level.new()
+	m.setup(6, {"cauldron": 1})
+	m.add_ingredient("mushroom")
+	m.cauldrons[1].add("mint")
+	m.cauldrons[0].on_fire = 5.0
+	check(m.stir() and m.cauldrons[1].state == Cauldron.BREWING, "ADUK memilih kuali lain saat kuali terpilih terbakar")
+	check(m.cauldrons[0].state == Cauldron.FILLED, "kuali terbakar tidak ikut teraduk")
+
+	var b := Level.new()
+	b.setup(4, {})
+	b.add_ingredient("bone")
+	for i in 3:
+		b.add_ingredient("mint")
+	for i in 3:
+		b.tap_board()
+	check(b.board == "bone_chopped", "kuali penuh: potongan menunggu di talenan")
+	b.events.clear()
+	check(not b.tap_board() and "deny" in b.events, "kuali penuh: ketukan talenan memberi tanda ditolak")
+	b.empty_cauldron()
+	check(b.tap_board() and b.board == "" and b.cauldrons[0].items == ["bone_chopped"], "potongan masuk setelah kuali dikosongkan")
 
 
 func test_rush() -> void:

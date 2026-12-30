@@ -23,6 +23,7 @@ const FONT = preload("res://assets/font/Ramuan.ttf")
 const GLOW = preload("res://scenes3d/cahaya.gdshader")
 const SHADOW = preload("res://scenes3d/bayang.gdshader")
 const CURTAIN = preload("res://scenes3d/tirai.gdshader")
+const SPOT = preload("res://scenes3d/sorot.gdshader")
 ## Tinggi titik (satuan 1/100) yang dipaskan ke tengah kotak, supaya potongan tebal tidak tampak bergeser.
 const FACE := {"button": 7.0, "round": 6.0, "ribbon": 8.0, "paper": 6.0, "panel": 4.0, "bubble": 4.0, "pill": 3.0, "dot": 3.0, "pad": 1.0}
 
@@ -124,6 +125,8 @@ func _ready() -> void:
 	if OS.has_feature("mobile") or "hemat" in OS.get_cmdline_user_args():
 		_lighten()
 	set_sharp(main.save.settings.sharp)
+	# Semua Control hanya area sentuh tak terlihat, jadi lapisan 2D tidak perlu digambar sama sekali.
+	RenderingServer.viewport_set_disable_2d(get_viewport().get_viewport_rid(), true)
 	cam.position = Vector3(0, 7.2, 13.0)
 	add_child(cam)
 	cam.look_at(Vector3(0, 1.14, 0))
@@ -309,7 +312,7 @@ func _soft(shader: Shader, tint: Color) -> MeshInstance3D:
 	node.mesh = QuadMesh.new()
 	var m := ShaderMaterial.new()
 	m.shader = shader
-	if shader != CURTAIN:
+	if not shader in [CURTAIN, SPOT]:
 		m.set_shader_parameter("tint", tint)
 	node.material_override = m
 	return node
@@ -652,6 +655,20 @@ func dim(ctl: ColorRect) -> void:
 	quad.scale = Vector3(ctl.size.x, ctl.size.y, 1)
 	twin.add_child(quad)
 	twin.place()
+
+
+## Lapisan gelap berlubang untuk tutorial. Bahannya dikembalikan supaya lubangnya bisa diatur.
+func spotlight(ctl: Control) -> ShaderMaterial:
+	var twin := _twin(ctl, "ui", -0.2)
+	twin.age = -1.0
+	twin.unit = maxf(1.0, ctl.size.y)
+	var quad := _soft(SPOT, Color.WHITE)
+	quad.scale = Vector3(ctl.size.x, ctl.size.y, 1)
+	quad.material_override.render_priority = 4
+	quad.material_override.set_shader_parameter("ukuran", ctl.size)
+	twin.add_child(quad)
+	twin.place()
+	return quad.material_override
 
 
 ## Control kosong yang menampilkan model bernama meta "model".

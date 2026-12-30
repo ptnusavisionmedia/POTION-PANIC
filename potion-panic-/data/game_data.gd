@@ -74,7 +74,7 @@ const UPGRADE_INFO := {
 	"pot_guard": {"name": "Kuali Anti Gosong", "desc": "Matang tahan lebih lama", "prices": [100, 300], "unlock": 2},
 	"knife": {"name": "Pisau Tajam", "desc": "Potong lebih sedikit ketukan", "prices": [60, 180], "unlock": 4},
 	"chair": {"name": "Kursi Empuk", "desc": "Pelanggan lebih sabar", "prices": [120, 280, 550], "unlock": 2},
-	"cauldron": {"name": "Kuali Tambahan", "desc": "Meracik bersamaan, antrean lebih ramai", "prices": [250, 700], "unlock": 3},
+	"cauldron": {"name": "Kuali Tambahan", "desc": "Beberapa ramuan sekaligus", "prices": [250, 700], "unlock": 3},
 	"book": {"name": "Buku Resep Pintar", "desc": "Bahan pesanan berkedip", "prices": [150], "unlock": 3},
 	"register": {"name": "Meja Kasir Emas", "desc": "Tip lebih besar", "prices": [200, 500], "unlock": 5},
 	"broom": {"name": "Sapu Ajaib", "desc": "Lap dan padam lebih cepat", "prices": [90, 220], "unlock": 6},

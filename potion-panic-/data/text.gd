@@ -97,7 +97,7 @@ const EN := {
 	"Api Turbo": "Turbo Fire", "Kuali Anti Gosong": "No-Burn Pot", "Pisau Tajam": "Sharp Knife", "Kursi Empuk": "Soft Chairs",
 	"Kuali Tambahan": "Extra Cauldron", "Buku Resep Pintar": "Smart Book", "Meja Kasir Emas": "Golden Counter", "Sapu Ajaib": "Magic Broom",
 	"Merebus lebih cepat": "Brews faster", "Matang tahan lebih lama": "Stays ready longer", "Potong lebih sedikit ketukan": "Fewer chops",
-	"Pelanggan lebih sabar": "Patient customers", "Meracik bersamaan, antrean lebih ramai": "Brew together, busier queue", "Meracik bersamaan": "Brew in parallel", "Bahan pesanan berkedip": "Highlights ingredients",
+	"Pelanggan lebih sabar": "Patient customers", "Meracik bersamaan, antrean lebih ramai": "Brew together, busier queue", "Meracik bersamaan": "Brew in parallel", "Beberapa ramuan sekaligus": "Several potions at once", "Bahan pesanan berkedip": "Highlights ingredients",
 	"Tip lebih besar": "Bigger tips", "Lap dan padam lebih cepat": "Clean up faster",
 	"Kamu sudah bisa!": "You've got it!",
 	"Sekarang lanjutkan sendiri. Waktu dan kesabaran pelanggan mulai berjalan.": "Now carry on by yourself. The clock and your customers' patience start running.",
@@ -170,6 +170,14 @@ const EN := {
 	"Kuali kedua terpasang!": "Second cauldron installed!",
 	"Sekarang pelanggan datang lebih cepat dan antre lebih ramai. Ketuk panah untuk kembali.": "Customers now arrive faster and the queue gets busier. Tap the arrow to go back.",
 	"Ketuk Beli": "Tap Buy",
+	"??? Ketuk!": "??? Tap!",
+	"Bahan": "Ingredients",
+	"Aduk": "Stir",
+	"Tunggu": "Wait",
+	"Sajikan": "Serve",
+	"Latihan": "Practice",
+	"Dua kuali": "Two cauldrons",
+	"Kedua kuali bisa memasak bersamaan. Ketuk kuali untuk memilihnya. Cahaya di bawahnya menandai kuali yang sedang kamu isi.": "Both cauldrons can brew at the same time. Tap a cauldron to choose it. The glow underneath marks the one you are filling.",
 	"Koinmu dipakai dan kuali kedua langsung terpasang.": "Your coins are spent and the second cauldron is installed right away.",
 }
 

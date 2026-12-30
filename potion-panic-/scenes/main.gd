@@ -39,6 +39,7 @@ const LESSONS := {
 		["Ramuan baru", "Keberanian dibuat dari Jamur dan Phoenix.", ["mushroom", "phoenix"]],
 	],
 	3: [
+		["Dua kuali", "Kedua kuali bisa memasak bersamaan. Ketuk kuali untuk memilihnya. Cahaya di bawahnya menandai kuali yang sedang kamu isi.", ["pots"]],
 		["Antrean bertambah", "Sekarang sampai 3 pelanggan bisa mengantre. Ketuk pelanggan atau balonnya untuk melihat resep pesanannya.", ["bubbles"]],
 		["Ramuan baru", "Tidur Nyenyak dibuat dari Mint dan Kristal.", ["mint", "crystal"]],
 	],
@@ -95,7 +96,6 @@ var saved_result := false
 var shop_bought := false  # tutorial toko: kuali sudah dibeli, tinggal kembali ke peta
 var lesson := {}  # petunjuk yang sedang tampil di layar menu
 var guide = null  # tutorial terpandu yang sedang berjalan
-var spot_rect := Rect2()  # lubang terang di lapisan gelap tutorial
 var lessons_on := true  # dimatikan oleh uji yang tidak memeriksa pelajaran
 var coach_pages: Array = []
 var coach_at := 0
@@ -230,8 +230,8 @@ func _new_screen(screen_name: String, bg: String = "bg_title", track: String = "
 	stage.pop = ui.get("screen_name", "") != screen_name  # layar yang sama digambar ulang tanpa animasi
 	overlay = null
 	model = null
-	ui = {"screen_name": screen_name, "spot": null}
-	spot_rect = Rect2()
+	guide = null
+	ui = {"screen_name": screen_name}
 	lesson = {}
 	stage.set_room(bg, screen_name != "play")
 	audio.play_music(track)
@@ -608,9 +608,9 @@ func _confirm_buy(id: String) -> void:
 	var page := _new_overlay(T.t("Bengkel"), Rect2(290, 150, 700, 440))
 	_panel(page, Rect2(570, 220, 140, 130), Color("E3C48A"), "pad", -0.03)
 	_image(page, Rect2(582, 228, 116, 114), "icon_up_" + id)
-	_ink(page, Rect2(330, 358, 620, 70), T.t("Beli %s seharga %d koin?") % [T.t(Data.UPGRADE_INFO[id].name), save.price_of(id)], 28)
-	_medal(page, Vector2(520, 438), 104, "ico_cross", T.t("Batal"), WOOD, close_overlay, "back", 22).set_meta("ink", true)
-	ui["confirm"] = _medal(page, Vector2(760, 438), 104, "ico_check", T.t("Beli"), GOLD, _buy.bind(id), "", 22)
+	_ink(page, Rect2(330, 352, 620, 64), T.t("Beli %s seharga %d koin?") % [T.t(Data.UPGRADE_INFO[id].name), save.price_of(id)], 28)
+	_medal(page, Vector2(520, 424), 104, "ico_cross", T.t("Batal"), WOOD, close_overlay, "back", 22).set_meta("ink", true)
+	ui["confirm"] = _medal(page, Vector2(760, 424), 104, "ico_check", T.t("Beli"), GOLD, _buy.bind(id), "", 22)
 	ui.confirm.set_meta("ink", true)
 	if shop_due():
 		var over := Control.new()
@@ -719,7 +719,6 @@ func start_level(n: int) -> void:
 	model.tutorial = false
 	if guide != null:
 		guide.prepare(model)
-	spot_rect = Rect2()
 	coach_pages = []
 	last_second = -1
 	last_stars = 0
@@ -781,8 +780,8 @@ func start_level(n: int) -> void:
 	_icon(screen, Vector2(1036, top + 25), 38, "ico_hourglass")
 	ui["time"] = _label(screen, Rect2(1056, top + 2, 86, 46), "", 28)
 	ui["pause"] = _medal(screen, Vector2(1218, top + 4), 82, "ico_pause", "", WOOD, pause, "")  # bunyinya dari jendela jeda
-	ui["hint_box"] = _panel(screen, Rect2(230, 288, 700, 52), PINK, "pill", 0.05)
-	ui["hint"] = _label(screen, Rect2(256, 288, 648, 52), "", 22)
+	ui["hint_box"] = _panel(screen, Rect2(460, 288, 360, 48), PINK, "pill", 0.05)
+	ui["hint"] = _label(screen, Rect2(472, 288, 336, 48), "", 22)
 
 	stage.table(_area(Rect2(44, 394, 674, 250)))
 	# pajangan di atas meja layan supaya toko terasa padat
@@ -838,14 +837,10 @@ func start_level(n: int) -> void:
 		cloud.visible = false
 		ui.smoke_fx.append(cloud)
 	ui["smoke"] = _medal(screen, Vector2(side, 200), 82, "up_broom", " ", RED, _tap_smoke, "")
-	ui["spot"] = null
-	ui["guide"] = {}
-	ui["hand_guide"] = null
 	if guide != null:
-		ui.guide = _marker(screen)
-		_build_tip(screen)
-		ui.hand_guide = _image(_layer(screen, 0.75), Rect2(0, 0, 150, 163), "")
-		ui.hand_guide.set_meta("sway", 0.0)
+		ui["spot"] = _spotlight(screen)
+		ui["pointer"] = _pointer(screen)
+		_build_tip()
 	_refresh()
 
 
@@ -865,32 +860,71 @@ func _skip_tutorial() -> void:
 
 
 # ---------------------------------------------------------------- tutorial level 1
-## Penanda sasaran: cincin hijau berdenyut (untuk sasaran yang tidak terlalu panjang) dan panah besar.
-func _marker(parent: Control) -> Dictionary:
-	var ring := _image(_layer(parent, 0.4), Rect2(0, 0, 10, 10), "ico_ring")
-	var arrow := _image(_layer(parent, 0.65), Rect2(0, 0, 90, 90), "ico_arrow_down")
-	for node: Control in [ring, arrow]:
+## Tiga alat yang sama dipakai semua tutorial: sorotan (layar gelap berlubang), penunjuk
+## (label, panah, dan tangan), dan kartu penjelasan di atas atau di bawah layar.
+const CARD := Vector2(840, 160)
+const CARD_TALL := 204.0  # kartu dengan tombol Lanjut
+const STEPS := ["Pesanan", "Bahan", "Aduk", "Tunggu", "Sajikan"]
+
+
+func _spotlight(parent: Control) -> Control:
+	var node := _layer(parent, 0.55)
+	node.position = Vector2(-400, -100)
+	node.size = SIZE + Vector2(800, 200)
+	node.set_meta("holes", [])
+	node.set_meta("material", stage.spotlight(node))
+	node.visible = false
+	return node
+
+
+## Terangi kotak "holes" dan gelapkan sisanya. dark = 0: hanya garis hijau, layar tetap terang.
+func _light(node: Control, holes: Array, dark := 0.62) -> void:
+	node.visible = dark > 0.0 or not holes.is_empty()
+	var key := [holes, dark]
+	if node.get_meta("holes") == key:
+		return
+	node.set_meta("holes", key)
+	var list := PackedVector4Array()
+	for hole: Rect2 in holes.slice(0, 4):
+		hole = hole.grow(5).intersection(Rect2(node.position.x, _edge() + 7, node.size.x, SIZE.y - 2.0 * _edge() - 14))
+		list.append(Vector4(hole.position.x - node.position.x, hole.position.y - node.position.y, hole.size.x, hole.size.y))
+	var count := list.size()
+	list.resize(4)
+	var material: ShaderMaterial = node.get_meta("material")
+	material.set_shader_parameter("lubang", list)
+	material.set_shader_parameter("jumlah", count)
+	material.set_shader_parameter("gelap", dark)
+
+
+## Label "KETUK DI SINI", panah, dan tangan yang mengetuk.
+func _pointer(parent: Control) -> Dictionary:
+	var arrow := _image(_layer(parent, 0.72), Rect2(0, 0, 56, 56), "ico_arrow_down")
+	var tag := _layer(parent, 0.76)
+	_panel(tag, Rect2(0, 0, 230, 44), Color("17863A"), "pill")
+	_label(tag, Rect2(8, 0, 214, 44), T.t("KETUK DI SINI"), 25)
+	var hand := _image(_layer(parent, 0.9), Rect2(0, 0, 118, 128), "ico_hand")
+	for node: Control in [arrow, hand]:
 		node.set_meta("sway", 0.0)
-		node.visible = false
-	return {"ring": ring, "arrow": arrow}
+	return {"arrow": arrow, "tag": tag, "hand": hand}
 
 
-## Panah di atas sasaran menunjuk ke bawah; sasaran di bagian atas layar ditunjuk dari bawah.
-func _place_marker(mark: Dictionary, rect: Rect2) -> void:
-	var ring: Control = mark.ring
-	var arrow: Control = mark.arrow
+## Sasaran di paruh atas ditunjuk dari bawah, sisanya dari atas. Kotak kosong: sembunyikan.
+func _point(pointer: Dictionary, rect: Rect2) -> void:
 	var on := rect.size != Vector2.ZERO
-	arrow.visible = on
-	ring.visible = on and rect.size.x < rect.size.y * 2.0
+	for key in pointer:
+		pointer[key].visible = on
 	if not on:
 		return
-	var beat: float = absf(sin(clock * 4.0))
-	var side: float = minf(maxf(rect.size.x, rect.size.y), 250.0) * (1.12 + 0.14 * beat)
-	ring.position = rect.get_center() - Vector2(side, side) / 2.0
-	ring.size = Vector2(side, side)
+	var tap: float = absf(sin(clock * 4.0))
+	var x: float = rect.get_center().x
 	var below: bool = rect.get_center().y < 390.0
-	_show(arrow, "ico_arrow_up" if below else "ico_arrow_down")
-	arrow.position = Vector2(rect.get_center().x - 45.0, rect.end.y - 28.0 + beat * 8.0 if below else rect.position.y - 92.0 - beat * 8.0)
+	_show(pointer.arrow, "ico_arrow_up" if below else "ico_arrow_down")
+	pointer.arrow.position = Vector2(x - 28.0, rect.end.y + 10.0 + tap * 6.0 if below else rect.position.y - 66.0 - tap * 6.0)
+	var spare: float = screen.position.x / screen.scale.x  # sisa layar di kiri dan kanan kanvas
+	pointer.tag.position = Vector2(clampf(x - 115.0, 6.0 - spare, SIZE.x - 236.0 + spare), pointer.arrow.position.y + (56.0 if below else -46.0))
+	# ujung telunjuk di sudut kiri atas gambar; di pinggir kanan bawah sasaran supaya isinya tetap terlihat
+	var at := Vector2(x + minf(rect.size.x * 0.18, 34.0), minf(rect.position.y + rect.size.y * 0.58, 636.0))
+	pointer.hand.position = at + Vector2(-16.0, -6.0) + Vector2(14, 14) * tap
 
 
 ## Lapisan kosong: semua yang dibuat di dalamnya tampil di depan lapisan gelap tutorial.
@@ -903,66 +937,85 @@ func _layer(parent: Control, front: float) -> Control:
 	return layer
 
 
-## Petunjuk wajib di layar menu: hanya "target" yang bisa diketuk. "dialog": di atas jendela konfirmasi.
+## Kartu penjelasan: judul, isi, dan satu baris kosong di bawah untuk langkah atau tombol.
+func _card(parent: Control, title := "", why := "", tall := CARD.y) -> Dictionary:
+	var root := _layer(parent, 0.7)
+	root.position.x = (SIZE.x - CARD.x) / 2.0
+	_panel(root, Rect2(0, 0, CARD.x, tall), CREAM, "paper")
+	return {"root": root, "tall": tall, "title": _ink(root, Rect2(40, 9, CARD.x - 80, 42), title, 32),
+		"why": _ink(root, Rect2(40, 48, CARD.x - 80, 64.0 if tall < CARD_TALL else 90.0), why, 25)}
+
+
+## Kartu di bawah kalau yang disorot ada di paruh atas layar, dan sebaliknya; papan skor tetap terlihat.
+func _place_card(card: Dictionary, low: bool) -> void:
+	card.root.position.y = SIZE.y - _edge() - card.tall - 6.0 if low else _edge() + 56.0
+
+
+## Petunjuk wajib di layar menu: hanya "target" yang bisa diketuk.
+## "dialog": di atas jendela konfirmasi, yang sudah berisi penjelasannya sendiri.
 func _teach(parent: Control, target: BaseButton, title: String, why: String, dialog := false) -> void:
 	for b: BaseButton in screen.find_children("*", "BaseButton", true, false):
 		b.disabled = b != target
 	target.disabled = false
+	if not lesson.is_empty():  # tangan di layar belakang tidak ikut tampil
+		_point(lesson.pointer, Rect2())
 	var rect: Rect2 = screen.get_global_transform().affine_inverse() * target.get_global_transform() * Rect2(Vector2.ZERO, target.size)
+	_light(_spotlight(parent), [rect], 0.0 if dialog else 0.62)
 	if not dialog:
-		_spot(rect)
-	var marker := _marker(parent)
-	var hand := _image(_layer(parent, 0.75), Rect2(0, 0, 150, 163), "ico_hand")
-	hand.set_meta("sway", 0.0)
-	_build_tip(parent)
-	ui.tip_title.text = title
-	ui.tip_why.text = why
-	var low: bool = rect.get_center().y < 390.0
-	ui.tip.position = Vector2(210, 30 if dialog else (504 if low else 104))
-	ui.tag.visible = not dialog
-	ui.tag.position = Vector2(clampf(rect.get_center().x - 135.0, 10.0, 1000.0), rect.get_center().y + 165.0 if low else rect.position.y - 144.0)  # di bawah tangan
-	lesson = {"marker": marker, "hand": hand, "rect": rect, "dialog": dialog}
-	_animate_lesson()
+		_place_card(_card(parent, title, why, 136.0), rect.get_center().y < 390.0)
+	var pointer := _pointer(parent)
+	if dialog:  # cukup tangan dan garis hijau, supaya harga di atas tombol tetap terbaca
+		for key in ["arrow", "tag"]:
+			pointer[key].scale = Vector2.ZERO
+	lesson = {"pointer": pointer, "rect": rect}
+	_point(pointer, rect)
 
 
-func _animate_lesson() -> void:
-	_place_marker(lesson.marker, lesson.rect)
-	if lesson.dialog:
-		lesson.marker.arrow.visible = false
-	_bob(lesson.hand, lesson.rect.get_center())
+## Kartu langkah tutorial: apa yang diketuk, kenapa, dan sudah sampai mana.
+func _build_tip() -> void:
+	ui["tip"] = _card(screen)
+	ui["tip_steps"] = []
+	var wide := (CARD.x - 76.0) / STEPS.size()
+	for i in STEPS.size():
+		var pill := _panel(ui.tip.root, Rect2(38 + i * wide + 3, 117, wide - 6, 32), WOOD, "pill", 0.03)
+		_label(pill, Rect2(4, 0, wide - 14, 32), T.t(STEPS[i]), 18)
+		ui.tip_steps.append(pill)
+	ui["tip_drill"] = _panel(ui.tip.root, Rect2(CARD.x / 2.0 - 90, 116, 180, 32), Color("C2571B"), "pill", 0.03)
+	_label(ui.tip_drill, Rect2(4, 0, 172, 32), T.t("Latihan"), 18)
 
 
-## Kartu petunjuk langkah (apa yang diketuk dan kenapa) dan label "KETUK DI SINI".
-func _build_tip(parent: Control) -> void:
-	var tip := _layer(parent, 0.5)
-	ui["tip"] = tip
-	_panel(tip, Rect2(0, 0, 860, 164), CREAM, "paper")
-	ui["tip_title"] = _ink(tip, Rect2(30, 8, 800, 62), "", 42)
-	ui["tip_why"] = _ink(tip, Rect2(30, 70, 800, 86), "", 29)
-	var tag := _layer(parent, 0.6)
-	ui["tag"] = tag
-	_panel(tag, Rect2(0, 0, 270, 48), Color("17863A"), "pill")
-	_label(tag, Rect2(8, 0, 254, 48), T.t("KETUK DI SINI"), 28)
-
-
-## Isi dan letakkan kartu; kartu dan label tidak boleh menutupi sasaran.
 func _refresh_tip(target: String, rect: Rect2) -> void:
-	if not ui.has("tip") or not is_instance_valid(ui.tip):
+	if guide == null or overlay != null or target == "":
+		ui.tip.root.visible = false
 		return
-	var on: bool = guide != null and overlay == null and target != ""
-	ui.tip.visible = on
-	ui.tag.visible = on and rect.size != Vector2.ZERO
-	if not on:
-		return
+	ui.tip.root.visible = true
 	var words := _step(target)
-	ui.tip_title.text = words[0]
-	ui.tip_why.text = words[1]
-	var low: bool = rect.size != Vector2.ZERO and rect.get_center().y < 390.0
-	ui.tip.position = Vector2(210, 504 if low else 104)
-	if ui.tag.visible:
-		var y: float = rect.end.y + 58.0 if low else rect.position.y - 144.0
-		# di sasaran atas label berada di antara panah dan kartu
-		ui.tag.position = Vector2(clampf(rect.get_center().x - 135.0, 10.0, 1000.0), minf(y, 452.0) if low else y)
+	ui.tip.title.text = words[0]
+	ui.tip.why.text = words[1]
+	var low: bool = rect.get_center().y < 390.0 if rect.size != Vector2.ZERO else model.waiting().is_empty()
+	_place_card(ui.tip, low)
+	var now := _phase(target)
+	ui.tip_drill.visible = now < 0
+	for i in STEPS.size():
+		ui.tip_steps[i].visible = now >= 0
+		ui.tip_steps[i].set_meta("color", Color("17863A") if i == now else (Color("8A5A2B") if i < now else Color("B9A27C")))
+
+
+## Urutan melayani pelanggan (indeks STEPS); -1 = latihan mengatasi masalah.
+func _phase(target: String) -> int:
+	var pot = model.cauldrons[0]
+	if guide.stage() in ["wrong", "smoke"]:
+		return -1
+	match target:
+		"cauldron", "empty", "bin":
+			return -1
+		"customer":
+			return 4 if model.held != "" or pot.state == Cauldron.READY else 0
+		"wait":
+			return 0 if model.waiting().is_empty() else 3
+		"stir":
+			return 2
+	return 1
 
 
 ## Kotak layar yang harus diketuk pada langkah tutorial ini.
@@ -977,7 +1030,7 @@ func _guide_rect(target: String) -> Rect2:
 		node = ui.ingredients[target]
 	elif target in ["stir", "empty", "bin", "heat", "board", "smoke"]:
 		node = ui[target]
-	return Rect2() if node == null else Rect2(node.position, node.size)
+	return Rect2() if node == null else _rect_of(node)
 
 
 ## Buka kartu penjelasan saat tahap tutorialnya tiba.
@@ -1000,6 +1053,8 @@ func _lesson_pages(n: int) -> Array:
 	var pages: Array = []
 	for lesson in LESSONS[n]:
 		var marks: Array = []
+		if "pots" in lesson[2] and model.cauldrons.size() < 2:
+			continue
 		for name: String in lesson[2]:
 			marks.append_array(_lesson_rects(name))
 		pages.append({"title": lesson[0], "text": lesson[1], "marks": marks})
@@ -1009,9 +1064,10 @@ func _lesson_pages(n: int) -> Array:
 func _lesson_rects(name: String) -> Array:
 	match name:
 		"heat": return [_rect_of(ui.heat)]
-		"board": return [_rect_of(ui.board)]
+		"board": return [Rect2(ui.board.position + Vector2(10, 84), ui.board.size - Vector2(10, 84))]
 		"cauldron": return [_rect_of(ui.cauldrons[0].button)]
-		"shelf": return [Rect2(24, 396, 578, 246)]
+		"shelf": return [Rect2(44, 396, 552, 246)]
+		"pots": return ui.cauldrons.map(func(w): return _rect_of(w.button))
 		"bubbles":
 			var all: Array = []
 			for w in ui.customers:
@@ -1022,7 +1078,11 @@ func _lesson_rects(name: String) -> Array:
 
 
 func _rect_of(node: Control) -> Rect2:
-	return Rect2(node.position, node.size)
+	var rect := Rect2(node.position, node.size)
+	if node.get_meta("ui", "") == "round":  # area ketuk tombol bulat lebih lebar dari gambarnya
+		var spare: float = maxf(0.0, rect.size.x - rect.size.y)
+		rect = rect.grow_individual(-spare / 2.0, 0, -spare / 2.0, 0)
+	return rect
 
 
 func _intro_pages() -> Array:
@@ -1034,7 +1094,7 @@ func _intro_pages() -> Array:
 		{"title": "Kesabaran", "text": "Batang hati ini kesabarannya. Kalau habis, dia pergi sambil marah. Makin cepat dilayani, makin banyak koin.", "marks": [_rect_of(w.bar).grow(14)]},
 		{"title": "Koin dan bintang", "text": "Koin dari penjualan mengisi batang ini. Raih minimal 1 bintang untuk menang.", "marks": [Rect2(372, _edge() + 2, 536, 46)]},
 		{"title": "Jaga toko", "text": "Kalau 3 pelanggan marah, toko tutup. Angka di jam pasir adalah sisa waktu jualan.", "marks": [Rect2(12, _edge() + 2, 216, 46), Rect2(1000, _edge() + 2, 152, 46)]},
-		{"title": "Rak dan kuali", "text": "Ambil bahan dari rak, masukkan ke kuali, lalu aduk. Penyembuh Flu terbuat dari Jamur dan Mint. Ayo coba!", "marks": [Rect2(24, 396, 578, 246), _rect_of(ui.cauldrons[0].button)]},
+		{"title": "Rak dan kuali", "text": "Ambil bahan dari rak, masukkan ke kuali, lalu aduk. Penyembuh Flu terbuat dari Jamur dan Mint. Ayo coba!", "marks": [Rect2(44, 396, 552, 246), _rect_of(ui.cauldrons[0].button)]},
 	]
 
 
@@ -1083,43 +1143,29 @@ func _coach_show() -> void:
 	var page := Control.new()
 	page.position = Vector2(640, 360)
 	overlay.add_child(page)
-	if not ui.guide.is_empty():
-		_place_marker(ui.guide, Rect2())
-	_spot(Rect2())
 	_refresh_tip("", Rect2())
-	if ui.hand_guide != null:
-		ui.hand_guide.visible = false
+	_point(ui.pointer, Rect2())
 	ui.hint_box.visible = false
 	ui.hint.visible = false
 	var marks: Array = info.get("marks", [])
-	ui["coach_marks"] = []
-	for mark: Rect2 in marks:
-		var marker := _marker(page)
-		_place_marker(marker, mark)
-		ui.coach_marks.append([marker, mark])
+	_light(ui.spot, marks)
 	# kartu diletakkan di sisi yang tidak menutupi yang disorot
-	var top: float = 414.0
-	if not marks.is_empty() and marks[0].get_center().y >= 390.0:
-		top = 104.0
-	elif marks.is_empty():
-		top = 220.0
-	_panel(page, Rect2(250, top, 780, 252), CREAM, "paper")
-	_ink(page, Rect2(280, top + 8, 720, 52), T.t(info.title), 36)
-	_ink(page, Rect2(290, top + 62, 700, 124), T.t(info.text), 27)
-	_ink(page, Rect2(560, top + 192, 110, 44), "%d/%d" % [coach_at + 1, coach_pages.size()], 24)
+	var made := _card(page, T.t(info.title), T.t(info.text), CARD_TALL)
+	var card: Control = made.root
+	if marks.is_empty():
+		card.position.y = (SIZE.y - CARD_TALL) / 2.0
+	else:
+		_place_card(made, marks[0].get_center().y < 390.0)
 	var last: bool = coach_at == coach_pages.size() - 1
-	ui["coach_next"] = _button(page, Rect2(776, top + 184, 236, 60), T.t("Mulai" if last else "Lanjut"), GOLD, _coach_next, 30, "tap")
-
-
-## Gerakan mengetuk tangan penunjuk; ujung telunjuk ada di sudut kiri atas.
-func _bob(hand: Control, at: Vector2) -> void:
-	var tap: float = absf(sin(clock * 4.0)) * 18.0
-	hand.position = at + Vector2(-20.0 + tap, -8.0 + tap)
+	if coach_pages.size() > 1:
+		for i in coach_pages.size():
+			_panel(card, Rect2(46 + i * 30, 160, 20, 20), Color("17863A") if i == coach_at else (Color("8A5A2B") if i < coach_at else Color("C9AE80")), "dot", 0.02)
+	ui["coach_next"] = _button(card, Rect2(CARD.x - 252, 140, 216, 52), T.t("Mulai" if last else "Lanjut"), GOLD, _coach_next, 28, "tap")
 
 
 ## Selama tutorial hanya ketukan yang ditunjuk yang diterima.
 func _tutorial_target() -> String:
-	if guide == null:
+	if guide == null or model == null:
 		return ""
 	var target: String = guide.target(model)
 	if guide.finished():
@@ -1177,12 +1223,11 @@ func _tap_board() -> void:
 	if _allowed("board"):
 		var before: int = model.events.size()
 		var held: String = model.board
-		var pot: int = model.selected
-		model.tap_board()
+		var hit: bool = model.tap_board()
 		var at: Vector2 = ui.board.position + Vector2(56, 60)
-		if held == "bone_chopped" and model.board == "":
-			_fly(held, at, ui.cauldrons[pot].button.position + Vector2(75, 40))
-		elif held != "" and model.board != "":  # tiap cincangan memercik
+		if hit and model.board == "":  # potongan terbang ke kuali yang benar-benar menerimanya
+			_fly("bone_chopped", at, ui.cauldrons[model.selected].button.position + Vector2(75, 40))
+		elif hit:  # tiap cincangan memercik
 			_magic(at, Color("FFB43C"), 56 if model.board == held else 90)
 			ui.board_item.set_meta("pop", true)
 		_heard(before)
@@ -1210,10 +1255,7 @@ func _tap_smoke() -> void:
 func _process(delta: float) -> void:
 	if not lesson.is_empty():
 		clock += delta
-		_animate_lesson()
-	if overlay != null and overlay.has_meta("coach"):
-		for pair: Array in ui.get("coach_marks", []):
-			_place_marker(pair[0], pair[1])
+		_point(lesson.pointer, lesson.rect)
 	if model == null or (overlay != null and not overlay.has_meta("live")):
 		audio.ambience("loop_bubble", 0.0)
 		audio.ambience("loop_fire", 0.0)
@@ -1270,7 +1312,9 @@ func _refresh() -> void:
 	for i in 3:
 		_show(ui.stars[i], "ico_star" if i < model.star_count() else "ico_star_empty")
 	ui.time.text = str(ceili(model.time_left))
-	ui.time.add_theme_color_override("font_color", Color("FF8A9E") if model.time_left <= 10.0 and not model.tutorial else CREAM)
+	var tone: Color = Color("FF8A9E") if model.time_left <= 10.0 and not model.tutorial else CREAM
+	if ui.time.get_theme_color("font_color") != tone:  # mengganti tema tiap bingkai mahal
+		ui.time.add_theme_color_override("font_color", tone)
 	_refresh_customers()
 	_refresh_cauldrons()
 	_refresh_shelf()
@@ -1299,7 +1343,7 @@ func _refresh_customers() -> void:
 		w.pic.position = Vector2(22 + slide, w.pic.get_meta("baseline") - lift)
 		w.who.text = T.t(info.name)
 		var recipe: Dictionary = Data.RECIPES[c.recipe]
-		w.order.text = T.t(recipe.name) if c.revealed else "???"
+		w.order.text = T.t(recipe.name) if c.revealed else T.t("??? Ketuk!")
 		_show(w.icon, "potion_" + c.recipe if c.revealed else "")
 		w.book.visible = c.revealed
 		var ratio: float = c.left / c.max
@@ -1426,62 +1470,18 @@ func _refresh_side() -> void:
 	for w in ui.customers:
 		w.pic.modulate = Color.WHITE
 	var rect := _guide_rect(target)
-	if overlay == null:
-		if not ui.guide.is_empty():
-			_place_marker(ui.guide, rect if guide != null else Rect2())
-		_spot(rect if guide != null else Rect2(), guide != null and target == "wait")
-		_point(rect)
-	_refresh_tip(target, rect)
+	if ui.has("tip") and overlay == null:
+		if guide == null:
+			_light(ui.spot, [], 0.0)
+		elif target == "wait":  # tidak ada yang diketuk: cukup tunjukkan kuali yang sedang bekerja
+			_light(ui.spot, [] if model.cauldrons[0].state == Cauldron.EMPTY else [_rect_of(ui.cauldrons[0].button)], 0.0)
+		elif rect.size != Vector2.ZERO:
+			_light(ui.spot, [rect])
+		_point(ui.pointer, rect if guide != null else Rect2())
+		_refresh_tip(target, rect)
 	ui.hint.text = "" if guide != null else _hint()
-	ui.hint.visible = true
-	ui.hint_box.visible = ui.hint.text != ""
-
-
-## Gelapkan semua kecuali kotak "hole". "plain": tidak ada sasaran, layar tetap terang.
-func _spot(hole: Rect2, plain := false) -> void:
-	var want := Rect2() if plain or hole.size == Vector2.ZERO else Rect2(hole.position.round(), hole.size.round()).grow(8)
-	if want == spot_rect and (ui.spot != null or want == Rect2()):
-		return
-	spot_rect = want
-	if ui.spot != null:
-		ui.spot.queue_free()
-		ui.spot = null
-	if want == Rect2():
-		return
-	var spot := Control.new()
-	spot.mouse_filter = MOUSE_FILTER_IGNORE
-	screen.add_child(spot)
-	ui.spot = spot
-	var from := Vector2(-200, -100)
-	var to := SIZE + Vector2(200, 100)
-	var popping: bool = stage.pop
-	stage.pop = false
-	for part: Rect2 in [Rect2(from.x, from.y, to.x - from.x, want.position.y - from.y),
-			Rect2(from.x, want.end.y, to.x - from.x, to.y - want.end.y),
-			Rect2(from.x, want.position.y, want.position.x - from.x, want.size.y),
-			Rect2(want.end.x, want.position.y, to.x - want.end.x, want.size.y)]:
-		var dark := ColorRect.new()
-		dark.color = Color(0, 0, 0, 0)
-		dark.mouse_filter = MOUSE_FILTER_IGNORE
-		dark.position = part.position
-		dark.size = part.size
-		dark.set_meta("tint", Color(0.04, 0.02, 0.09, 0.62))
-		dark.set_meta("front", 0.3)
-		spot.add_child(dark)
-		stage.dim(dark)
-	stage.pop = popping
-
-
-## Jari penunjuk yang mengetuk-ngetuk sasaran.
-func _point(rect: Rect2) -> void:
-	var hand: Control = ui.hand_guide
-	if hand == null:
-		return
-	hand.visible = guide != null and rect.size != Vector2.ZERO
-	if not hand.visible:
-		return
-	_show(hand, "ico_hand")
-	_bob(hand, rect.get_center())
+	ui.hint_box.visible = ui.hint.text != "" and ui.pin == null  # tempatnya sama dengan kartu resep
+	ui.hint.visible = ui.hint_box.visible
 
 
 func _first_waiting() -> int:
@@ -1492,9 +1492,6 @@ func _first_waiting() -> int:
 func _hint() -> String:
 	if model.frog > 0.0:
 		return T.t("Kamu jadi kodok!")
-	for s in model.slots:
-		if s != null and not s.revealed and s.state == "waiting":
-			return T.t("Ketuk pesanan hantu")
 	return ""
 
 
@@ -1651,7 +1648,7 @@ func _unpin() -> void:
 ## Resep pesanan menempel di bawah rak; bahan yang sudah masuk kuali terpilih diberi centang.
 func _refresh_pin() -> void:
 	var c = model.slots[pin_slot] if pin_slot >= 0 else null
-	if c == null or not c.revealed:
+	if c == null or not c.revealed or c.state != "waiting":  # pelanggannya sudah dilayani atau pergi
 		pin_slot = -1
 	var key: String = "" if pin_slot < 0 else "%d:%s" % [pin_slot, c.recipe]
 	if key != pin_key:
@@ -1663,7 +1660,6 @@ func _refresh_pin() -> void:
 			_build_pin(c.recipe)
 	if ui.pin == null:
 		return
-	ui.pin.visible = not ui.hint_box.visible
 	var pot = model.cauldrons[model.selected]
 	var inside: Array = pot.items.duplicate() if pot.state == Cauldron.FILLED else []
 	for mark: Dictionary in ui.pin.get_meta("marks"):

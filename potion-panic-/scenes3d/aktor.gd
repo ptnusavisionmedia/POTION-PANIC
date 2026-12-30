@@ -45,6 +45,7 @@ var head: Node3D
 var arms: Array = []
 var elbows: Array = []
 var lids: Array = []
+var shuts := [0.0, 0.0]
 var brows: Array = []
 var mouths := {}
 var floating := false
@@ -112,7 +113,11 @@ func _apply(blink: float) -> void:
 		if lids[k] and lids[k].get_blend_shape_count() > 0:
 			# Sudut mata tetap di tempat saat kelopak dan iris menutup.
 			var squint := 0.23 * happy + 0.17 * angry
-			lids[k].set_blend_shape_value(0, lerpf(squint, 1.0, blink))
+			var shut := snappedf(lerpf(squint, 1.0, blink), 0.01)
+			# Mengisi nilai yang sama pun membuat Godot menghitung ulang bentuk kelopak (mahal).
+			if shut != shuts[k]:
+				shuts[k] = shut
+				lids[k].set_blend_shape_value(0, shut)
 		elif lids[k]:
 			# Naga dan robot memakai poros kelopak mekanis.
 			var open := -0.66 + 0.22 * happy + 0.18 * angry

@@ -2,7 +2,7 @@
 Kembali: [[00 Beranda]]
 
 ## MULAI DI SINI
-Sepuluh pelanggan baru sudah terpasang di Godot. Lihat [[pelanggan_34_galeri.png|render Blender]], [[pelanggan_34_toko.png|antrean penuh]] dan pembaruan 34 di [[18 Catatan Progres]]. File kerja ada di `blender/tiga_d/Pelanggan.blend`. Berikutnya periksa tampilan dan kelancaran di Galaxy A53 saat tersambung, lalu minta penilaian pemilik atas desain.
+Sepuluh pelanggan baru sudah terpasang di Godot. Lihat [[pelanggan_34_galeri.png|render Blender]], [[pelanggan_34_toko.png|antrean penuh]] dan pembaruan 34 di [[18 Catatan Progres]]. File kerja ada di `blender/tiga_d/Pelanggan.blend`. Pembaruan 35 merapikan tutorial, meringankan pelanggan dan memperbaiki bug; sudah terpasang di Galaxy A53. Berikutnya ukur kelancaran level 12 di HP dan minta penilaian pemilik.
 
 **Baca [[19 Serah Terima untuk Model AI]] lebih dulu.** Isinya keadaan terbaru (2026-12-30), peta kode, cara uji, cara pasang ke HP, kebiasaan pemilik, dan sisa pekerjaan. Bagian 6b menjelaskan cara membangun ulang model pelanggan.
 

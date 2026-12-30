@@ -9,6 +9,7 @@ const BATANG = preload("res://scenes3d/batang.gdshader")
 var actors := {}  # cetakan pelanggan, dibangun sekali lalu digandakan
 
 const FOV := 31.0  # sudut pandang; makin kecil ruangan terlihat makin dekat
+const COUNTER_HEIGHT := 0.76  # bidang untuk pajangan, sisakan bahu pelanggan di atas meja
 const HALF_TAN := 0.277325  # tan(FOV/2)
 class View:  # dipakai juga oleh kelas-kelas di dalam berkas ini
 	static var K := 2.0 * 0.277325 / 720.0  # satuan dunia per piksel kanvas pada jarak 1
@@ -137,6 +138,7 @@ func _ready() -> void:
 	_dust()
 	var bench := spawn("bench")
 	bench.scale.x = 1.4  # meja layan dan lantai sampai ke tepi layar lebar
+	bench.scale.y = COUNTER_HEIGHT
 	add_child(bench)
 	warm_up()
 
@@ -928,8 +930,24 @@ func _update_cauldron(root: Node3D, state: String, color: Color, selected: bool)
 
 # ---------------------------------------------------------------- efek
 
-## Cahaya bulat di belakang sebuah kotak layar.
 const TABLE_Y := 0.45  # tinggi permukaan meja kerja
+
+
+## Pelanggan hanya dimodelkan sampai pinggang. Meja judul mengikuti skala area aman.
+func title_counter(ctl: Control) -> void:
+	var twin := _twin(ctl, "ui", 0.65)
+	twin.age = -1.0
+	twin.anchor = Vector2(0.5, 0.0)
+	twin.unit = ctl.size.y
+	var top := spawn("worktable")
+	top.scale = Vector3(ctl.size.x, 320.0, ctl.size.y)
+	twin.add_child(top)
+	for deco in [["potion_r02", -201, 10, 60], ["potion_r06", -10, -15, 66], ["potion_r04", 28, 25, 47], ["potion_r01", 184, -16, 56]]:
+		var bottle := spawn(deco[0])
+		bottle.position = Vector3(deco[1], 0, deco[2])
+		bottle.scale = Vector3.ONE * float(deco[3])
+		twin.add_child(bottle)
+	twin.place()
 
 
 ## Meja 3D yang di layar menempati kotak "ctl"; hilang bersama kotaknya.
@@ -952,6 +970,7 @@ func table(ctl: Control) -> void:
 		shade_floor.queue_free())
 
 
+## Cahaya bulat di belakang sebuah kotak layar.
 func glow(ctl: Control, color: Color) -> void:
 	var twin := _twin(ctl, "ui", -0.25)
 	twin.unit = maxf(1.0, ctl.size.y)

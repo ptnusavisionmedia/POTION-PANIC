@@ -71,9 +71,10 @@ func run() -> void:
 	root.size = Vector2i(1280, 720)
 	bot = load("res://tests/bot.gd")
 	main = load("res://scenes/main.tscn").instantiate()
-	main.save_path = "user://save_uji%s.json" % part
+	var test_save := "user://save_uji%s.json" % part
+	main.save_path = test_save
 	for f in ["", ".bak"]:
-		DirAccess.remove_absolute(main.save_path + f)
+		DirAccess.remove_absolute(test_save + f)
 	root.add_child(main)
 	main.lessons_on = part != "b"
 	if part != "b":
@@ -82,8 +83,10 @@ func run() -> void:
 	if part != "a":
 		await part_b()
 		await lessons()
+	main.queue_free()
+	await process_frame
 	for f in ["", ".bak"]:
-		DirAccess.remove_absolute(main.save_path + f)
+		DirAccess.remove_absolute(test_save + f)
 	print("GAGAL: %d" % failed)
 	quit(1 if failed > 0 else 0)
 

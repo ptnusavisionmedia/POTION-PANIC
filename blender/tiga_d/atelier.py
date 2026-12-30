@@ -89,8 +89,20 @@ def waves(f,length):
         ribbon(path,[.030,.108,.118,.135,.116,.080,.0015],f.hair*(.91+.20*sin(i*2.72)),.77,4)
 
 
-def hat(f,witch=False):
+def hat(f,locks,witch=False):
     c=Vector((0,.045,f.z+(.406 if witch else .394)))
+    # Padatkan pangkal rambut sesuai ruang di bawah topi. Ujung helai tetap bebas.
+    for obj in locks:
+        for vert in obj.data.vertices:
+            p=vert.co-c
+            if p.z<-.18:
+                continue
+            limit=.427-.39*max(0,p.z) if witch else .429-.28*max(0,p.z)
+            r=math.hypot(p.x,p.y/1.06)
+            if r>limit:
+                fit=1-ease((p.z+.18)/.153)*(1-limit/r)
+                vert.co.x=p.x*fit
+                vert.co.y=c.y+p.y*fit
     def edge(u,v):
         a=tau*v
         r=.44+(.525 if witch else .474)*u
@@ -107,19 +119,27 @@ def hat(f,witch=False):
              .009 if u<.99 else .017,METAL if witch else WOOD,n=1)
     if witch:
         cone=[c+Vector(p) for p in ((0,0,-.01),(-.022,.016,.235),(-.071,.028,.456),(.032,.065,.630),(.238,.089,.754),(.391,.1,.688),(.48,.07,.529))]
-        detail(tube(cone,[.492,.398,.265,.175,.107,.060,.002],42,n=6),"422459",CLOTH)
+        crown=tube(cone,[.492,.398,.265,.175,.107,.060,.002],42,n=6)
+        # Buka dasar kerucut agar penutup bawaan tube tidak membelah rambut.
+        bm=bmesh.new()
+        bm.from_mesh(crown.data)
+        bm.verts.remove(min(bm.verts,key=lambda v:v.co.z))
+        bm.to_mesh(crown.data)
+        bm.free()
+        detail(crown,"422459",CLOTH)
         end=cone[-1]
         wire([end,end+Vector((.01,-.01,-.114))],gold,.006)
         stone(end+Vector((.01,-.012,-.147)),.053,"3AB398")
     else:
-        crown=lathe([(.479,-.03),(.482,.075),(.439,.250),(.335,.333),(.17,.304),(.001,.280)],76,c,depth=1.06)
+        crown=lathe([(.479,-.026),(.482,.075),(.439,.250),(.335,.369),(.17,.358),(0,.349)],76,c,depth=1.06)
         detail(crown,weave,WOOD)
         for k in range(4):
             detail(torus(c+up*(.168+k*.032),.461-.012*k,.006,depth=1.06,seg=46),"B67E3F",WOOD)
     def sash(u,v):
         a=tau*v
-        r=(.506-.066*u if witch else .492-.024*u)+.009*cos(3*pi*u)
-        return c+Vector((r*sin(a),-(r+.013)*cos(a),.042+.137*u+.049*cos(a-.40)))
+        h=.042+.137*u+.037*cos(a-.40)
+        r=(.517-.337*h if witch else .500-.24*max(0,h-.079))+.005*cos(3*pi*u)
+        return c+Vector((r*sin(a),-r*(1.023 if witch else 1.06)*cos(a),h))
     detail(grid(12,68,sash,True,.017),"75426B" if witch else "4E4525",CLOTH)
     if witch:
         stone(c+Vector((-.144,-.467,.193)),.090,"21988F")
@@ -138,6 +158,7 @@ def hat(f,witch=False):
 
 
 def farmer(f):
+    start=len(groups["head"])
     hair(f)
     for s in (-1,1):
         for i in range(5):
@@ -147,13 +168,14 @@ def farmer(f):
         a=(k-3.5)*.219
         ribbon([f.ring(a-.23,.51,.05),f.ring(a-.08,.412,.085),f.ring(a,.337+.022*cos(k),.062),
                 f.ring(a+.20,.298-.051*sin(k*.92),.048)],[.013,.081,.072,.002],f.hair*(.91+.055*k))
-    hat(f)
-    # Kumis tipis dan jambang cokelat.
+    hat(f,groups["head"][start:])
+    # Kumis tumbuh mengikuti lekuk filtrum. Ujung luar naik mengikuti pipi.
     for s in (-1,1):
-        for k in range(3):
-            ribbon([f.at(s*.009,-.287-.007*k,.002),f.at(s*.059,-.284-.009*k,.009),
-                    f.at(s*.118,-.30-.008*k,.009),f.at(s*.169,-.326-.011*k,.005)],
-                   [.004,.014,.013,.001],f.hair*(.88+.22*k),.52,3)
+        for k in range(4):
+            ribbon([f.at(s*.006,-.283-.009*k,.005),f.at(s*.046,-.279-.010*k,.015),
+                    f.at(s*.101,-.290-.008*k,.018),f.at(s*.148,-.304-.005*k,.015),
+                    f.at(s*(.180+k*.004),-.284-.009*k,.007)],
+                   [.006,.013,.012,.009,.001],f.hair*(.78+.13*k),.72,3)
 
 
 def knight(f):
@@ -198,10 +220,11 @@ def earrings(f,colors):
 
 
 def witch(f):
+    start=len(groups["head"])
     hair(f,.27)
     waves(f,.93)
     swept(f,.67,.073,3)
-    hat(f,True)
+    hat(f,groups["head"][start:],True)
     earrings(f,"48D5C0")
     detail(ell(f.at(-.21,-.287,.003),.013,3),"60352C",SKIN)
 
@@ -237,11 +260,19 @@ def goblin(f):
         path=[f.at(s*.22,-.18),f.at(s*.29,-.16,.002),f.at(s*.347,-.102,.002)]
         wire(path,"65522B",[.002,.006,.001],SKIN)
     base=Vector((-.046,.09,f.z+.578))
+    def comb(u,v):
+        a=tau*v
+        edge=.247+.05*cos(a-.40)
+        z=edge+(f.span[1]-edge)*sin(u*pi/2)
+        p=f.ring(a,z,(.023+.006*cos(a*24))*(1-u**3))
+        p.z+=.031*u
+        return p
+    detail(grid(15,72,comb,True),f.hair*.79,HAIR)
     for k in range(12):
         a=k*tau/12
         t=Vector((sin(a),-cos(a),0))
-        ribbon([f.ring(a,.275,.002),f.ring(a,.416,.039),base+t*.102,base+up*.127+t*.061],
-               [.004,.108,.076,.022],f.hair*(.90+.34*sin(4*a)),.51,4)
+        ribbon([f.ring(a,.261+.05*cos(a-.40),-.010),f.ring(a,.416,.039),base+t*.102,base+up*.127+t*.061],
+               [.027,.108,.076,.022],f.hair*(.90+.34*sin(4*a)),.51,4)
         ribbon([base+up*.102+t*.059,base+Vector((-.038,.056,.233))+t*.121,
                 base+Vector((-.126,.202,.295))+t*.143,base+Vector((-.188,.387,.226))+t*.159,
                 base+Vector((-.291,.509,.028))+t*.140],[.033,.084,.090,.066,.001],
@@ -249,9 +280,9 @@ def goblin(f):
     for k in range(3):
         detail(torus(base+up*(.061+k*.036),.116-k*.009,.024,seg=31),gold if k!=1 else "A12F23")
     for i in range(2):
-        path=[f.ring(a*tau/54,.242+.022*i+.05*cos(a*tau/54-.4),.015) for a in range(55)]
+        path=[f.ring(a*tau/54,.242+.022*i+.05*cos(a*tau/54-.4),.036) for a in range(55)]
         wire(path,"96432A" if not i else "B15530",.034,CLOTH,n=2)
-    stone(f.at(-.06,.303,.054),.074,"24A690")
+    stone(f.at(-.06,.303,.078),.074,"24A690")
     for idx,(x,z) in enumerate([(-.24,-.21),(-.277,-.219),(.319,-.157)]):
         detail(ell(f.at(x,z),.014+idx*.003,2),f.skin*.85,SKIN)
 
@@ -349,20 +380,24 @@ def ghost(f):
         return mix(rgb("423977"),rgb(pearl),.1+p.z/2.71)
     def hood(u,v):
         a=tau*v
-        base=Vector((.537*sin(a),-.368+.062*sin(a)**2,f.z+.762*cos(a)-.052))
-        tip=Vector((.052,.671,f.z+.191))
+        base=Vector((.594*sin(a),-.481+.043*sin(a)**2,f.z+.767*cos(a)-.052))
+        tip=Vector((.018,.817,f.z+.162))
         q=base.lerp(tip,u)
-        q.x+=(.205+.023*sin(9*a))*sin(a)*sin(pi*u)
-        q.z+=sin(pi*u)*(.261*cos(a)+.067)+.042*sin(a*6)*sin(pi*u)
+        q.x+=(.255+.019*sin(9*a))*sin(a)*sin(pi*u)
+        q.z+=sin(pi*u)*(.336*cos(a)+.091)+.022*sin(a*6)*sin(pi*u)
         return q
     detail(grid(27,70,hood,True,.034),silk,CLOTH,.11,.28)
     for u in (.0,.064):
         wire([hood(u,j/70) for j in range(71)],silver if u==0 else "5885B9",.014,n=2)
+    hair(f,volume=.026)
     for s in (-1,1):
         for j in range(4):
-            p=f.ring(s*(.815+.156*j),.278,.085)
-            ribbon([p+Vector((-.178*s,.014,.135)),p,p+Vector((.047*s,-.033,-.267)),
-                    p+Vector((.104*s,.07,-.491)),p+Vector((.163*s,-.016,-.612))],[.012,.109,.081,.068,.002],rgb("6996C9"),.7,4,.24)
+            a=s*(.87+.165*j)
+            p=f.ring(a,.198,.048)
+            ribbon([f.at(-.051+s*.034*j,.423+.032*j,.022),f.ring(a*.51,.301+.043*j,.057),
+                    p,f.ring(a+.25*s,-.008,.052),f.ring(a+.27*s,-.196,.061),
+                    f.ring(a+.22*s,-.312,.081)],[.016,.079,.072,.058,.045,.001],
+                   rgb("6D95CD")*(.94+.043*j),.66,4,.19)
     def shroud(u,v):
         a=tau*v
         bend=(1-u)**2

@@ -14,12 +14,6 @@ def pigment(m):
         return n
     def wire(socket, target):
         tree.links.new(socket,target)
-    def calc(a,op,b,y):
-        n=node("Math",-350,y)
-        n.operation=op
-        wire(a,n.inputs[0])
-        n.inputs[1].default_value=b
-        return n.outputs[0]
     col = node("VertexColor",-1100,260)
     col.layer_name="Col"
     gamma = node("Gamma",-650,360)
@@ -43,12 +37,13 @@ def pigment(m):
     gloss.inputs[2].default_value=.735
     wire(gloss.outputs[0],bs.inputs["Roughness"])
     wire(gamma.outputs[0],bs.inputs["Emission Color"])
-    wire(calc(split.outputs[1],"SUBTRACT",1.,-300),bs.inputs["Emission Strength"])
     # UV dalam Blender menyimpan 1 - emisi karena orientasi v pada glTF.
-    inv = bs.inputs["Emission Strength"].links[0].from_node
+    inv = node("Math",-350,-300)
     inv.operation="MULTIPLY_ADD"
+    wire(split.outputs[1],inv.inputs[0])
     inv.inputs[1].default_value=-1.5
     inv.inputs[2].default_value=1.5
+    wire(inv.outputs[0],bs.inputs["Emission Strength"])
     bs.inputs["Specular IOR Level"].default_value=.26
 
 
@@ -95,13 +90,24 @@ def studio(models,out,render):
     pigment(bpy.data.materials["Pigmen"])
     cols=min(len(models),5)
     rows=math.ceil(len(models)/cols)
-    width=cols*2.81+.17
-    height=rows*4.13+.28
+    width=cols*2.84+.36
+    height=rows*4.22+.34
     for i,(who,body) in enumerate(models.items()):
-        body.location.x = (i%cols-(cols-1)*.5)*2.81
-        body.location.z = ((rows-1)*.5-i//cols)*4.13
+        body.location.x = (i%cols-(cols-1)*.5)*2.84
+        body.location.z = ((rows-1)*.5-i//cols)*4.22
         body.rotation_euler.z = (.15,-.16,.18,-.21,.07)[i%5]
     lights(max(width,height),(0,0,1.98))
+    # Pilih kamera potret dari Outliner untuk memeriksa wajah tanpa memindahkan model.
+    portraits=bpy.data.collections.new("Kamera Potret")
+    scene.collection.children.link(portraits)
+    for who,body in models.items():
+        data=bpy.data.cameras.new("Potret "+who)
+        data.type="ORTHO"
+        data.ortho_scale=2.51*max(1,width/height)
+        cam=bpy.data.objects.new(data.name,data)
+        portraits.objects.link(cam)
+        target=body.location+Vector((0,0,2.72))
+        place(cam,target+Vector((0,-12,.13)),target)
     scene.render.resolution_x=int(width*160)
     scene.render.resolution_y=int(height*160)
     bpy.ops.object.select_all(action="DESELECT")

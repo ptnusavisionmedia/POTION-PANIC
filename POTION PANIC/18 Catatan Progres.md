@@ -497,6 +497,56 @@ Level 3 ke atas tidak bisa dibuka sebelum membeli. Pemain lama yang belum punya 
 3. Atur posisi balon pesanan terhadap topi dan mahkota di toko tanpa mengganggu tombol. Ulangi `jajaran.gd` dan `shot_pelanggan.gd`. Tinjau kemiripan anatomi dan siluet bersama pemilik sebelum menganggap desain final.
 4. Ulangi `run_tests`, `ui_tap`, `ui_shop`, `ui_smoke` a dan b. Belum ada hasil rangkaian ini untuk model pembaruan 33. Ukur kinerja antrean penuh, terutama Putri dan Bajak Laut. Belum membuat APK atau memasang versi ini ke A53.
 
+## Pembaruan 2026-12-30 (34) — Penyempurnaan karakter dan uji toko
+
+Melanjutkan sepuluh model baru dari commit `1a66d6d` di cabang `gaya-stylized-pelanggan-baru`. Pemilik meminta pekerjaan diteruskan sampai tuntas. Seluruh karakter sudah terpasang di permainan dan diperiksa di PC. Desain memakai gaya fantasi semi-realistis. Karakter manusia dimodelkan dari pinggul ke atas sesuai bingkai kamera di balik meja.
+
+![[pelanggan_34_galeri.png]]
+
+### Blender 4.5.10
+
+- File kerja `blender/tiga_d/Pelanggan.blend` dibuka ulang dan diperiksa. Ada 10 koleksi karakter dengan 13 mesh per karakter, 16 objek dengan bentuk kedip, satu kamera Jajaran dan 10 kamera di koleksi Kamera Potret. Gambar di atas dirender dengan Cycles. Cara memilih kamera dan membangun ulang ada di [[19 Serah Terima untuk Model AI#6b. Pelanggan (karakter)]].
+- Di `atelier.py`, rambut perak Penyihir dan rambut Petani mengikuti ruang di bawah topi. Kumis Petani mengikuti bibir dan pipi. Pangkal ikatan rambut Goblin dan poni di bawah tudung Hantu dirapikan. Sambungan rambut dan penutup kepala diperiksa dari beberapa sudut.
+- Di `wajah.py`, kontur otot leher menyatu dengan permukaan kulit. Kelopak atas dan bawah menutup di depan kornea tanpa memipihkan iris dan pantulan. Naga dan Robot tetap memakai kelopak mekanis yang berputar. Jumlah titik di bagian mata dikurangi.
+- Kesepuluh GLB diekspor ulang ke folder sementara lalu dicocokkan dengan `potion-panic-/assets/pelanggan/`. Naga sama persis dengan versi 33 sehingga Git hanya mencatat sembilan GLB yang berubah.
+
+| Karakter | Titik di Blender | Karakter | Titik di Blender |
+|---|---:|---|---:|
+| Petani | 73.867 | Naga | 47.553 |
+| Ksatria | 71.488 | Bajak Laut | 86.445 |
+| Penyihir | 83.843 | Robot | 23.773 |
+| Goblin | 72.117 | Hantu | 55.177 |
+| Nenek | 63.822 | Putri | 88.803 |
+
+### Gerak dan tampilan di Godot 4.8
+
+- Setiap ID punya sudut bahu dan siku sendiri saat senang dan marah di `scenes3d/aktor.gd`. Tangan bergerak di depan dada. Bahu yang menopang beo Bajak Laut tetap rendah. Ayunan saat senang tidak lagi masuk ke karakter sebelah pada gambar jajaran.
+- Di `scenes/main.gd`, posisi saat pelanggan datang mengikuti tinggi awal setiap gambar. Sebelumnya pembaruan posisi mengganti tinggi itu dengan angka tetap. Ukuran pelanggan kini mengikuti ruang yang tersisa antara ekor balon dan meja. Area ketuk mencakup balon. Posisi topi, tiara, antena dan jambul helm diperiksa pada 1280×720 dan 1600×720.
+- Di `scenes3d/panggung.gd`, tinggi meja layan dan pajangan botol diselaraskan. Di menu judul Penyihir dan Goblin berdiri terpisah di belakang meja ramuan agar lengan tidak bertumpuk dan batas bawah badan tertutup.
+- Aturan resep, skor, harga dan waktu level tidak diubah.
+
+[[pelanggan_34_senang.png|Senang]] · [[pelanggan_34_marah.png|Marah]] · [[pelanggan_34_kedip.png|Kedip]] · [[pelanggan_34_judul.png|Menu judul]]
+
+![[pelanggan_34_toko.png]]
+
+### Hasil uji dan batas pengukuran
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `jajaran.gd` | 10 karakter pada kondisi diam, senang, marah dan berkedip. Periksa mulut aktif tiap kondisi dan lihat hasil render. Rata-rata 68.713 titik per model terbaca di Godot, sebelumnya 71.453. Satu kali pembuatan jajaran memakan 370 ms. |
+| `shot_pelanggan.gd` | Tiga susunan pelanggan pada tiap lebar layar, termasuk Petani dan Penyihir berdampingan. |
+| `run_tests.gd` | 414 lulus, 0 gagal. |
+| `ui_tap.gd`, `ui_shop.gd`, `ui_smoke.gd` A dan B | 0 gagal pada uji ketukan, tutorial Bengkel, navigasi dan tutorial level. Tes tangkapan toko dan navigasi kini melepas adegan sebelum keluar. |
+| `fps3d.gd` dengan `penuh hemat` | PC Intel HD 530 melalui ANGLE, 1600×720, level 12 dengan tiga kuali, empat pelanggan aktif dan lima menunggu. Pengukuran 4 detik per mode dengan VSync mati menghasilkan 20 FPS pada MSAA 4× dan 26 FPS tanpa MSAA. |
+
+Uji antarmuka memakai langkah waktu tetap untuk mempercepat pemeriksaan. Uji FPS memakai waktu nyata. Angka PC dengan setelan grafis HP belum mewakili kecepatan pada Galaxy A53.
+
+### APK uji dan langkah berikutnya
+
+- Ekspor Android lokal di `build/PotionPanic-Pelanggan.apk`. Verifikasi `apksigner` lulus untuk skema v2 dan v3. Isi paket memuat sepuluh model hasil impor. APK menggunakan kunci debug Godot untuk pengujian. APK dan kunci tidak masuk repositori.
+- Galaxy A53 tidak muncul di daftar ADB. Belum ada pemasangan atau pengukuran versi ini di HP. Saat perangkat tersedia, uji antrean penuh dengan pengaturan Jernih dan Mulus, tampilan bahasa Inggris, area dekat poni dan tutorial. Jangan hapus progres pemain.
+- Minta penilaian pemilik atas bentuk wajah dan siluet menggunakan galeri dan gambar toko di atas. Cabang utama tetap terpisah sampai pemilik memutuskan penggabungan.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

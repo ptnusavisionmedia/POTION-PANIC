@@ -204,10 +204,16 @@ class Portrait:
         # Leher melebar pada pertemuan dengan otot bahu.
         radius = .187 if self.female else (.236 if self.who in ("pirate","knight") else .212)
         for_neck = [(radius*1.79,1.62),(radius*1.38,1.76),(radius,1.985),(radius,2.19),(radius*1.18,2.42)]
-        neck = lathe(for_neck,40,at=(0,.081,0),depth=.98)
+        neck = lathe(for_neck,48,at=(0,.081,0),depth=.98)
+        # Otot leher mengikuti kulit, menipis ke arah tulang selangka.
+        for v in neck.data.vertices:
+            p=v.co
+            t=ease((p.z-1.81)/.51)
+            front=ease((.104-p.y)/.098)
+            ridge=g(abs(p.x),radius*(.30+.69*t),radius*.25)*sin(pi*t)
+            throat=g(p.x,0,.055)*g(p.z,2.023,.070)
+            p.y-=front*(.017*ridge+(.008 if self.female else .015)*throat)
         put("head",paint(neck,lambda p:self.skin*(1-.38*ease((p.z-1.91)/.36)),SKIN,.08,self.ember))
-        for s in (-1,1):
-            put("head",paint(tube([(s*radius*1.02,.037,2.355),(s*radius*.85,-.02,2.14),(s*radius*.37,.083-radius,1.89),(s*.055,-.149,1.805)],[.021,.030,.025,.009],10),self.skin*.85,SKIN,.065,self.ember))
 
     def ear(self,s):
         w = self.jaw[3]
@@ -259,7 +265,7 @@ class Portrait:
             lo,hi = self.eye_limits(t)
             u = sat((p.z-self.z-lo)/max(.001,hi-lo))
             return mix(rgb("FFF4E5"),self.lip,.06+.55*abs(t)**3)*(.97-.36*u**3)
-        put(group,paint(grid(16,39,white),sclera,PAINT,.06,self.ember,.0))
+        put(group,paint(grid(10,31,white),sclera,PAINT,.06,self.ember,.0))
         ix, iz = e-.005, h*.025
         def disk(u,v):
             a=(2*v-1)*pi/2
@@ -274,17 +280,18 @@ class Portrait:
             col = self.iris*(1.05-.55*z+.11*cos(27*phi+5*d)+.12*sin(17*phi-9*d))
             col = mix(col,rgb("D9A35D"),.33*g(d,.51,.13))
             return mix(col,rgb("170F1E"),.86*ease((d-.78)/.153))
-        put(group,paint(grid(25,33,disk),fibres,PAINT,.105,self.ember,.0))
+        put(group,paint(grid(17,25,disk),fibres,PAINT,.105,self.ember,.0))
         def circle(cx,cz,r,color,dep,glow):
             def patch(u,v):
                 x,z = cx+r*u*cos(tau*v),cz+r*u*sin(tau*v)
                 lo,hi = self.eye_limits((x-e)/w)
                 return surface(x,max(lo,min(hi,z)),dep)
-            put(group,paint(grid(6,22,patch,True),color,PAINT,.02,glow,0))
+            put(group,paint(grid(4,18,patch,True),color,PAINT,.02,glow,0))
         circle(ix,iz,ir*(.61 if self.who=="ghost" else .48),rgb("0F0A15"),.0048,self.ember)
         circle(ix-s*ir*.32,iz+ir*.29,ir*.155,rgb("FFFCF0"),.0065,.93)
         circle(ix+s*ir*.39,iz-ir*.36,ir*.074,rgb("C7EEFA"),.006,.65)
         for up in (0,1):
+            first=len(groups[group])
             sign = 1 if up else -1
             def fold(u,v):
                 t = v*2-1
@@ -295,7 +302,7 @@ class Portrait:
                 c = a.lerp(b,u)
                 c.y -= .008*sin(pi*u)*ab
                 return c
-            put(group,paint(grid(8,37,fold),upper if up else self.skin*.98,SKIN,.07,self.ember,.08))
+            put(group,paint(grid(7,29,fold),upper if up else self.skin*.98,SKIN,.07,self.ember,.08))
             line = [white(up,i/20)+Vector((0,-.004,0)) for i in range(21)]
             thick = (.0076 if self.female else .0056) if up else .0027
             rr = [max(.0017,thick*sin(i*pi/20)**.52*(.77+.47*i/20)) for i in range(21)]
@@ -307,6 +314,11 @@ class Portrait:
                     for i in range(9):
                         a = white(1,.61+.04*i)
                         put(group,paint(tube([a,a+Vector((.009*s,-.012,.004)),a+Vector((s*(.011+.002*i),-.017,.015))],[.0036,.0025,.001],5,n=3),ink,HAIR,.03))
+            # Penanda sementara untuk membedakan kulit dan bola mata setelah join.
+            for obj in groups[group][first:]:
+                attr=obj.data.attributes.new("Kelopak","INT","POINT")
+                for v in attr.data:
+                    v.value=sign
         # Alis mengikuti tonjolan pelipis. Ada selisih ketinggian alami kanan dan kiri.
         level,breadth,peak = self.brow
         level += s*(.013 if self.who in ("witch","pirate","goblin") else .004)
@@ -326,16 +338,31 @@ class Portrait:
             put("brow"+tag,paint(tube([base,brow(.61,t+.034)+Vector((0,-.003,0)),brow(1,min(.999,t+.042+.07*t))],[.001,.0028,.001],5,n=2),col*(.79+random.random()*.61),HAIR,.09,self.ember))
 
     def blink(self,obj):
-        # Satu shape key mengecilkan bukaan sambil menjaga sudut mata tetap di tempat.
+        # Kelopak atas menyapu kornea, kelopak bawah naik sedikit. Iris dan
+        # pantulan tetap bulat dan tertutup kulit ketika mata terpejam.
         obj.shape_key_add(name="Basis")
         key = obj.shape_key_add(name="Kedip")
-        e,w,h,tilt,ir = self.eye
-        for v in key.data:
+        layers=obj.data.attributes["Kelopak"]
+        e,w,h,_,_ = self.eye
+        for i,v in enumerate(key.data):
+            side=layers.data[i].value
+            if side==0:
+                continue
             x,y,z=v.co
-            t = (abs(x)-e)/w
-            b,_ = self.eye_limits(t)
-            z = b+.003 + (z-self.z-b)*.045
-            v.co = self.at(x,z,.005 + (self.at(x,z).y-y)*.24)
+            t=max(-1.,min(1.,(abs(x)-e)/w))
+            lo,hi=self.eye_limits(t)
+            ab=max(0,1-t*t)**.58
+            rim=hi if side>0 else lo
+            width=(.060 if side>0 else .044)*ab
+            z-=self.z
+            u=sat((z-rim)*side/max(.001,width))
+            close=lo+.21*(hi-lo)-.001*side
+            z+=(close-rim)*(1-u)
+            depth=(.019+(.029+self.orbit*.69)*ab**2.2+.019*sin(pi*u))*(1-u*u)
+            if u<.10:
+                depth+=.006
+            v.co=self.at(x,z,depth)
+        obj.data.attributes.remove(layers)
 
     def expression(self,mood):
         group = "mouth_"+mood
@@ -363,7 +390,7 @@ class Portrait:
             return self.at(x,z,d+.003)
         for upper in (True,False):
             col = self.lip*(.80 if upper else 1.04)
-            put(group,paint(grid(11,45,lambda u,v:band(upper,u,v)),lambda p: col*(1-.31*(p.x/w)**4),SKIN,.105 if upper else .17,self.ember,.02))
+            put(group,paint(grid(8,35,lambda u,v:band(upper,u,v)),lambda p: col*(1-.31*(p.x/w)**4),SKIN,.105 if upper else .17,self.ember,.02))
         def inside(u,v,part):
             k = (1,.838,.60)[part]
             t = (2*v-1)*k

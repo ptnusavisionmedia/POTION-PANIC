@@ -2,16 +2,16 @@
 Kembali: [[00 Beranda]]
 
 ## MULAI DI SINI
-Sesi 28 Desember berhenti pada sepuluh model pelanggan baru. Lanjutkan dari [[19 Serah Terima untuk Model AI#6b. Pelanggan (karakter)]] dan pembaruan 33 di [[18 Catatan Progres]]. Gunakan `blender/tiga_d/Pelanggan.blend`.
+Sepuluh pelanggan baru sudah terpasang di Godot. Lihat [[pelanggan_34_galeri.png|render Blender]], [[pelanggan_34_toko.png|antrean penuh]] dan pembaruan 34 di [[18 Catatan Progres]]. File kerja ada di `blender/tiga_d/Pelanggan.blend`. Berikutnya periksa tampilan dan kelancaran di Galaxy A53 saat tersambung, lalu minta penilaian pemilik atas desain.
 
-**Baca [[19 Serah Terima untuk Model AI]] lebih dulu.** Isinya keadaan terbaru (2026-12-28), peta kode, cara uji, cara pasang ke HP, kebiasaan pemilik, dan sisa pekerjaan. Riwayat per perubahan ada di [[18 Catatan Progres]].
+**Baca [[19 Serah Terima untuk Model AI]] lebih dulu.** Isinya keadaan terbaru (2026-12-30), peta kode, cara uji, cara pasang ke HP, kebiasaan pemilik, dan sisa pekerjaan. Bagian 6b menjelaskan cara membangun ulang model pelanggan.
 
 Catatan ini berisi aturan kerja dan keputusan lama. Bagian tentang sprite 2D hanya riwayat.
 
 ## Tampilan 3D
 - `scenes3d/panggung.gd`: kamera, ruang toko, meja, dan "kembaran" 3D untuk tiap Control. Control di `scenes/main.gd` hanya area sentuh tak terlihat.
 - `scenes3d/gaya.gd` + `toon_vc.gdshader`: warna menurut nama material (atau `cRRGGBB`); satu model digabung jadi satu permukaan memakai tabel warna (40 -> 57 FPS di PC). Data `CUSTOM0/1` tidak sampai ke shader di renderer Compatibility, jangan dipakai.
-- Model: `blender/tiga_d/` (`dasar.py`, `tokoh.py`, `benda3d.py`, `toko3d.py`) -> `assets/models/` (55 GLB).
+- Buat pelanggan lewat `blender/tiga_d/pelanggan3d.py` dan ekspor ke `potion-panic-/assets/pelanggan/`. Model dari `tokoh.py` hanya riwayat.
 - Uji gambar pelanggan: `tests/jajaran.gd`; kinerja: `tests/fps3d.gd`. Jalankan uji satu per satu, jangan saat komputer sibuk.
 - Gambar 2D lama di `assets/sprites/` tidak ikut APK.
 
@@ -99,7 +99,8 @@ Suara: berkas CC0 di `assets/audio/` (sumber di `LISENSI.md`). Untuk mengganti: 
 Uji pemain di tiap akhir bab. Kalau Bab 1 belum seru, perbaiki desain sebelum membuat aset lebih banyak.
 
 ## Status
-- [ ] Model baru dari nol untuk sepuluh pelanggan tersedia di Blender dan Godot. Tiga ekspresi dan dua tampilan toko sudah dilihat di PC. Masih perlu perbaikan, uji perangkat dan tinjauan pemilik.
+- [x] Sepuluh model pelanggan dibuat dari nol di Blender dan dipasang di Godot. Ekspresi, kedipan, gerak lengan, menu dan tata letak toko sudah diperiksa di PC. APK uji tersedia di `build/PotionPanic-Pelanggan.apk`.
+- [ ] Uji versi pelanggan baru di Galaxy A53 dan minta penilaian visual pemilik. HP belum terhubung pada sesi 30 Desember.
 - [x] Desain ditulis
 - [x] Gaya dan tingkat detail disetujui (kuali, jamur, botol)
 - [x] Tahap 0-1: proyek, logika inti; uji otomatis lulus (368)

@@ -12,6 +12,8 @@ const Panggung = preload("res://scenes3d/panggung.gd")
 const SIZE := Vector2(1280, 720)
 const LINE_GAP := 2.5  # jeda antar orang yang bergabung ke barisan
 const PLAY_ZOOM := 1.17  # layar lebar: permainan diperbesar sampai hampir memenuhi lebar
+# Selisih tinggi hiasan kepala dalam piksel kanvas. Nilai positif menaikkan pelanggan.
+const CUSTOMER_LIFT := {"farmer": 13, "goblin": 10, "princess": 18, "granny": 16, "ghost": 10, "witch": -6}
 const TABLE := 0.45  # sama dengan panggung.TABLE_Y
 const INK := Color("24162B")
 const CREAM := Color("FFF4DC")
@@ -459,9 +461,11 @@ func show_title() -> void:
 	_image(screen, Rect2(60, 14, 1160, 212), "logo", "ui", 0.0, 1.95).set_meta("sway", 0.06)
 	_panel(screen, Rect2(300, 232, 680, 50), Color("35207A"), "pill")
 	_label(screen, Rect2(310, 232, 660, 50), T.t("Toko ramuan yang selalu nyaris meledak"), 23)
-	_image(screen, Rect2(110, 318, 330, 320), "cauldron_brewing", "ui", 0.0, 2.3)
-	_image(screen, Rect2(1000, 330, 280, 340), "customer_goblin_idle", "ui", 0.0, 3.6)
-	_image(screen, Rect2(830, 300, 320, 370), "customer_witch_idle", "ui", 0.0, 3.6)
+	_image(screen, Rect2(90, 324, 330, 320), "cauldron_brewing", "ui", 0.0, 2.3)
+	# Dua bahu tidak saling menembus, ujung topi tetap di bawah teks.
+	_image(screen, Rect2(1046, 353, 224, 309), "customer_goblin_idle", "ui", 0.0, 3.8)
+	_image(screen, Rect2(831, 337, 224, 326), "customer_witch_idle", "ui", 0.0, 3.8)
+	stage.title_counter(_area(Rect2(795, 617, 498, 180)))
 	ui["play"] = _button(screen, Rect2(455, 316, 370, 146), T.t("MAIN"), GOLD, show_map, 60, "tap", "ico_play")
 	ui.play.set_meta("pulse", true)
 	ui["settings"] = _medal(screen, Vector2(640, 490), 112, "ico_gear", T.t("Pengaturan"), WOOD, show_settings, "tap", 22)
@@ -729,27 +733,33 @@ func start_level(n: int) -> void:
 	ui["line_queue"] = model.queue.size()
 	var half: float = model.slots.size() * 130.0
 	for x in [640.0 - half - 30.0, 640.0 + half + 30.0, 640.0, 640.0 - half + 260.0, 640.0 + half - 260.0]:
-		var spot := _image(screen, Rect2(x - 75, 178, 150, 240), "", "z", -4.6, 4.3)
+		var spot := _image(screen, Rect2(x - 75, 171, 150, 214), "", "z", -4.6, 4.8)
 		spot.set_meta("home", spot.position.x)
 		ui.line.append(spot)
 	var top := _edge()
+	var bubble_y := top + 46
 	ui["customers"] = []
 	var count: int = model.slots.size()
 	for i in count:
 		var x: float = 640.0 - count * 130.0 + i * 260.0
-		var root := _button(screen, Rect2(x + 8, 70, 244, 320), "", Color(0, 0, 0, 0), _tap_customer.bind(i), 22, "")
+		var root := _button(screen, Rect2(x + 8, bubble_y, 244, 390 - bubble_y), "", Color(0, 0, 0, 0), _tap_customer.bind(i), 22, "")
 		for state in ["normal", "hover", "focus", "pressed"]:
 			root.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		var pic := _image(root, Rect2(22, 124, 200, 320), "", "z", -2.9, 4.5)
+		# Sisakan tempat untuk puncak topi dan gerak kepala di bawah ekor balon.
+		# Pada layar lebar area di antara balon dan meja berkurang sebesar _edge().
+		var height := 320.0 - top * 0.90
+		var baseline := 383.0 + top * 0.24 - height * 0.92 - bubble_y
+		var pic := _image(root, Rect2(22, baseline, 200, height), "", "z", -2.9, 4.7)
+		pic.set_meta("baseline", baseline)
 		ui.customers.append({"button": root, "pic": pic})
 	for i in count:
 		var w: Dictionary = ui.customers[i]
 		var x: float = w.button.position.x
-		var bubble := _panel(screen, Rect2(x + 2, top + 40, 240, 58), CREAM, "bubble", 0.0)
+		var bubble := _panel(screen, Rect2(x + 2, bubble_y, 240, 50), CREAM, "bubble", 0.0)
 		w["bubble"] = bubble
-		w["icon"] = _image(bubble, Rect2(18, 6, 42, 48))
+		w["icon"] = _image(bubble, Rect2(18, 3, 42, 44))
 		w.icon.set_meta("sway", 0.0)
-		w["order"] = _ink(bubble, Rect2(64, 2, 156, 56), "", 21)
+		w["order"] = _ink(bubble, Rect2(64, 0, 156, 50), "", 21)
 		w["book"] = _icon(bubble, Vector2(230, 12), 34, "book")  # tanda: ketuk untuk resep
 		w["tag"] = _panel(screen, Rect2(x + 47, 330, 150, 32), Color("35207A"), "pill", 0.0)
 		w["who"] = _label(screen, Rect2(x + 47, 332, 150, 28), "", 19)
@@ -777,7 +787,7 @@ func start_level(n: int) -> void:
 	stage.table(_area(Rect2(44, 394, 674, 250)))
 	# pajangan di atas meja layan supaya toko terasa padat
 	for deco in [[30, "potion_r02"], [78, "potion_r03"], [150, "potion_r05"], [1094, "potion_r06"], [1168, "potion_r04"], [1216, "potion_r01"]]:
-		_image(screen, Rect2(deco[0], 276, 50, 64), deco[1], "y", 1.0, 1.25)
+		_image(screen, Rect2(deco[0], 295, 50, 64), deco[1], "y", Panggung.COUNTER_HEIGHT, 1.25)
 	ui["ingredients"] = {}
 	ui["ingredient_pics"] = {}
 	var k := 0
@@ -1284,7 +1294,9 @@ func _refresh_customers() -> void:
 		var slide := 0.0
 		if c.state == "arriving":
 			slide = -c.t / Level.ARRIVE_TIME * 140.0
-		w.pic.position = Vector2(22 + slide, -7)
+		# Sejajarkan garis mata tanpa memangkas topi tinggi atau antena.
+		var lift: float = CUSTOMER_LIFT.get(c.type, 0)
+		w.pic.position = Vector2(22 + slide, w.pic.get_meta("baseline") - lift)
 		w.who.text = T.t(info.name)
 		var recipe: Dictionary = Data.RECIPES[c.recipe]
 		w.order.text = T.t(recipe.name) if c.revealed else "???"

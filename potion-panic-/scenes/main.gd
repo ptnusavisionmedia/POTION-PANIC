@@ -25,11 +25,11 @@ const RED := Color("A8283C")  # kayu merah: berbahaya
 const PINK := Color("F0559B")  # pita judul
 const CHAPTER_ROW := ["4B2FA8", "17679A", "96306E"]
 const NEWS := {
-	1: "Ikuti petunjuk di atas meja.", 2: "Hati-hati: kuali bisa gosong!", 3: "Antrean bertambah jadi 3.",
+	1: "Ikuti petunjuk di atas meja.", 2: "Hati-hati: kuali bisa gosong!", 3: "Penyihir datang dan mengacak rak!",
 	4: "Atur api, dan potong tulang di talenan.", 5: "Ujian Bab 1.",
 	6: "Naga bersin api! Salah racik kini menimbulkan kekacauan.", 7: "Ramuan baru: Cahaya.",
 	8: "Tiga bahan dan 4 antrean.", 9: "Ramuan baru: Raksasa.", 10: "Ujian Bab 2.",
-	11: "Penyihir suka menukar isi rak.", 12: "Ramuan baru: Kilat.", 13: "Ramuan baru: Tak Terlihat.",
+	11: "Pesanan Hantu cepat menghilang!", 12: "Ramuan baru: Kilat.", 13: "Ramuan baru: Tak Terlihat.",
 	14: "Ramuan baru: Napas Naga.", 15: "Malam terakhir festival!",
 }
 ## Pelajaran singkat di level yang membawa hal baru: [judul, penjelasan, sasaran yang dibingkai].
@@ -49,7 +49,7 @@ const LESSONS := {
 		["Ramuan baru", "Tulang Kuat: tulang potong dan Jamur, api besar.", ["bone", "mushroom"]],
 	],
 	6: [
-		["Naga bersin api", "Bersin naga bisa membakar kuali. Ketuk kuali yang terbakar 3 kali untuk memadamkannya.", ["cauldron"]],
+
 		["Salah racik itu kacau", "Ramuan gagal kini bisa memunculkan asap, mengubahmu jadi kodok, atau mengacak rak. Ketuk tombol sapu untuk mengusir asap.", ["cauldron"]],
 		["Ramuan baru", "Super Lompat dibuat dari Slime dan Mint, api kecil.", ["slime", "mint"]],
 	],
@@ -66,8 +66,7 @@ const LESSONS := {
 		["Robot", "Robot sangat tenang: kesabarannya baru berkurang setelah 10 detik.", []],
 	],
 	11: [
-		["Penyihir iseng", "Penyihir suka menukar isi rak. Rak terkunci sebentar, jadi lihat lagi letak bahannya.", ["shelf"]],
-		["Pesanan hantu", "Pesanan hantu tersembunyi. Ketuk pelanggannya dulu untuk melihat ramuan yang dia mau.", ["bubbles"]],
+
 		["Ramuan baru", "Mimpi Indah: Bunga, Kristal, dan Mint, api kecil.", ["flower", "crystal", "mint"]],
 	],
 	12: [
@@ -660,6 +659,7 @@ func show_settings() -> void:
 ## Semua tutorial muncul lagi tanpa menghapus progres; langsung mulai dari level 1.
 func _replay_tutorials() -> void:
 	save.replay = []
+	save.met = []
 	for n in range(1, 16):
 		if Guide.for_level(n) != null:
 			save.replay.append(n)
@@ -837,7 +837,7 @@ func start_level(n: int) -> void:
 		cloud.visible = false
 		ui.smoke_fx.append(cloud)
 	ui["smoke"] = _medal(screen, Vector2(side, 200), 82, "up_broom", " ", RED, _tap_smoke, "")
-	if guide != null:
+	if guide != null or (lessons_on and model.queue.any(func(o): return _is_new(o.customer))):
 		ui["spot"] = _spotlight(screen)
 		ui["pointer"] = _pointer(screen)
 		_build_tip()
@@ -852,6 +852,7 @@ func _shelf_pos(k: int) -> Vector2:
 func _skip_tutorial() -> void:
 	guide = null
 	model.tutorial = false
+	model.hold = false
 	model.can_burn = false
 	model.smoke = 0.0
 	if overlay != null and overlay.has_meta("coach"):
@@ -1003,7 +1004,7 @@ func _refresh_tip(target: String, rect: Rect2) -> void:
 
 ## Urutan melayani pelanggan (indeks STEPS); -1 = latihan mengatasi masalah.
 func _phase(target: String) -> int:
-	var pot = model.cauldrons[0]
+	var pot = model.cauldrons[guide.pot]
 	if guide.stage() in ["wrong", "smoke"]:
 		return -1
 	match target:
@@ -1020,17 +1021,56 @@ func _phase(target: String) -> int:
 
 ## Kotak layar yang harus diketuk pada langkah tutorial ini.
 func _guide_rect(target: String) -> Rect2:
-	var node: Control = null
+	var node := _guide_button(target)
+	return Rect2() if node == null else _rect_of(node)
+
+
+func _guide_button(target: String) -> Control:
 	if target == "customer":
 		var slot := _first_waiting()
-		node = ui.customers[slot].button if slot >= 0 else null
-	elif target == "cauldron":
-		node = ui.cauldrons[0].button
-	elif ui.ingredients.has(target):
-		node = ui.ingredients[target]
-	elif target in ["stir", "empty", "bin", "heat", "board", "smoke"]:
-		node = ui[target]
-	return Rect2() if node == null else _rect_of(node)
+		return ui.customers[slot].button if slot >= 0 else null
+	if target == "cauldron":
+		return ui.cauldrons[guide.pot if guide != null else 0].button
+	if ui.ingredients.has(target):
+		return ui.ingredients[target]
+	return ui[target] if target in ["stir", "empty", "bin", "heat", "board", "smoke"] else null
+
+
+func _is_new(who: String) -> bool:
+	return Guide.MEET.has(who) and not who in save.met
+
+
+## Pelanggan yang punya ulah dan baru pertama kali datang: jelaskan ulahnya dan cara mengatasinya.
+func _meet_check() -> void:
+	if not lessons_on or overlay != null or model.finished or not ui.has("tip"):
+		return
+	if guide != null and (guide.stage() != "lesson" or guide.who != ""):
+		return
+	for i in model.waiting():
+		var who: String = model.slots[i].type
+		if not _is_new(who):
+			continue
+		if guide != null:
+			if i == _first_waiting():
+				guide.introduce(who, i)
+		elif who != "witch" or model.held == "":  # botol di tangan diserahkan dulu, jangan sampai terbuang
+			_unpin()
+			guide = Guide.for_customer(who, i, model)
+		return
+
+
+## Rak sudah berhenti bergerak, jadi sorotannya tepat.
+func _shelf_still() -> bool:
+	return range(model.shelf.size()).all(func(k): return ui.ingredients[model.shelf[k]].position.distance_to(_shelf_pos(k)) < 2.0)
+
+
+func _guide_ended() -> void:
+	if guide.who != "" and not guide.who in save.met:
+		save.met.append(guide.who)
+	if not guide.mid:
+		save.replay.erase(level_no)
+	guide = null
+	save.save_file(save_path)
 
 
 ## Buka kartu penjelasan saat tahap tutorialnya tiba.
@@ -1041,12 +1081,45 @@ func _coach_check() -> void:
 	if guide == null or target != "cards":
 		return
 	# penjelasan awal menyorot pesanan, jadi tunggu pelanggan pertama duduk
-	if guide.stage() != "done" and model.waiting().is_empty():
+	if (guide.stage() != "done" and model.waiting().is_empty()) or not _shelf_still():
 		return
 	match guide.stage():
+		"meet_witch", "meet_dragon", "meet_ghost": _coach(_meet_pages(guide.who))
 		"intro": _coach(_intro_pages())
 		"lesson": _coach(_lesson_pages(model.number))
-		"done": _coach(_outro_pages() if model.number == 1 else [{"title": "Kamu sudah bisa!", "text": "Sekarang lanjutkan sendiri. Waktu dan kesabaran pelanggan mulai berjalan."}])
+		"done":
+			var pages: Array = MEET_DONE.get(guide.who, []).duplicate()
+			if model.number == 1:
+				pages = _outro_pages()
+			elif not guide.mid:
+				pages.append({"title": "Kamu sudah bisa!", "text": "Sekarang lanjutkan sendiri. Waktu dan kesabaran pelanggan mulai berjalan."})
+			_coach(pages)
+
+
+const MEET_DONE := {
+	"witch": [{"title": "Rak rapi lagi!", "text": "Begitu Penyihir dilayani, semua bahan kembali ke tempatnya. Layani dia lebih dulu supaya rakmu cepat pulih."}],
+	"dragon": [{"title": "Api padam!", "text": "Setiap Naga datang, padamkan kualinya dulu, lalu racik pesanannya. Kalau dibiarkan, api baru padam setelah 8 detik."}],
+}
+
+
+## Perkenalan pelanggan: siapa dia dan apa ulahnya, lalu cara mengatasinya.
+func _meet_pages(who: String) -> Array:
+	var guest := [_rect_of(ui.customers[_first_waiting()].button)]
+	match who:
+		"witch":
+			return [
+				{"title": "Awas, Penyihir!", "text": "Dia iseng. Setiap kali datang, dia mengacak letak semua bahan di rakmu.", "marks": guest},
+				{"title": "Cara mengatasinya", "text": "Cari bahan dari gambar dan namanya, bukan dari letaknya. Rak kembali rapi setelah pesanan Penyihir dilayani.", "marks": [Rect2(44, 396, 552, 246)]},
+			]
+		"dragon":
+			return [
+				{"title": "Awas, Naga!", "text": "Setiap kali datang, dia bersin api dan satu kualimu terbakar.", "marks": guest},
+				{"title": "Cara mengatasinya", "text": "Kuali yang terbakar tidak bisa dipakai dan masakannya berhenti. Ketuk kualinya berkali-kali sampai api padam.", "marks": [_rect_of(ui.cauldrons[guide.pot].button)]},
+			]
+	return [
+		{"title": "Awas, Hantu!", "text": "Pesanannya tersembunyi. Ketuk dia untuk mengintip, tetapi pesanannya menghilang lagi setelah 5 detik.", "marks": guest},
+		{"title": "Cara mengatasinya", "text": "Ingat pesanannya, lalu langsung racik. Kalau lupa, ketuk lagi, tetapi setiap mengintip ulang kesabarannya berkurang 3 detik.", "marks": guest},
+	]
 
 
 func _lesson_pages(n: int) -> Array:
@@ -1123,9 +1196,7 @@ func _coach_next() -> void:
 	if guide != null:
 		guide.cards_done(model)
 		if guide.finished():
-			guide = null
-			save.replay.erase(level_no)
-			save.save_file(save_path)
+			_guide_ended()
 	_refresh()
 
 
@@ -1160,7 +1231,7 @@ func _coach_show() -> void:
 	if coach_pages.size() > 1:
 		for i in coach_pages.size():
 			_panel(card, Rect2(46 + i * 30, 160, 20, 20), Color("17863A") if i == coach_at else (Color("8A5A2B") if i < coach_at else Color("C9AE80")), "dot", 0.02)
-	ui["coach_next"] = _button(card, Rect2(CARD.x - 252, 140, 216, 52), T.t("Mulai" if last else "Lanjut"), GOLD, _coach_next, 28, "tap")
+	ui["coach_next"] = _button(card, Rect2(CARD.x - 252, 140, 216, 52), T.t("Mulai" if last and not (guide != null and guide.mid) else "Lanjut"), GOLD, _coach_next, 28, "tap")
 
 
 ## Selama tutorial hanya ketukan yang ditunjuk yang diterima.
@@ -1169,7 +1240,7 @@ func _tutorial_target() -> String:
 		return ""
 	var target: String = guide.target(model)
 	if guide.finished():
-		guide = null
+		_guide_ended()
 		return ""
 	return target
 
@@ -1192,6 +1263,7 @@ func _tap_customer(i: int) -> void:
 		var score: int = model.score
 		var at: Vector2 = ui.customers[i].button.position + Vector2(122, 90)
 		var empty_hand: bool = model.held == ""
+		var left: float = model.slots[i].left if model.slots[i] != null else 0.0
 		var result: String = model.tap_customer(i)
 		match result:
 			"served":
@@ -1200,6 +1272,9 @@ func _tap_customer(i: int) -> void:
 				_float("+%d" % (model.score - score), at, Color("FFE14D"))
 			"wrong":
 				_float("−5", at, Color("FF8A9E"))
+			"revealed":
+				if model.slots[i].left < left:  # mengintip pesanan hantu lagi
+					_float("−3", at, Color("FF8A9E"))
 		if empty_hand and result == "selected":  # belum ada ramuannya: tampilkan atau tutup resep
 			_pin(i)
 		_heard(before)
@@ -1234,7 +1309,7 @@ func _tap_board() -> void:
 
 
 func _tap_cauldron(i: int) -> void:
-	if _allowed("cauldron") and (guide == null or i == 0):
+	if _allowed("cauldron") and (guide == null or i == guide.pot):
 		var before: int = model.events.size()
 		model.tap_cauldron(i)
 		_heard(before)
@@ -1286,15 +1361,26 @@ func _process(delta: float) -> void:
 					if model.cauldrons[i].state == Cauldron.READY:
 						_fx("sparkle", ui.cauldrons[i].button.position + Vector2(75, 60), 170)
 			"sneeze":
-				_fx("sneeze", Vector2(640, 250), 240)
+				for i in model.slots.size():
+					if model.slots[i] != null and model.slots[i].type == "dragon":
+						_fx("sneeze", ui.customers[i].button.position + Vector2(122, 150), 240)
+				if model.burning() >= 0:
+					_fx("explosion", ui.cauldrons[model.burning()].button.position + Vector2(75, 60), 200)
+				_vibrate()
 			"frog":
 				_fx("transform", Vector2(270, 540), 280)
 			"swap":
 				_fx("sparkle", Vector2(270, 540), 260)
+				_float(T.t("Rak diacak!"), Vector2(320, 440), Color("D9B3FF"))
+			"tidy":
+				audio.play("swap", 1.2)
+				_fx("sparkle", Vector2(320, 520), 260)
+				_float(T.t("Rak rapi lagi!"), Vector2(320, 440), Color("9BE07A"))
 	model.events.clear()
 	if model.finished:
 		show_result()
 	else:
+		_meet_check()
 		_refresh()
 	_coach_check()
 
@@ -1357,7 +1443,7 @@ func _refresh_line() -> void:
 	while ui.line_queue > model.queue.size():  # yang terdepan sudah maju ke meja
 		ui.line_queue -= 1
 		since.pop_front()
-	var cap: int = 0 if model.tutorial else mini(ui.line.size(), mini(model.queue.size(), (model.number + 1) / 2))
+	var cap: int = 0 if model.tutorial and not model.hold else mini(ui.line.size(), mini(model.queue.size(), (model.number + 1) / 2))
 	since.resize(mini(since.size(), cap))
 	var full: bool = model.slots.all(func(s): return s != null)
 	if full and since.size() < cap and (since.is_empty() or model.elapsed - since[-1] >= LINE_GAP):
@@ -1427,7 +1513,8 @@ func _refresh_cauldrons() -> void:
 func _refresh_shelf() -> void:
 	# bahan yang diminta: Buku Resep Pintar
 	var wanted: Array = []
-	if model.upgrades.get("book", 0) > 0 and model.focus_slot >= 0 and model.slots[model.focus_slot] != null:
+	if model.upgrades.get("book", 0) > 0 and model.focus_slot >= 0 and model.slots[model.focus_slot] != null \
+			and model.slots[model.focus_slot].revealed:
 		wanted = Data.RECIPES[model.slots[model.focus_slot].recipe].items
 	var target := _tutorial_target()
 	var blink := 0.55 + 0.45 * absf(sin(clock * 6.0))
@@ -1460,21 +1547,22 @@ func _refresh_side() -> void:
 	for cloud in ui.smoke_fx:
 		cloud.visible = smoking
 	var target := _tutorial_target()
-	if target == "cards":
-		target = "wait"
+	if target == "cards":  # kartu segera terbuka; "Tunggu pelanggan" hanya kalau memang belum ada orang
+		target = "" if guide.mid or guide.stage() == "done" or not model.waiting().is_empty() else "wait"
 	var buttons := {"stir": ui.stir, "empty": ui.empty, "bin": ui.bin, "heat": ui.heat}
 	var blink := 0.75 + 0.25 * absf(sin(clock * 6.0))
 	for key in buttons:
 		buttons[key].modulate = Color(blink, blink, blink) if key == target else Color.WHITE
-	ui.cauldrons[0].button.modulate = Color(blink, blink, blink) if target == "cauldron" else Color.WHITE
+	for i in ui.cauldrons.size():
+		ui.cauldrons[i].button.modulate = Color(blink, blink, blink) if target == "cauldron" and i == guide.pot else Color.WHITE
 	for w in ui.customers:
 		w.pic.modulate = Color.WHITE
 	var rect := _guide_rect(target)
 	if ui.has("tip") and overlay == null:
-		if guide == null:
+		if guide == null or target == "":
 			_light(ui.spot, [], 0.0)
 		elif target == "wait":  # tidak ada yang diketuk: cukup tunjukkan kuali yang sedang bekerja
-			_light(ui.spot, [] if model.cauldrons[0].state == Cauldron.EMPTY else [_rect_of(ui.cauldrons[0].button)], 0.0)
+			_light(ui.spot, [] if model.cauldrons[guide.pot].state == Cauldron.EMPTY else [_rect_of(ui.cauldrons[guide.pot].button)], 0.0)
 		elif rect.size != Vector2.ZERO:
 			_light(ui.spot, [rect])
 		_point(ui.pointer, rect if guide != null else Rect2())
@@ -1485,6 +1573,8 @@ func _refresh_side() -> void:
 
 
 func _first_waiting() -> int:
+	if guide != null:
+		return guide.customer(model)
 	var w: Array = model.waiting()
 	return -1 if w.is_empty() else w[0]
 
@@ -1497,7 +1587,7 @@ func _hint() -> String:
 
 ## [apa yang harus dilakukan, kenapa] untuk ketukan berikutnya.
 func _step(target: String) -> Array:
-	var pot = model.cauldrons[0]
+	var pot = model.cauldrons[guide.pot]
 	var slot := _first_waiting()
 	var id: String = model.slots[slot].recipe if slot >= 0 else guide.recipe
 	var potion: String = T.t(Data.RECIPES[id].name)
@@ -1516,7 +1606,9 @@ func _step(target: String) -> Array:
 				return [T.t("Serahkan ramuannya"), T.t("%s sudah matang. Ketuk pemesannya supaya kamu dapat koin.") % potion]
 			return [T.t("Ketuk pelanggan ini"), T.t("Dia memesan %s. Ketuk dia untuk memilih pesanan yang akan kamu masak.") % potion]
 		"cauldron":
-			if pot.state == Cauldron.DIRTY or pot.on_fire > 0.0:
+			if pot.on_fire > 0.0:
+				return [T.t("Ketuk kuali (%d× lagi)") % maxi(1, model.wipes_needed() - pot.fire_taps), T.t("Kualinya terbakar kena bersin Naga. Ketuk sampai apinya padam.")]
+			if pot.state == Cauldron.DIRTY:
 				return [T.t("Ketuk kuali sampai bersih"), T.t("Ramuan gosong mengotori kuali. Kuali kotor tidak bisa dipakai memasak.")]
 			return [T.t("Ketuk kuali"), T.t("Ambil botolnya supaya kuali kosong dan bisa dipakai lagi.")]
 		"stir":
@@ -1538,6 +1630,8 @@ func _step(target: String) -> Array:
 		return [T.t("Ketuk Mint"), T.t("Latihan memperbaiki kesalahan: anggap Mint ini bahan yang salah.")]
 	if target == "bone":
 		return [T.t("Ketuk Tulang"), T.t("%s butuh tulang potong. Tulang harus ke talenan dulu.") % potion]
+	if model.witch_here():
+		return [T.t("Ketuk %s") % _item_name(target), T.t("Resep %s: %s. Raknya teracak, jadi cari gambarnya.") % [potion, parts]]
 	return [T.t("Ketuk %s") % _item_name(target), T.t("Resep %s: %s. Masukkan bahannya ke kuali satu per satu.") % [potion, parts]]
 
 

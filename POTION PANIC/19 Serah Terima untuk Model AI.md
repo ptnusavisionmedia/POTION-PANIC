@@ -1,7 +1,7 @@
 # Serah Terima untuk Model AI
 Kembali: [[00 Beranda]] · Aturan kerja: [[17 Panduan Pengerjaan untuk Claude]] · Riwayat: [[18 Catatan Progres]]
 
-Keadaan per **2026-12-30**. Sepuluh pelanggan baru sudah terpasang di Godot. Terbaru: pembaruan 35 di [[18 Catatan Progres]] (tutorial dirapikan, pelanggan diringankan, bug diperbaiki). Karakter: [[18 Catatan Progres#Pembaruan 2026-12-30 (34) — Penyempurnaan karakter dan uji toko|pembaruan 34]]. Pemilik menginginkan model dari nol dengan wajah berbeda, lebih realistis dan terperinci. Bagian 6b memuat file kerja, hasil visual dan cara uji. Pembaruan 35 sudah terpasang di Galaxy A53.
+Keadaan per **2026-12-30**. Sepuluh pelanggan baru sudah terpasang di Godot. Terbaru: pembaruan 36 (ulah Penyihir, Naga, Hantu dan tutorial pertemuan pertama) dan 35 di [[18 Catatan Progres]] (tutorial dirapikan, pelanggan diringankan, bug diperbaiki). Karakter: [[18 Catatan Progres#Pembaruan 2026-12-30 (34) — Penyempurnaan karakter dan uji toko|pembaruan 34]]. Pemilik menginginkan model dari nol dengan wajah berbeda, lebih realistis dan terperinci. Bagian 6b memuat file kerja, hasil visual dan cara uji. Pembaruan 35 sudah terpasang di Galaxy A53.
 
 ## 1. Proyek dalam satu paragraf
 Potion Panic: game HP Android landscape, single player, orisinal. Pemain menjaga toko ramuan: pelanggan datang memesan, pemain memasukkan bahan ke kuali, mengaduk, lalu mengetuk pelanggan untuk menyerahkan. 15 level dalam 3 bab, koin, bintang, bengkel 8 upgrade, 10 pelanggan, 12 resep, bahasa Indonesia dan Inggris. Godot 4.8, renderer Compatibility, **semua tampilan 3D**, aset dibuat dengan Blender 4.5. Sudah bisa dimainkan penuh di HP; belum dirilis.
@@ -64,6 +64,8 @@ Aset Blender ada di `blender/tiga_d/` (`ikon3d.py` ikon, botol, logo, tangan tut
 - Kalimat baru harus menjelaskan *apa* dan *kenapa*, dan punya terjemahan Inggris.
 - **Menambah level atau mekanik baru:** isi `LESSONS` di `main.gd`, tahapnya di `guide.gd`, teks Inggris di `text.gd`, lalu jalankan `run_tests.gd` (memainkan tiap tutorial sampai tamat).
 
+**Tutorial pertemuan pertama** (Penyihir, Naga, Hantu): `Guide.MEET`, `_meet_check` dan `_meet_pages` di `main.gd`, disimpan di `save.met`. Bisa mulai di tengah permainan (`guide.mid`), jadi kuali dan pelanggan yang dipakai ada di `guide.pot` dan `guide.slot`, bukan selalu yang pertama.
+
 **Tutorial Bengkel** (`shop_due`, `_teach` di `main.gd`): wajib membeli Kuali Tambahan sebelum Level 3; lihat catatan 18, pembaruan 31. Akibatnya keseimbangan Level 3+ dihitung dengan dua kuali.
 
 ## 6b. Pelanggan (karakter)
@@ -106,7 +108,8 @@ Hasil berikut berasal dari pembaruan 35 di PC. Untuk mengulang uji antarmuka sec
 
 | Uji | Perintah | Hasil terakhir |
 |---|---|---|
-| Aturan | `& $godot --headless --path . -s tests/run_tests.gd` | 419 lulus, 0 gagal |
+| Aturan | `& $godot --headless --path . -s tests/run_tests.gd` | 482 lulus, 0 gagal |
+| Pertemuan pertama | `& $godot --path . --audio-driver Dummy -s tests/ui_temu.gd -- <folder_gambar> 1600` (tambah `en` untuk Inggris) | 0 gagal |
 | Tombol acak | `& $godot --headless --path . --fixed-fps 20 --audio-driver Dummy -s tests/acak.gd -- <benih> 5` (sekitar 1 menit; tiap benih memulai dari level berbeda) | 0 gagal |
 | Layar lewat tombol | `& $godot --path . -s tests/ui_smoke.gd -- <folder_gambar> a` lalu `... b` | 0 gagal |
 | Ketukan sungguhan | `& $godot --path . -s tests/ui_tap.gd` | 0 gagal |
@@ -132,9 +135,9 @@ Hasil berikut berasal dari pembaruan 35 di PC. Untuk mengulang uji antarmuka sec
 Samsung Galaxy A53 memakai layar 2400×1080 (kanvas sekitar 1600×720, poni di kiri). Bahasa game di HP terakhir kali Inggris. Pembaruan 35: 60 FPS di tutorial Level 2; level 12 belum diukur. APK terbaru `build/PotionPanic.apk`, bertanda tangan kunci debug dan tidak disimpan di Git.
 
 ## 9. Keadaan sekarang
-Game 3D memiliki 15 level, bengkel, simpan, suara dan musik CC0, meja bahan dan kuali tambahan, antrean yang makin ramai, kartu resep cepat, layar persiapan level, tutorial terpandu dan tombol Ulang tutorial. **Pembaruan 35 sudah diuji di PC dan terpasang di A53. Pemilik belum menilai desain terbaru.**
+Game 3D memiliki 15 level, bengkel, simpan, suara dan musik CC0, meja bahan dan kuali tambahan, antrean yang makin ramai, kartu resep cepat, layar persiapan level, tutorial terpandu dan tombol Ulang tutorial. **Pembaruan 36 sudah diuji di PC dan terpasang di A53. Pemilik belum menilai desain terbaru.**
 
-**Belum diperiksa:** di HP, tutorial baru dicek dari awal Level 2 sampai langkah Tunggu. Tutorial level lain dan tutorial Bengkel baru diuji di komputer.
+**Belum diperiksa:** di HP, tutorial baru dicek dari awal Level 2 sampai langkah Tunggu. Tutorial level lain, tutorial Bengkel dan pertemuan pertama baru diuji di komputer.
 
 **Sisa pekerjaan:**
 - [ ] Di A53, periksa tutorial level lain, gerak pelanggan, tombol dekat poni dan kinerja level 12 dengan tiga kuali serta antrean penuh. Bandingkan pengaturan Jernih dan Mulus.

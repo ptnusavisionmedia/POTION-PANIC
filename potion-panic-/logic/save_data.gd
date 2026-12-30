@@ -6,6 +6,7 @@ var coins := 0
 var stars := {}  # nomor level -> bintang terbaik
 var cleared: Array = []
 var upgrades := {}
+var met: Array = []  # pelanggan yang ulahnya sudah dijelaskan
 var replay: Array = []  # level yang tutorialnya diminta diulang walau sudah dimenangkan
 var settings := {"music": 0.6, "sfx": 0.8, "vibrate": true, "sharp": true, "lang": "id"}
 
@@ -54,6 +55,7 @@ func reset() -> void:
 	cleared = []
 	upgrades = {}
 	replay = []
+	met = []
 
 
 func apply_result(n: int, won: bool, score: int, got: int) -> Dictionary:
@@ -77,7 +79,7 @@ func to_text() -> String:
 	var s := {}
 	for k in stars:
 		s[str(k)] = stars[k]
-	return JSON.stringify({"version": 1, "coins": coins, "stars": s, "cleared": cleared, "upgrades": upgrades, "replay": replay, "settings": settings})
+	return JSON.stringify({"version": 1, "coins": coins, "stars": s, "cleared": cleared, "upgrades": upgrades, "replay": replay, "met": met, "settings": settings})
 
 
 ## null kalau teksnya rusak.
@@ -105,6 +107,11 @@ static func from_text(text: String):
 	if again is Array:
 		for n in again:
 			out.replay.append(int(n))
+	var known = d.get("met", [])
+	if known is Array:
+		for who in known:
+			if Data.CUSTOMERS.has(who):
+				out.met.append(who)
 	var g = d.get("settings", {})
 	if g is Dictionary:
 		for k in ["music", "sfx"]:

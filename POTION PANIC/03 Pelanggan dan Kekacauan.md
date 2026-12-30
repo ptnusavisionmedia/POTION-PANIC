@@ -30,6 +30,6 @@ Slot: L1–2 = 2, L3–7 = 3, L8+ = 4. Jika penuh, pelanggan berikutnya menunggu
 | Bersin naga | Api kecil di satu kuali kosong/diisi; kuali terkunci | sampai dipadamkan (maks 8 dtk) | klik 3× |
 
 Jenis gagal dipilih **bergiliran** A→B→C, bukan acak, supaya bisa diuji.
-Bersin naga terjadi sekali per naga, saat sabarnya mencapai 50%. Jika tidak ada kuali kosong/diisi, bersin dibatalkan.
+Naga selalu bersin begitu tiba di meja (sejak pembaruan 36). Sasarannya: kuali kosong, lalu berisi bahan, lalu merebus, matang, atau gosong. Masakan berhenti selama kualinya terbakar.
 
 **Jaminan anti-macet:** semua efek berakhir sendiri kecuali kuali kotor, yang selalu bisa dilap. Efek sejenis tidak menumpuk; durasinya diulang.

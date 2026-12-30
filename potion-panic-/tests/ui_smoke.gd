@@ -129,9 +129,7 @@ func follow(n: int) -> void:
 					shots[key] = true
 					await wait(0.6)
 					await shot("13_panduan_%02d_%s.png" % [n, key])
-				var node: Control = main.ui.customers[main._first_waiting()].button if key == "customer" \
-					else main.ui.cauldrons[0].button if key == "cauldron" \
-					else main.ui.ingredients[key] if main.ui.ingredients.has(key) else main.ui[key]
+				var node: Control = main._guide_button(key)
 				press(node)
 		await wait(0.35)
 	check(main.guide == null and not main.model.tutorial, "tutorial level %d bisa diselesaikan" % n)
@@ -216,6 +214,8 @@ func part_b() -> void:
 	main.start_level(6)
 	Engine.time_scale = 4.0
 	await wait(12.0)
+	for c in main.model.cauldrons:
+		c.on_fire = 0.0  # Naga sudah bersin
 	main.model.cauldrons[0].add("mint")
 	main.model.stir()
 	await until(func(): return main.model.smoke > 0.0)
@@ -238,6 +238,7 @@ func part_b() -> void:
 	check(main.pin_slot == slot and main.ui.pin != null, "ketuk pelanggan menempelkan resep")
 	var want: Array = preload("res://data/game_data.gd").RECIPES[main.model.slots[slot].recipe].items
 	var pot = main.model.cauldrons[main.model.selected]
+	pot.on_fire = 0.0  # Naga sudah bersin
 	pot.empty()
 	pot.add(want[0])
 	await wait(0.4)

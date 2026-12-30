@@ -107,9 +107,7 @@ func finish() -> void:
 		elif main.guide != null:
 			var key: String = main._tutorial_target()
 			if not key in ["", "wait", "cards"]:
-				var node: Control = main.ui.customers[main._first_waiting()].button if key == "customer" \
-					else main.ui.cauldrons[0].button if key == "cauldron" \
-					else main.ui.ingredients[key] if main.ui.ingredients.has(key) else main.ui[key]
+				var node: Control = main._guide_button(key)
 				check(node.is_visible_in_tree() and not node.disabled, "sasaran tutorial tidak bisa ditekan: " + key)
 				node.pressed.emit()
 		else:
@@ -134,6 +132,7 @@ func run() -> void:
 		var n: int = (k + seed_no) % 15 + 1
 		main.save.cleared = range(1, n)
 		main.save.stars = {}
+		main.save.met = ["witch", "dragon", "ghost"].filter(func(_who): return rng.randf() < 0.5)
 		main.save.replay = [n] if rng.randf() < 0.3 else []
 		main.save.coins = rng.randi_range(0, 900)
 		main.save.upgrades = {"cauldron": rng.randi_range(1 if n > 2 else 0, 2 if n > 2 else 0), "book": rng.randi_range(0, 1), "broom": rng.randi_range(0, 2)}

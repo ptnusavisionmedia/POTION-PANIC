@@ -587,6 +587,29 @@ Di Galaxy A53, tutorial Level 2 (satu pelanggan) berjalan 60 FPS tanpa bingkai t
 - `run_tests.gd` 419 lulus (5 baru), `ui_smoke` a dan b, `ui_shop`, `ui_tap`: 0 gagal. Semuanya diulang pada kode akhir.
 - Uji baru `tests/acak.gd`: menekan tombol acak di semua 15 level (termasuk jeda, keluar, mengulang), lalu memastikan level bisa diselesaikan. 0 pelanggaran aturan.
 
+## Pembaruan 2026-12-30 (36): ulah Penyihir, Naga, dan Hantu, serta tutorial pertemuan pertama
+
+Permintaan pemilik: ulah Penyihir dan Naga pasti terjadi setiap mereka datang dan dijelaskan saat pertama bertemu; Hantu lebih sulit; rak kembali normal setelah Penyihir dilayani.
+
+![[temu_36_penyihir.png]]
+![[temu_36_naga.png]]
+
+### Aturan baru
+- **Penyihir** (mulai Level 3, sebelumnya hanya Level 11 ke atas): setiap datang mengacak semua bahan yang terbuka; tidak ada yang tetap di tempatnya. Rak pulih setelah dia dilayani atau pergi marah. Kalau ada dua Penyihir, rak pulih setelah yang terakhir selesai.
+- **Naga** (mulai Level 6): setiap datang langsung bersin dan membakar satu kuali, dulu hanya saat sabarnya tinggal setengah. Kuali menganggur didahulukan; kalau semua sibuk, yang memasak pun kena, tetapi masakannya berhenti dan lanjut setelah api padam.
+- **Hantu** (mulai Level 11): pesanan hilang lagi setelah 5 detik (`PEEK_TIME`). Setiap mengintip ulang mengurangi sabar 3 detik (`PEEK_COST`). Kartu resep dan sorotan Buku Resep Pintar ikut hilang. Ramuan yang benar tetap bisa diserahkan tanpa mengintip lagi.
+
+### Tutorial pertemuan pertama
+- Muncul saat pelanggan itu pertama kali tiba, di level mana pun, jadi pemain lama juga mendapatkannya. Waktu, kesabaran, dan kedatangan berhenti.
+- Isinya: siapa dia dan ulahnya, cara mengatasinya, latihan wajib (Penyihir: meracik pesanannya; Naga: memadamkan api; Hantu: mengintip pesanan), lalu penutup untuk Penyihir dan Naga.
+- Yang sudah dikenal disimpan di `save.met`. **Ulang tutorial** menghapusnya, jadi perkenalan muncul lagi.
+- Kode: `MEET` dan `for_customer`/`introduce` di `logic/guide.gd`; `_meet_check`, `_meet_pages`, `MEET_DONE` di `scenes/main.gd`.
+
+### Uji
+- `run_tests.gd` 482 lulus, `ui_smoke` a dan b, `ui_shop`, `ui_tap`, `acak.gd` (3 benih), dan uji baru `ui_temu.gd` (1600×720 Indonesia, 1280×720 Inggris): 0 gagal.
+- Simulasi `tune.gd`: pemain dengan 1,8 detik per ketukan lulus semua level dengan minimal 2 bintang; 2,6 detik per ketukan tetap lulus semua. **Simulasi tidak menghitung waktu mencari bahan di rak teracak atau mengingat pesanan Hantu**, jadi kesulitannya perlu dicoba pemain sungguhan.
+- Terpasang dan terbuka normal di Galaxy A53. Ulah dan tutorial barunya belum dilihat di HP karena progres di sana baru sampai Level 2.
+
 ## Belum selesai
 - [ ] Pemilik mendengarkan `cek_suara.mp3` dan menyebut suara yang kurang pas.
 - [ ] Sebelum rilis, buka tautan di `assets/audio/LISENSI.md` di browser untuk memastikan masih CC0.

@@ -8,13 +8,13 @@ Kembali: [[00 Beranda]] · Aturan tip dan antrean: [[03 Pelanggan dan Kekacauan]
 |---|---|---|---|---|---|
 | 1 | farmer | Petani | L1 | ×1,2 | tidak ada |
 | 2 | knight | Ksatria | L2 | ×1,0 | tidak ada |
-| 3 | witch | Penyihir Tua | L3 | ×1,1 | L11+: menukar dua bahan di rak |
+| 3 | witch | Penyihir Tua | L3 | ×1,1 | mengacak semua bahan di rak setiap datang |
 | 4 | goblin | Goblin | L4 | ×0,8 | tidak sabaran |
 | 5 | granny | Nenek Herbalis | L5 | ×1,4 | sangat sabar |
 | 6 | dragon | Naga Kecil | L6 | ×0,9 | bersin api |
 | 7 | pirate | Bajak Laut | L7 | ×0,9 | bonus +5 koin jika sabar > 60% |
 | 8 | robot | Robot Tua | L9 | ×1,0 | sabar tidak berkurang 10 detik pertama |
-| 9 | ghost | Hantu Kecil | L11 | ×1,0 | pesanan tersembunyi sampai diketuk |
+| 9 | ghost | Hantu Kecil | L11 | ×1,0 | pesanan hanya terlihat 5 detik setiap diketuk |
 | 10 | princess | Putri Bulan | L12 | ×0,8 | bonus +10 koin setiap dilayani |
 
 ## Cara kerja sekarang (dicocokkan dengan kode, 2026-12-28)
@@ -24,13 +24,13 @@ Sabar = sabar dasar bab (52 / 58 / 62 dtk) x pengali di atas, tanpa upgrade Kurs
 |---|---|---|
 | Petani | 62 dtk | cocok untuk belajar |
 | Ksatria | 52 dtk | biasa |
-| Penyihir | 57 dtk | L11+: setelah datang, lihat lagi letak bahan di rak |
+| Penyihir | 57 dtk | selalu mengacak semua bahan saat datang; rak pulih setelah dia dilayani atau pergi |
 | Goblin | 42 dtk | dahulukan |
 | Nenek | 73 dtk | bisa belakangan |
-| Naga | 52 dtk | saat sabar tinggal setengah, bersin ke satu kuali yang kosong atau berisi bahan (bukan yang merebus); ketuk kuali untuk memadamkan |
+| Naga | 52 dtk | selalu bersin saat datang dan membakar satu kuali, juga yang sedang merebus (masakannya berhenti); ketuk kuali untuk memadamkan |
 | Bajak Laut | 52 dtk | layani selagi sabar di atas 60% untuk bonus 5 koin |
 | Robot | 58 dtk | sabar baru berkurang setelah 10 detik |
-| Hantu | 62 dtk | ketuk sekali untuk membuka pesanan, lalu racik |
+| Hantu | 62 dtk | ketuk untuk melihat pesanan selama 5 detik; mengintip lagi mengurangi sabar 3 detik |
 | Putri | 50 dtk | dahulukan; bonus 10 koin |
 
 **Aturan umum**
@@ -93,7 +93,7 @@ Batas: naga maksimal 2 dan putri maksimal 2 per level; jenis yang sama tidak dat
 ## Aturan ulah
 - Bonus koin ditambahkan **setelah** tip, tidak ikut dikalikan.
 - Robot: waktu 10 detik itu tetap dianggap sisa sabar 100%.
-- Hantu: ketukan pertama hanya membuka pesanan; ketukan berikutnya menyerahkan botol. Sabar tetap berjalan.
+- Hantu: ketukan pertama membuka pesanan selama 5 detik, lalu tersembunyi lagi. Mengintip lagi mengurangi sabar 3 detik. Setelah sekali diintip, ramuan yang benar bisa diserahkan walau pesanannya tersembunyi.
 - Penukaran rak oleh penyihir: sekali per kunjungan, berlangsung 8 detik, lalu kembali.
 - Tidak ada ulah yang bisa membuat pelanggan tidak bisa dilayani.
 

@@ -36,6 +36,7 @@ func _init() -> void:
 	test_rush()
 	test_pots()
 	test_guides()
+	test_meet()
 	test_replay_saved()
 	test_chaos()
 	test_quirks()
@@ -343,6 +344,58 @@ func test_guides() -> void:
 		check(m.time_left == time, "L%d waktu berhenti selama tutorial" % n)
 
 
+## Tutorial pertemuan pertama, juga saat kuali dan talenan sedang dipakai.
+func test_meet() -> void:
+	for who in Guide.MEET:
+		for busy in 4:
+			var m := Level.new()
+			m.setup(11, {"cauldron": 1})
+			if busy > 0:
+				m.add_ingredient("mushroom")
+				m.add_ingredient("bone")
+			if busy > 1:
+				m.stir()
+				m.add_ingredient("mint")
+			if busy > 2:
+				m.selected = 1
+				m.stir()
+			var slot := put(m, who, {"witch": "r03", "dragon": "r01", "ghost": "r09"}[who])
+			var g = Guide.for_customer(who, slot, m)
+			var time: float = m.time_left
+			var guard := 0
+			while not g.finished() and guard < 3000:
+				guard += 1
+				g.keep(m)
+				m.tick(0.1)
+				if guard % 7 == 0:
+					follow(g, m, who)
+			check(g.finished() and not m.tutorial and not m.hold, "tutorial %s tamat (kuali sibuk %d, tahap %s)" % [who, busy, g.stage()])
+			check(m.time_left == time and m.angry == 0, "tutorial %s: waktu berhenti" % who)
+			check(m.burning() < 0, "tutorial %s: tidak ada api tersisa" % who)
+			if who == "witch":
+				m.tick(0.1)
+				check(m.shelf == m.home_shelf, "tutorial penyihir: rak pulih")
+	var a = Save.new()
+	a.met = ["witch"]
+	check(Save.from_text(a.to_text()).met == ["witch"], "pertemuan tersimpan")
+
+
+func follow(g, m, what: String) -> void:
+	var key: String = g.target(m)
+	match key:
+		"cards": g.cards_done(m)
+		"customer": m.tap_customer(g.customer(m))
+		"cauldron": m.tap_cauldron(g.pot)
+		"stir": m.stir()
+		"empty": m.empty_cauldron()
+		"bin": m.discard()
+		"heat": m.toggle_heat()
+		"board": m.tap_board()
+		"smoke": m.tap_smoke()
+		"", "wait": pass
+		_: check(m.add_ingredient(key), "%s: bahan %s diterima" % [what, key])
+
+
 func test_replay_saved() -> void:
 	var a = Save.new()
 	a.replay = [1, 2]
@@ -362,6 +415,8 @@ func brew_fail(m) -> void:
 func test_chaos() -> void:
 	var m := Level.new()
 	m.setup(6, {})
+	for o in m.queue:
+		o.customer = "farmer"  # tanpa bersin Naga
 	brew_fail(m)
 	check(m.smoke > 0.0, "gagal pertama: asap")
 	for i in 3:
@@ -391,26 +446,60 @@ func test_quirks() -> void:
 	var m := Level.new()
 	m.setup(6, {})
 	var s := put(m, "dragon", "r01")
-	m.slots[s].left = m.slots[s].max * 0.49
-	m.tick(0.1)
-	check(m.cauldrons[0].on_fire > 0.0, "naga bersin membakar kuali")
+	check(m.cauldrons[0].on_fire > 0.0, "naga bersin membakar kuali begitu datang")
 	check(not m.add_ingredient("mint") and not m.stir(), "kuali terbakar menolak aksi")
 	for i in 3:
 		m.tap_cauldron(0)
 	check(m.cauldrons[0].on_fire == 0.0, "3 ketukan memadamkan")
+
+	var busy := Level.new()
+	busy.setup(6, {})
+	busy.add_ingredient("mushroom")
+	busy.add_ingredient("mint")
+	busy.stir()
+	put(busy, "dragon", "r01")
+	var rest: float = busy.cauldrons[0].time_left
+	busy.tick(0.1)
+	check(busy.cauldrons[0].on_fire > 0.0 and busy.cauldrons[0].time_left == rest, "naga tetap membakar kuali yang memasak, masakannya berhenti")
+	for i in 3:
+		busy.tap_cauldron(0)
+	busy.tick(0.1)
+	check(busy.cauldrons[0].time_left < rest, "masakan lanjut setelah api padam")
 
 	var g := Level.new()
 	g.setup(11, {})
 	var gs := put(g, "ghost", "r09")
 	g.held = "r09"
 	check(g.tap_customer(gs) == "revealed" and g.held == "r09", "hantu: ketukan pertama membuka pesanan")
-	check(g.tap_customer(gs) == "served", "hantu: ketukan kedua menyerahkan")
+	for i in 52:
+		g.tick(0.1)
+	check(not g.slots[gs].revealed, "hantu: pesanan hilang setelah 5 detik")
+	g.held = ""
+	var left: float = g.slots[gs].left
+	check(g.tap_customer(gs) == "revealed" and is_equal_approx(g.slots[gs].left, left - 3.0), "hantu: mengintip lagi mengurangi sabar")
+	for i in 52:
+		g.tick(0.1)
+	g.held = "r09"
+	check(g.tap_customer(gs) == "served", "hantu: ramuan benar diterima walau pesanan tersembunyi")
 
-	var w := Level.new()
-	w.setup(11, {})
-	var order := w.shelf.duplicate()
-	put(w, "witch", "r03")
-	check(w.shelf != order, "penyihir menukar rak di L11")
+	for n in [3, 7, 11, 15]:
+		var w := Level.new()
+		w.setup(n, {})
+		var order := w.shelf.duplicate()
+		var ws := put(w, "witch", "r03")
+		var open: Array = range(order.size()).filter(func(k): return w.ingredient_unlocked(order[k]))
+		check(open.all(func(k): return w.shelf[k] != order[k]), "L%d penyihir mengacak semua bahan" % n)
+		for i in 150:
+			w.tick(0.1)
+		check(w.shelf != order, "L%d rak tetap teracak selama penyihir menunggu" % n)
+		if n == 7:
+			w.slots[ws].left = 0.01  # pergi sambil marah
+		else:
+			w.held = "r03"
+			w.tap_customer(ws)
+		w.tick(0.1)
+		w.tick(0.1)
+		check(w.shelf == order, "L%d rak pulih setelah penyihir selesai" % n)
 
 	var p := Level.new()
 	p.setup(12, {})

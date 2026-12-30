@@ -15,6 +15,8 @@ const FROG_DELAY := 0.4
 const SHUFFLE_TIME := 8.0
 const FIRE_TIME := 8.0
 const SHELF_LOCK := 0.3
+const PEEK_TIME := 5.0  # pesanan hantu hanya terlihat sebentar
+const PEEK_COST := 3.0  # mengintip lagi mengurangi kesabarannya
 
 var number := 1
 var upgrades := {}
@@ -34,6 +36,7 @@ var base_total := 0
 var angry := 0
 var finished := false
 var tutorial := false
+var hold := false  # pelanggan baru ditahan selama penjelasan di tengah permainan
 var can_burn := false  # tutorial gosong: kuali boleh hangus walau waktu berhenti
 var base_patience := 0.0
 var focus_slot := -1
@@ -83,6 +86,8 @@ func tick(delta: float) -> void:
 	_tick_customers(delta)
 	_tick_chaos(delta)
 	elapsed += delta
+	if hold:
+		next_spawn += delta
 	if not tutorial:
 		time_left = maxf(0.0, time_left - delta)
 	_spawn()
@@ -92,6 +97,8 @@ func tick(delta: float) -> void:
 func _tick_cauldrons(delta: float) -> void:
 	for c in cauldrons:
 		c.on_fire = maxf(0.0, c.on_fire - delta)
+		if c.on_fire > 0.0:
+			continue  # masakan berhenti selama kualinya terbakar
 		var warned: bool = c.state == Cauldron.READY and c.time_left <= 3.0
 		var level: int = 1 if tutorial and not can_burn else number  # level 1: kuali tidak gosong
 		var event: String = c.tick(delta, level, upgrades)
@@ -114,18 +121,22 @@ func _tick_customers(delta: float) -> void:
 				c.t -= delta
 				if c.t <= 0.0:
 					c.state = "waiting"
-					if c.type == "witch" and number >= 11:
-						_witch_swap()
+					if c.type == "witch":
+						_scramble()  # Penyihir selalu mengacak rak saat datang
+					elif c.type == "dragon":
+						sneeze()
 			"waiting":
 				if tutorial:
 					continue
+				if c.type == "ghost" and c.revealed:
+					c.peek -= delta
+					if c.peek <= 0.0:
+						c.revealed = false
+						events.append("hide")
 				if c.grace > 0.0:
 					c.grace -= delta
 					continue
 				c.left -= delta
-				if c.type == "dragon" and not c.sneezed and c.left <= c.max * 0.5:
-					c.sneezed = true
-					_sneeze()
 				if c.left <= 0.0:
 					c.state = "angry"
 					c.t = LEAVE_TIME
@@ -145,11 +156,11 @@ func _tick_chaos(delta: float) -> void:
 	frog = maxf(0.0, frog - delta)
 	frog_wait = maxf(0.0, frog_wait - delta)
 	shelf_lock = maxf(0.0, shelf_lock - delta)
-	if shuffle > 0.0:
-		shuffle = maxf(0.0, shuffle - delta)
-		if shuffle == 0.0:
-			shelf = home_shelf.duplicate()
-			shelf_lock = SHELF_LOCK
+	shuffle = maxf(0.0, shuffle - delta)
+	if shuffle == 0.0 and shelf != home_shelf and not witch_here():
+		shelf = home_shelf.duplicate()
+		shelf_lock = SHELF_LOCK
+		events.append("tidy")
 
 
 ## Ramuan gagal matang: A asap, B kodok, C rak teracak, bergiliran (mulai L6).
@@ -166,6 +177,7 @@ func _backfire() -> void:
 			events.append("frog")
 		2:
 			_scramble()
+			shuffle = SHUFFLE_TIME
 	fail_count += 1
 
 
@@ -177,41 +189,51 @@ func _open_positions() -> Array:
 	return out
 
 
-func _swap(a: int, b: int) -> void:
-	var tmp = shelf[a]
-	shelf[a] = shelf[b]
-	shelf[b] = tmp
-
-
-## Geser semua bahan terbuka satu posisi, jadi pasti semuanya pindah.
+## Acak semua bahan terbuka sampai tidak ada yang tetap di tempatnya atau kembali ke tempat asal.
 func _scramble() -> void:
 	var open := _open_positions()
-	var step := rng.randi_range(1, open.size() - 1)
 	var before := shelf.duplicate()
+	var mix: Array = open.map(func(at): return before[at])
+	for attempt in 200:
+		for i in range(mix.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp = mix[i]
+			mix[i] = mix[j]
+			mix[j] = tmp
+		if range(open.size()).all(func(i): return mix[i] != before[open[i]] and mix[i] != home_shelf[open[i]]):
+			break
 	for i in open.size():
-		shelf[open[i]] = before[open[(i + step) % open.size()]]
-	shuffle = SHUFFLE_TIME
+		shelf[open[i]] = mix[i]
 	shelf_lock = SHELF_LOCK
 	events.append("swap")
 
 
-func _witch_swap() -> void:
-	var open := _open_positions()
-	var a := rng.randi_range(0, open.size() - 1)
-	var b := (a + rng.randi_range(1, open.size() - 1)) % open.size()
-	_swap(open[a], open[b])
-	shuffle = SHUFFLE_TIME
-	shelf_lock = SHELF_LOCK
-	events.append("swap")
+## Rak yang diacak Penyihir baru pulih setelah dia dilayani atau pergi.
+func witch_here() -> bool:
+	return slots.any(func(s): return s != null and s.type == "witch" and s.state == "waiting")
 
 
-func _sneeze() -> void:
-	for c in cauldrons:
-		if (c.state == Cauldron.EMPTY or c.state == Cauldron.FILLED) and c.on_fire <= 0.0:
-			c.on_fire = FIRE_TIME
-			c.fire_taps = 0
-			events.append("sneeze")
-			return
+## Naga selalu membakar satu kuali saat datang: yang menganggur dulu, baru yang sedang memasak.
+func sneeze() -> void:
+	for want in [Cauldron.EMPTY, Cauldron.FILLED, Cauldron.BREWING, Cauldron.READY, Cauldron.DIRTY]:
+		for c in cauldrons:
+			if c.state == want and c.on_fire <= 0.0:
+				_ignite(c)
+				return
+	_ignite(cauldrons[0])
+
+
+func _ignite(c) -> void:
+	c.on_fire = FIRE_TIME
+	c.fire_taps = 0
+	events.append("sneeze")
+
+
+func burning() -> int:
+	for i in cauldrons.size():
+		if cauldrons[i].on_fire > 0.0:
+			return i
+	return -1
 
 
 func _spawn() -> void:
@@ -228,7 +250,7 @@ func _spawn() -> void:
 			slots[i] = {
 				"type": order.customer, "recipe": order.recipe, "state": "arriving", "t": ARRIVE_TIME,
 				"left": patience, "max": patience, "grace": Data.CUSTOMERS[order.customer].get("grace", 0.0),
-				"revealed": order.customer != "ghost", "sneezed": false,
+				"revealed": order.customer != "ghost", "seen": order.customer != "ghost", "peek": 0.0,
 			}
 			arrived += 1
 			next_spawn = elapsed + (SECOND_AFTER if arrived == 1 and cauldrons.size() > 1 else interval)
@@ -430,8 +452,13 @@ func tap_customer(slot: int) -> String:
 	if finished or slot < 0 or slot >= slots.size() or slots[slot] == null or slots[slot].state != "waiting":
 		return "none"
 	var c: Dictionary = slots[slot]
-	if not c.revealed:
+	# hantu: setelah diintip sekali, ramuan yang sudah siap bisa diserahkan tanpa mengintip lagi
+	if not c.revealed and (not c.seen or (held == "" and not _take_ready(c.recipe))):
+		if c.seen:
+			c.left = maxf(0.05, c.left - PEEK_COST)
 		c.revealed = true
+		c.seen = true
+		c.peek = PEEK_TIME
 		focus_slot = slot
 		return "revealed"
 	if held == "" and not _take_ready(c.recipe):
